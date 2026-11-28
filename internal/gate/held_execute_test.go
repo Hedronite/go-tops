@@ -44,6 +44,17 @@ func lawPassWithG12(n int) func(context.Context, *Env) (lawpass.LintResult, erro
 	}
 }
 
+func heldTestJudge(in laws.Input) []laws.Result {
+	rs := laws.Judge(in)
+	for i := range rs {
+		if rs[i].ID == "G-12" || rs[i].OutOfRange || !in.Reached {
+			continue
+		}
+		rs[i].Verdict, rs[i].Reason = laws.Allow, ""
+	}
+	return rs
+}
+
 func verdictFor(t *testing.T, r *Run, id string) string {
 	t.Helper()
 	for _, row := range r.Report.Laws.Results {
@@ -63,7 +74,7 @@ func TestExecuteRatchetHeldAtLedgerEntry(t *testing.T) {
 	ex := newExec()
 	d.Exec, d.Tools = ex, &ToolResolver{Dir: dir, Exec: ex}
 	d.LawPass = lawPassWithG12(2)
-	d.Laws = analyzersAllow
+	d.Laws = heldTestJudge
 	d.Ratchet = func(_ context.Context, _ *Env, layers []report.Layer) (*RatchetVerdict, error) {
 		return passVerdict(layers), nil
 	}
@@ -86,7 +97,7 @@ func TestExecuteRatchetRaisedCountStillRefuses(t *testing.T) {
 	ex := newExec()
 	d.Exec, d.Tools = ex, &ToolResolver{Dir: dir, Exec: ex}
 	d.LawPass = lawPassWithG12(2)
-	d.Laws = analyzersAllow
+	d.Laws = heldTestJudge
 	d.Ratchet = func(_ context.Context, _ *Env, layers []report.Layer) (*RatchetVerdict, error) {
 		return passVerdict(layers), nil
 	}
