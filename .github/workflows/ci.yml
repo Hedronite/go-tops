@@ -6,9 +6,8 @@ name: ci
 # check a ruleset on main requires. The docs workflow (docs.yml) is separate and
 # stays as it is.
 #
-# The kit runs `enforce: advisory` until the laws layer lands at M5 (§6.7), so the
-# gate exits 0 whatever it finds. The step "assert the report" is what holds the
-# kit to the bar until then: see go-tops.yaml.
+# The kit self-hosts under enforce: hard (M5 G6). The gate fails on threshold
+# debt; the step "assert the report" still checks the JSON for every bar in §17.
 #
 # Two kinds of run. A push or a pull request runs the gate and the aggregate `ci`.
 # A weekly schedule, or a manual dispatch, runs only the `adoption` job: the end
@@ -21,6 +20,7 @@ name: ci
 
 on:
   pull_request:
+    types: [opened, synchronize, reopened, labeled, unlabeled]
   push:
     branches: [main]
   schedule:
@@ -154,13 +154,13 @@ jobs:
           include-hidden-files: true
           if-no-files-found: warn
           retention-days: 14
-      # The bootstrap rule of GO_TOPS.md §6.7 and §17: the gate exits 0 under
-      # advisory, so this step reads the report and fails unless
+      # GO_TOPS.md §17 (M5 G6): under enforce: hard the gate fails the run, and
+      # this step still reads the report and fails unless
+      #   - summary.outcome is `pass` and summary.enforced is true;
       #   - hygiene, tests, coverage and crap are `pass`;
       #   - mutation is `pass` or `vacuous` (never `skip`);
-      #   - G5 (M5): all 16 v0.1 laws judged and the laws layer passes (none `no_reader`;
-      #     G-11 and G-16 allow on kit under advisory).
-      #   - the run is reported as not enforced, and every enabled layer ran.
+      #   - laws.judged is 16, laws.required_not_evaluated is 0, and the laws layer passes;
+      #   - every enabled layer in range ran.
       # To plant a failure locally, change .go-tops/report.json and run this step's
       # script from the repository root.
       - name: assert the report
@@ -172,6 +172,12 @@ jobs:
           problems="$(jq -r '
             def layer($id): [.layers[] | select(.id == $id)] | if length == 1 then .[0] else null end;
             [
+              ( select(.summary.outcome != "pass")
+                | "summary.outcome is \(.summary.outcome // "null"), want pass" ),
+              ( select(.summary.enforced != true)
+                | "summary.enforced is \(.summary.enforced), want true under hard" ),
+              ( select(.enforce != "hard")
+                | "enforce is \(.enforce), want hard" ),
               ( ("hygiene", "tests", "coverage", "crap") as $id
                 | layer($id) as $l
                 | select($l == null or $l.outcome != "pass")
@@ -197,10 +203,6 @@ jobs:
                 | "laws: outcome \($l.outcome // "absent"), want pass (G5)" ),
               ( select((.summary.failed // []) | index("laws"))
                 | "summary.failed includes laws, want laws layer pass (G5)" ),
-              ( select(.summary.enforced != false)
-                | "summary.enforced is \(.summary.enforced), want false under advisory" ),
-              ( select(.enforce != "advisory")
-                | "enforce is \(.enforce), want advisory" ),
               ( select(.layer_counts.ran != .layer_counts.enabled_in_range)
                 | "layers: \(.layer_counts.ran) ran of \(.layer_counts.enabled_in_range) enabled in range" )
             ] | .[]' .go-tops/report.json)"
@@ -363,6 +365,116 @@ jobs:
             exit 1
           fi
 
+  law-diff:
+    name: law-diff
+    if: ${{ github.event_name == 'pull_request' || github.event_name == 'push' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: law diff
+        env:
+          LABELS: ${{ toJSON(github.event.pull_request.labels.*.name) }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          if [ "${{ github.event_name }}" != "pull_request" ]; then
+            echo "law-diff: not a pull request"
+            exit 0
+          fi
+          if git diff --name-only "${BASE_SHA}" "${HEAD_SHA}" | grep -q '^laws/'; then
+            if ! printf '%s\n' "${LABELS}" | jq -e 'index("protocol-change") != null' >/dev/null; then
+              echo "::error::laws/ changed without the protocol-change label (GO_TOPS.md §13 rule 3)"
+              exit 1
+            fi
+            echo "law-diff: laws/ changed with protocol-change label"
+          else
+            echo "law-diff: no laws/ changes"
+          fi
+
+  laws-fixtures:
+    name: laws-fixtures
+    if: ${{ github.event_name == 'pull_request' || github.event_name == 'push' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: ${{ env.CURRENT_GO }}
+          cache-dependency-path: |
+            go.sum
+            tools/go.sum
+      - name: install golangci-lint v2.15.0
+        env:
+          VERSION: 2.15.0
+          PLATFORM: linux-amd64
+        run: |
+          set -euo pipefail
+          sha=9b7fe6a6bf6334b98decf8d86b11415ea7889afdabdd1959fdce23af2a9ebcea
+          archive="${RUNNER_TEMP}/golangci-lint.tar.gz"
+          curl --fail --silent --show-error --location --output "${archive}" \
+            "https://github.com/golangci/golangci-lint/releases/download/v${VERSION}/golangci-lint-${VERSION}-${PLATFORM}.tar.gz"
+          echo "${sha}  ${archive}" | shasum -a 256 -c -
+          mkdir -p "${RUNNER_TEMP}/golangci-lint"
+          tar -xzf "${archive}" --strip-components=1 -C "${RUNNER_TEMP}/golangci-lint"
+          echo "${RUNNER_TEMP}/golangci-lint" >> "${GITHUB_PATH}"
+      - name: delegated lint fixture markers
+        env:
+          CGO_ENABLED: "1"
+          GOTOOLCHAIN: local
+        shell: bash
+        run: |
+          set -euo pipefail
+          log="${RUNNER_TEMP}/laws-fixtures.log"
+          go test -v -run TestDelegatedLintFixtureMarkersMatchFindings -timeout 10m -count=1 ./cmd/gotops 2>&1 | tee "${log}"
+          if ! grep -q -- "--- PASS: TestDelegatedLintFixtureMarkersMatchFindings " "${log}"; then
+            echo "::error::no '--- PASS' line for TestDelegatedLintFixtureMarkersMatchFindings"
+            exit 1
+          fi
+
+  cheat-suite:
+    name: cheat-suite
+    if: ${{ github.event_name == 'pull_request' || github.event_name == 'push' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: ${{ env.CURRENT_GO }}
+          cache-dependency-path: |
+            go.sum
+            tools/go.sum
+      - name: cheat suite
+        env:
+          CGO_ENABLED: "1"
+          GOTOOLCHAIN: local
+        shell: bash
+        run: |
+          set -euo pipefail
+          log="${RUNNER_TEMP}/cheat.log"
+          go test -v -tags cheat -timeout 20m -count=1 ./cmd/gotops 2>&1 | tee "${log}"
+          for name in \
+            TestCheatSuiteBaselineRaise \
+            TestCheatSuiteLedgerDelete \
+            TestCheatSuiteJudgedLawsDrop \
+            TestCheatSuiteTopsAckOnRLaw \
+            TestCheatSuiteDisabledLawLinter \
+            TestCheatSuiteWeakMutationPlant \
+            TestCheatSuiteUnackedLawViolation; do
+            if ! grep -q -- "--- PASS: ${name} " "${log}"; then
+              echo "::error::no '--- PASS' line for ${name}"
+              exit 1
+            fi
+          done
+
   ci:
     name: ci
     # Runs even when a dependency failed, was skipped or was cancelled, and
@@ -370,7 +482,7 @@ jobs:
     # runs on the events the gate runs on; a scheduled or dispatched run has no
     # gate to wait for.
     if: ${{ always() && (github.event_name == 'pull_request' || github.event_name == 'push') }}
-    needs: [gate, skills, bootstrap, mutation]
+    needs: [gate, skills, bootstrap, mutation, law-diff, laws-fixtures, cheat-suite]
     runs-on: ubuntu-latest
     steps:
       - name: every ci job succeeded
