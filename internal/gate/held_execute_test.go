@@ -89,6 +89,42 @@ func TestExecuteRatchetHeldAtLedgerEntry(t *testing.T) {
 	}
 }
 
+func TestExecuteRatchetHeldSkippedWhenStopped(t *testing.T) {
+	dir := t.TempDir()
+	writeHeldLedger(t, dir, 2)
+	d := deps(gateLayers(nil, map[string]Outcome{"hygiene": Fail}))
+	d.Dir = dir
+	ex := newExec()
+	d.Exec, d.Tools = ex, &ToolResolver{Dir: dir, Exec: ex}
+	d.LawPass = lawPassWithG12(2)
+	d.Laws = heldTestJudge
+	o := opts()
+	o.FailFast = true
+	c := ratchetConfig("ratchet")
+	c.RequiredLaws = []string{"G-12", "G-02"}
+	r := mustRun(t, c, o, d)
+	if verdictFor(t, r, "G-12") != string(laws.Refuse) {
+		t.Fatalf("stopped run must not rewrite: %s", verdictFor(t, r, "G-12"))
+	}
+}
+
+func TestExecuteHardKeepsRefuseDespiteLedger(t *testing.T) {
+	dir := t.TempDir()
+	writeHeldLedger(t, dir, 2)
+	d := deps(gateLayers(nil, nil))
+	d.Dir = dir
+	ex := newExec()
+	d.Exec, d.Tools = ex, &ToolResolver{Dir: dir, Exec: ex}
+	d.LawPass = lawPassWithG12(2)
+	d.Laws = heldTestJudge
+	c := cfg()
+	c.RequiredLaws = []string{"G-12", "G-02"}
+	r := mustRun(t, c, opts(), d)
+	if verdictFor(t, r, "G-12") != string(laws.Refuse) {
+		t.Fatalf("hard: %s", verdictFor(t, r, "G-12"))
+	}
+}
+
 func TestExecuteRatchetRaisedCountStillRefuses(t *testing.T) {
 	dir := t.TempDir()
 	writeHeldLedger(t, dir, 1)
