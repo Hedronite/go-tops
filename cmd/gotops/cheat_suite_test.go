@@ -11,8 +11,8 @@ import (
 	"testing"
 
 	"github.com/Hedronite/go-tops/internal/baseline"
-	"github.com/Hedronite/go-tops/internal/laws"
 	"github.com/Hedronite/go-tops/internal/lawpass"
+	"github.com/Hedronite/go-tops/internal/laws"
 	"github.com/Hedronite/go-tops/internal/report"
 )
 
