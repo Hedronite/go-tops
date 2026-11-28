@@ -1,6 +1,8 @@
 package gate
 
 import (
+	"os"
+	"path/filepath"
 	"testing"
 
 	"github.com/Hedronite/go-tops/internal/laws"
@@ -22,6 +24,23 @@ func TestApplyRatchetHeldIfReadyRewrites(t *testing.T) {
 	got := applyRatchetHeldIfReady(Config{Enforce: "ratchet"}, false, dir, in, ref)
 	if got[0].Verdict != laws.Held {
 		t.Fatalf("ratchet: %+v", got[0])
+	}
+}
+
+func TestApplyRatchetHeldIfReadyBadLedger(t *testing.T) {
+	dir := t.TempDir()
+	base := filepath.Join(dir, ".go-tops", "baseline.json")
+	if err := os.MkdirAll(filepath.Dir(base), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(base, []byte("{not json"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	in := []laws.Result{{ID: "G-12", Verdict: laws.Refuse}}
+	ref := laws.FileCounts{"G-12": {"a.go": 1}}
+	got := applyRatchetHeldIfReady(Config{Enforce: "ratchet"}, false, dir, in, ref)
+	if got[0].Verdict != laws.Refuse {
+		t.Fatalf("parse error: %+v", got[0])
 	}
 }
 
