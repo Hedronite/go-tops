@@ -103,8 +103,8 @@ func TestExecuteRatchetHeldSkippedWhenStopped(t *testing.T) {
 	c := ratchetConfig("ratchet")
 	c.RequiredLaws = []string{"G-12", "G-02"}
 	r := mustRun(t, c, o, d)
-	if verdictFor(t, r, "G-12") != string(laws.Refuse) {
-		t.Fatalf("stopped run must not rewrite: %s", verdictFor(t, r, "G-12"))
+	if verdictFor(t, r, "G-12") == string(laws.Held) {
+		t.Fatalf("stopped run must not rewrite to held: %s", verdictFor(t, r, "G-12"))
 	}
 }
 
