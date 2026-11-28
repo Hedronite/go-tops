@@ -108,6 +108,25 @@ func TestExecuteRatchetHeldSkippedWhenStopped(t *testing.T) {
 	}
 }
 
+func TestExecuteRatchetNoLedgerKeepsRefuse(t *testing.T) {
+	dir := t.TempDir()
+	d := deps(gateLayers(nil, nil))
+	d.Dir = dir
+	ex := newExec()
+	d.Exec, d.Tools = ex, &ToolResolver{Dir: dir, Exec: ex}
+	d.LawPass = lawPassWithG12(1)
+	d.Laws = heldTestJudge
+	d.Ratchet = func(_ context.Context, _ *Env, layers []report.Layer) (*RatchetVerdict, error) {
+		return passVerdict(layers), nil
+	}
+	c := ratchetConfig("ratchet")
+	c.RequiredLaws = []string{"G-12", "G-02"}
+	r := mustRun(t, c, opts(), d)
+	if verdictFor(t, r, "G-12") != string(laws.Refuse) {
+		t.Fatalf("no ledger: %s", verdictFor(t, r, "G-12"))
+	}
+}
+
 func TestExecuteHardKeepsRefuseDespiteLedger(t *testing.T) {
 	dir := t.TempDir()
 	writeHeldLedger(t, dir, 2)
@@ -122,6 +141,23 @@ func TestExecuteHardKeepsRefuseDespiteLedger(t *testing.T) {
 	r := mustRun(t, c, opts(), d)
 	if verdictFor(t, r, "G-12") != string(laws.Refuse) {
 		t.Fatalf("hard: %s", verdictFor(t, r, "G-12"))
+	}
+}
+
+func TestExecuteAdvisorySkipsHeldRewrite(t *testing.T) {
+	dir := t.TempDir()
+	writeHeldLedger(t, dir, 2)
+	d := deps(gateLayers(nil, nil))
+	d.Dir = dir
+	ex := newExec()
+	d.Exec, d.Tools = ex, &ToolResolver{Dir: dir, Exec: ex}
+	d.LawPass = lawPassWithG12(2)
+	d.Laws = heldTestJudge
+	c := ratchetConfig("advisory")
+	c.RequiredLaws = []string{"G-12", "G-02"}
+	r := mustRun(t, c, opts(), d)
+	if verdictFor(t, r, "G-12") != string(laws.Refuse) {
+		t.Fatalf("advisory: %s", verdictFor(t, r, "G-12"))
 	}
 }
 

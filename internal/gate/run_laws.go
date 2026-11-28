@@ -81,6 +81,17 @@ func scanAckLedger(d Deps, env *Env, cfg Config, ev *laws.Evidence) error {
 	return nil
 }
 
+func applyRatchetHeldIfReady(cfg Config, stopped bool, dir string, results []laws.Result, refusals laws.FileCounts) []laws.Result {
+	if cfg.Enforce != "ratchet" || stopped {
+		return results
+	}
+	counts, err := laws.InTreeLawCounts(dir)
+	if err != nil || counts == nil {
+		return results
+	}
+	return laws.ApplyRatchetHeld(cfg.Enforce, results, refusals, counts)
+}
+
 func attachLawResults(rep *report.Report, results []laws.Result) (failedLaws bool, partial bool) {
 	rel := laws.Release()
 	lw := &rep.Laws
