@@ -53,7 +53,7 @@ func TestVocabularyIsTheCoreSchemaEnums(t *testing.T) {
 	}
 	sameSet(t, "layer outcomes", out, enumOf(t, "outcome"))
 	sameSet(t, "run outcomes", []string{string(RunPass), string(RunFail), string(RunPartial)}, enumOf(t, "runOutcome"))
-	sameSet(t, "law verdicts", []string{string(laws.Allow), string(laws.Ack), string(laws.Refuse), string(laws.NotEvaluated)}, enumOf(t, "verdict"))
+	sameSet(t, "law verdicts", []string{string(laws.Allow), string(laws.Ack), string(laws.Held), string(laws.Refuse), string(laws.NotEvaluated)}, enumOf(t, "verdict"))
 	sameSet(t, "reason codes", []string{string(laws.NoReader), string(laws.ConfigOff), string(laws.InputMissing)}, enumOf(t, "reasonCode"))
 	sameSet(t, "enforcement modes", []string{"hard", "ratchet", "advisory"}, enumOf(t, "enforcementMode"))
 }

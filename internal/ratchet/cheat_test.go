@@ -69,6 +69,9 @@ func TestCheatEveryKindNeedsItsRecord(t *testing.T) {
 		"packages added": func(l *ratchet.Ledger) {
 			l.Packages["example.com/m/a"] = ratchet.Package{StatementsPct: 80, Uncovered: 40}
 		},
+		"laws raised": func(l *ratchet.Ledger) {
+			l.Laws = ratchet.Counts{"G-12": {"a.go": 3}}
+		},
 		"nolint raised": func(l *ratchet.Ledger) { l.Nolint = ratchet.Counts{"errcheck": {"a.go": 9}, "gosec": {"b.go": 1}} },
 		"nolint added": func(l *ratchet.Ledger) {
 			l.Nolint = ratchet.Counts{"errcheck": {"a.go": 2, "z.go": 1}, "gosec": {"b.go": 1}}

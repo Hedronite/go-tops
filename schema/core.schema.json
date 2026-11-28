@@ -28,6 +28,7 @@
       "enum": [
         "allow",
         "ack",
+        "held",
         "refuse",
         "not-evaluated"
       ]

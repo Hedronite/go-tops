@@ -11,8 +11,8 @@ import (
 	"testing"
 
 	"github.com/Hedronite/go-tops/internal/baseline"
-	"github.com/Hedronite/go-tops/internal/lawpass"
 	"github.com/Hedronite/go-tops/internal/laws"
+	"github.com/Hedronite/go-tops/internal/lawpass"
 	"github.com/Hedronite/go-tops/internal/report"
 )
 
@@ -70,6 +70,17 @@ func TestCheatSuiteTopsAckOnRLaw(t *testing.T) {
 		if r.ID == "G-12" && r.Verdict != laws.Refuse {
 			t.Fatalf("G-12 = %+v, want refuse with //tops:ack (R laws are never ackable)", r)
 		}
+	}
+}
+
+func TestCheatSuiteRaisedLawCountStaysRefuse(t *testing.T) {
+	got := laws.ApplyRatchetHeld("ratchet",
+		[]laws.Result{{ID: "G-12", Verdict: laws.Refuse}},
+		laws.FileCounts{"G-12": {"a.go": 2}},
+		laws.FileCounts{"G-12": {"a.go": 1}},
+	)
+	if got[0].Verdict != laws.Refuse {
+		t.Fatalf("raised count: %+v", got[0])
 	}
 }
 
