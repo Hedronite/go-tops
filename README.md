@@ -35,7 +35,7 @@ A written spec, a JSON Schema, per-class profiles, and a thin orchestrator (`got
 
 Go-TOPS (Go Testing and Optimization Protocol Suite) is a protocol: a written spec, a JSON Schema, per-class profiles, and the `gotops` CLI that runs the Go tools you already use. This repository is the public kit for that protocol.
 
-It is for authors of Go libraries and binaries, and for the people who own their CI, who want one gate order: hygiene, tests, coverage, CRAP and mutation on the changed lines, then the **laws** layer (16 analyzer checks at tier 1 today), then the deeper layers M6 will widen. A legacy repository can adopt it under `ratchet`, where a debt ledger holds the line and counts only fall.
+It is for authors of Go libraries and binaries, and for the people who own their CI, who want one gate order: hygiene, tests, coverage, CRAP and mutation on the changed lines, then the **laws** layer (16 of 43 laws at tier 1 today), then the deeper layers M6 will widen. A legacy repository can adopt it under `ratchet`, where a debt ledger holds the line and counts only fall.
 
 The package is unreleased (`0.0.0-dev`). There is no git tag and no module version to install. Run `gotops` from this tree. One public repository, [`vigil`](https://github.com/Hedronite/vigil), runs the gate beside its own CI under `ratchet`; the kit is not yet a release you can pin.
 
@@ -109,7 +109,7 @@ Write the oracle from the contract, then the smallest production code that meets
 
 Draft. Protocol **0.4.7**. Package **0.0.0-dev**. No tag.
 
-**M5 is done on kit `main` (`f6fe6e1`).** The CLI judges hygiene, tests, coverage, CRAP, mutation and **16 of 43 laws** at tier 1, and this repository gates itself **`hard`** with no exemptions. The debt ledger ratchets law rows down too, and a filed law instance the ledger already carries is reported **`held`**. The first adopter's refresh is `Hedronite/vigil` PR #42, pending review.
+**M5 is done on kit `main` (`f6fe6e1`) and on `vigil` `main` (`3aa33f2`, where PR #42 merged).** The CLI judges hygiene, tests, coverage, CRAP, mutation and **16 of 43 laws** at tier 1, and the kit gates itself **`hard`** with no exemptions. The debt ledger ratchets law rows down too, and a filed law instance the ledger already carries is reported **`held`**. Four green `main` gate runs (kit `f6fe6e1` and `06198d7`; vigil `3aa33f2` twice) and a finalized laws probe close the milestone.
 
 | Milestone | Contents |
 | --- | --- |
@@ -118,9 +118,9 @@ Draft. Protocol **0.4.7**. Package **0.0.0-dev**. No tag.
 | **M2** CRAP and ratchet (done) | Native CRAP: complexity, guard-neutral coverage, exemptions; `baseline` and the ratchet judge; Go-TOPS gates itself with CRAP on |
 | **M3** first adopter (done) | `vigil` gated under `ratchet`; the first ledger written on the pull request; the adopt, gate and review skills |
 | **M4** mutation (done) | An external-engine adapter judged on gotops' own diff, the survivor ledger, mutation on in this repository and in `vigil` |
-| **M5** laws and custody (done on kit) | Protocol 0.4.7 and errata 1–3; 16 of 43 laws at tier 1; `gotops laws`; the law ratchet and acks; the `held` verdict; `/laws/` custody in CI; the kit under `enforce: hard`; `Hedronite/vigil` PR #42 pending |
-| **M6** (next) | Deep layers (whole-module mutation and law tiers), second and third adopters, release tier |
-| M7 | Protocol 1.0 and the third adopter wave |
+| **M5** laws and custody (done) | Protocol 0.4.7 and errata 1–3; 16 of 43 laws at tier 1; `gotops laws`; the law ratchet and acks; the `held` verdict; `/laws/` custody in CI; the kit under `enforce: hard`; `vigil` adopting as #42 (`3aa33f2`) |
+| **M6** (next) | Deep layers (leak and time laws, tier 2); `simplex` adopts as `binary-service` and `augur` adopts |
+| **M7** | Release tier: tier 3, distribution through `go tool`, SARIF and JUnit; law IDs frozen, protocol 1.0 declared |
 
 The full roadmap is in [`GO_TOPS.md` §19](GO_TOPS.md#19-roadmap). Version history is in [`CHANGELOG.md`](CHANGELOG.md).
 

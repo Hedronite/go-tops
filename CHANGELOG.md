@@ -12,16 +12,16 @@ All notable changes to this project are listed here. The protocol version and th
   - **Delegated lint pass (G2, #50):** the kit-owned `laws.golangci.yml` runs isolated into `.go-tops/lint-laws.json`; a missing or unreadable document fails closed; the gate-1 hygiene results feed G-34 and G-40.
   - **Fact laws and analyzers (G3, #53):** G-26 and G-33 as fact laws; six in-process `go/analysis` analyzers (G-08, G-11, G-17, G-19, G-25, G-38) with `// want` true-positive and true-negative fixtures.
   - **Fixtures, drop-in and skills (G4, #54):** `testdata/lints/` breaking every delegated lint law once with a marker diff; the C9 carve-out retired in the drop-in and the gate skill; the review skill prints CRAP figures per touched function.
-  - **Law ratchet and acks (G5, #55):** laws are judged before the ratchet; a plain `baseline` lowers and removes law rows, `--accept-regression` records them, and `Execute`/`assemble` sit under CRAP 10 with no exemptions.
+  - **Law ratchet and acks (G5, #55):** laws are judged before the ratchet, which holds law counts and `judged_laws` under custody; `//tops:ack` and `.go-tops/acks.yaml` are wired (an R law is never ackable), and `Execute`/`assemble` sit under CRAP 10 with no exemptions.
   - **Custody (G6, #56):** `/laws/` in CODEOWNERS; the `law-diff`, `laws-fixtures` and cheat-suite checks in CI; the kit under `enforce: hard` with zero exemptions; a planted violation turned CI red and its revert turned it green.
   - **Held refusals under `ratchet` (G5b, #58):** an instance the in-tree ledger carries is `held` on every leg rather than `refuse`; a count over its entry, or a new file, still refuses.
-  - **The ledger records the laws (G5c, #59):** `--init`, a plain `baseline` and `--accept-regression` write the law rows the ratchet reads; one instance is one row (a finding the law pass counted is not also a `findings` row); a write refuses when the law pass did not judge every required law; both lint passes allow serial runners; and the analyzer driver counts a finding once.
-  - **Adopter, pending:** `Hedronite/vigil` PR #42 (`go-tops/laws`) pins `v0.0.0-20261129040633-f6fe6e126e55`, records `judged_laws: 16` with 42 held law rows from one `--accept-regression` on a native linux/amd64 runner, and passes the gate with six laws `held`. No vigil Go code, `ci.yml`, `.golangci.yml`, `go.mod` or `go.sum` changes.
+  - **The ledger records the laws (G5c, #59):** `--init` writes, a plain `baseline` lowers and removes, and `--accept-regression` records the law rows the ratchet reads; one instance is one row (a finding the law pass counted is not also a `findings` row); a write refuses when the law pass did not judge every required law; both lint passes allow serial runners; and the analyzer driver counts a finding once.
+  - **Adopter (`Hedronite/vigil` #42, merged as `3aa33f2`):** pinned to `v0.0.0-20261129040633-f6fe6e126e55`, `judged_laws: 16`, 42 held law rows from one `--accept-regression` on a native linux/amd64 runner, and the gate passes with six laws `held`; no vigil Go code, `ci.yml`, `.golangci.yml`, `go.mod` or `go.sum` changes.
   - **Carried to M6 and beyond:**
     - Tier-2 whole-module laws run and `survivors`-style ledger kinds.
     - `go-tops-review` figures only above the CRAP cap (F18); `gates.tests.tags` (B16).
     - Engine / mutation: a heavy-host `TIMED OUT` as killed with `timed_out_keys` (E24); a `switch` without a tag reported `NOT COVERED`.
-    - **G8** evidence: two green kit `main` gate runs and two green vigil `main` runs, and the finalized `foundry/go-tops/evidence/m5/LAWS-PROBE.md`.
+    - `go/types` race: a rare flake through `x/tools/go/packages` concurrent test-variant loading (LAWS-PROBE L18); a red run is judged against that stack before any rerun, and M6 looks for an upstream fix or splits the analyzer load.
 
 ### Package (M4.5): overlay cutover
 
