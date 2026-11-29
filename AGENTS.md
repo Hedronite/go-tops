@@ -9,7 +9,9 @@ The protocol text is [`GO_TOPS.md`](GO_TOPS.md). This file is the harness for wo
 
 ## State
 
-Protocol 0.4.7; M4 done; next M5. The Go code is the docs checker in `scripts/docs/` (its own `go.mod`) and the `gotops` CLI in the root module (`cmd/gotops/`, `internal/`): `version`, `check`, `init`, `gate`, `report`, `lock`, `doctor`, `baseline` and `survivors`. `gate` runs hygiene, tests, coverage, CRAP and diff-scoped mutation at tier 1 and, under `enforce: ratchet`, the ratchet judge against `.go-tops/baseline.json`; the laws layer is a stub until M5. Mutation is the native `overlay` engine in `internal/mutate`, with no external tool, and it is on in `go-tops.yaml`, so the kit gates its own diffs: a mutant that survives on a changed line fails. Kill it with a test first; `gotops survivors explain` records one that no test can tell from the original, or one whose test is owed. CI is docs CI (`.github/workflows/docs.yml`) and `.github/workflows/ci.yml`: its `gate` job runs `go run ./cmd/gotops gate` under `enforce: advisory` and then asserts the report (GO_TOPS.md §6.7), with hygiene, tests, coverage and CRAP all `pass` and mutation `pass` or `vacuous`; the `skills`, `bootstrap` and `mutation` jobs run the skills, the first-ledger route and the weak-test fixture; and a weekly `adoption` job runs the end-to-end adoption test and the skills against the real `gotops`. Every kit function meets the CRAP cap of 10 except the two exemptions in `go-tops.yaml`, which expire on 2027-03-31. Do not document, run or claim a command or layer that has not landed (`laws`).
+Protocol **0.4.7** (errata 1–3 included); **M5 done** on kit `main` (`f6fe6e1`): `enforce: hard`, **16 of 43** laws judged at tier 1, law rows in the ledger ratchet down, and a filed instance the ledger carries is `held`. **Next M6**.
+
+The **vigil** adoption refresh is `Hedronite/vigil` PR #42 (`go-tops/laws`): pinned to the G5c merge, `judged_laws: 16`, 42 held law rows recorded by `--accept-regression` on the linux/amd64 ledger leg, and the gate passes with six laws `held`. The M5 exit evidence (two green `main` gate runs on each repo and a finalized `LAWS-PROBE.md`) follows that merge.
 
 Points from 0.3.0 that code must follow (see the change note at the top of `GO_TOPS.md`):
 
@@ -17,8 +19,8 @@ Points from 0.3.0 that code must follow (see the change note at the top of `GO_T
 2. Test jobs run with `CGO_ENABLED=1`, because `-race` needs cgo on Linux. Builds and releases use `CGO_ENABLED=0`.
 3. An enabled layer with no command is `not-run` and fails the gate. Only `enabled: false` in config turns a layer off.
 4. The error-guard discount applies in every class, and only to guards that return the error. Blank discards (`_ =`, `x, _ :=`) are caught by errcheck `check-blank`.
-5. Adopters are gated by `ratchet` against `.go-tops/baseline.json`. This repo gates itself `advisory` until the laws layer lands at M5 (§6.7, protocol 0.4.1): its CI asserts that hygiene, tests and coverage pass in the report, and `go-tops.yaml` switches to `hard` at M5.
-6. There is no Bend2 or Lean layer. The `go/analysis` analyzers are the laws layer.
+5. Adopters are gated by `ratchet` against `.go-tops/baseline.json`. This repo gates itself **`hard`** at tier 1.
+6. Custom `go/analysis` laws run in-process inside `gotops` (D10 (a)); an optional `cmd/gotops-laws` multichecker exists for development.
 
 ## Do this
 
