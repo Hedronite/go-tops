@@ -82,7 +82,7 @@ To adopt it in another module, `gotops init --class` accepts `binary-cli`, `bina
 | --- | --- |
 | A released module or tag | The package is `0.0.0-dev`. Nothing is published |
 | Whole-module mutation | The gate mutates the changed lines only. The whole-module run is a deep layer (M6) |
-| Deep law tiers | Tier 1 runs 16 laws now. The rest of the 43 and tier-2 whole-module runs are M6+ |
+| Deep law tiers | Tier 1 judges **16 of 43 laws** now. The rest of the catalog and tier-2 whole-module runs are M6+ |
 | A test framework | `gotops` runs `go test` and the pinned tools; it does not replace them |
 
 ## How it works
@@ -109,7 +109,7 @@ Write the oracle from the contract, then the smallest production code that meets
 
 Draft. Protocol **0.4.7**. Package **0.0.0-dev**. No tag.
 
-**M5 is done on kit `main` (`f6fe6e1`).** The CLI judges hygiene, tests, coverage, CRAP, mutation and **16 laws** at tier 1, and this repository gates itself **`hard`** with no exemptions. The debt ledger ratchets law rows down too, and a filed law instance the ledger already carries is reported **`held`**. The first adopter's refresh is `Hedronite/vigil` PR #42, pending review.
+**M5 is done on kit `main` (`f6fe6e1`).** The CLI judges hygiene, tests, coverage, CRAP, mutation and **16 of 43 laws** at tier 1, and this repository gates itself **`hard`** with no exemptions. The debt ledger ratchets law rows down too, and a filed law instance the ledger already carries is reported **`held`**. The first adopter's refresh is `Hedronite/vigil` PR #42, pending review.
 
 | Milestone | Contents |
 | --- | --- |
