@@ -86,7 +86,10 @@ func applyRatchetHeldIfReady(cfg Config, stopped bool, dir string, results []law
 		return results
 	}
 	counts, err := laws.InTreeLawCounts(dir)
-	if err != nil || counts == nil {
+	if err != nil {
+		return results
+	}
+	if counts == nil {
 		return results
 	}
 	return laws.ApplyRatchetHeld(cfg.Enforce, results, refusals, counts)

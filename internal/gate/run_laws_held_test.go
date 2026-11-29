@@ -44,6 +44,28 @@ func TestApplyRatchetHeldIfReadyBadLedger(t *testing.T) {
 	}
 }
 
+func TestApplyRatchetHeldIfReadyEmptyLawsKind(t *testing.T) {
+	dir := t.TempDir()
+	base := filepath.Join(dir, ".go-tops", "baseline.json")
+	if err := os.MkdirAll(filepath.Dir(base), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	raw := `{
+  "build": {"goos":"linux","goarch":"amd64","tags":[],"cgo_enabled":true},
+  "judged_laws": 0,
+  "ledger": {}
+}`
+	if err := os.WriteFile(base, []byte(raw), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	in := []laws.Result{{ID: "G-12", Verdict: laws.Refuse}}
+	ref := laws.FileCounts{"G-12": {"a.go": 1}}
+	got := applyRatchetHeldIfReady(Config{Enforce: "ratchet"}, false, dir, in, ref)
+	if got[0].Verdict != laws.Refuse {
+		t.Fatalf("empty laws kind: %+v", got[0])
+	}
+}
+
 func TestApplyRatchetHeldIfReadyWhenStopped(t *testing.T) {
 	dir := t.TempDir()
 	writeHeldLedger(t, dir, 2)
