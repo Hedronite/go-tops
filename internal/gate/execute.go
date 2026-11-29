@@ -84,7 +84,7 @@ func executeRun(ctx context.Context, cfg Config, opts Options, d Deps, base stri
 		Report: rep, ExitCode: rep.Summary.ExitCode,
 		Text:        verdict.text(report.RenderText(rep)),
 		LawRefusals: laws.FileCounts(env.RatchetLawRefusals),
-		LawFindings: ev.Lint.Issues,
+		LawFindings: env.RatchetLawFindings,
 	}, nil
 }
 

@@ -13,6 +13,7 @@ import (
 	"github.com/Hedronite/go-tops/internal/cover"
 	"github.com/Hedronite/go-tops/internal/exempt"
 	"github.com/Hedronite/go-tops/internal/gate"
+	"github.com/Hedronite/go-tops/internal/lawpass"
 	"github.com/Hedronite/go-tops/internal/layers/hygiene"
 	"github.com/Hedronite/go-tops/internal/layers/tests"
 	"github.com/Hedronite/go-tops/internal/report"
@@ -228,6 +229,20 @@ type lintIssue struct {
 type LawFinding struct {
 	Linter, File string
 	Line, Column int
+}
+
+// LawFindingsOf lists the law pass's issues as the identities Findings subtracts.
+// A ledger write and the gate's measure both go through it, so the two cannot
+// subtract differently (M5-R9 R4).
+func LawFindingsOf(issues []lawpass.LintIssue) []LawFinding {
+	if len(issues) == 0 {
+		return nil
+	}
+	out := make([]LawFinding, 0, len(issues))
+	for _, is := range issues {
+		out = append(out, LawFinding{Linter: is.FromLinter, File: is.Pos.Filename, Line: is.Pos.Line, Column: is.Pos.Column})
+	}
+	return out
 }
 
 // Findings reads the adopter-style lint output the hygiene layer saved and counts

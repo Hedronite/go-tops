@@ -460,11 +460,12 @@ func measure(ctx context.Context, dir string, cfg gate.Config, acks string, buil
 	if err != nil {
 		return baseline.Measure{}, err
 	}
-	lawFindings := make([]baseline.LawFinding, 0, len(feed.Findings))
-	for _, is := range feed.Findings {
-		lawFindings = append(lawFindings, baseline.LawFinding{Linter: is.FromLinter, File: is.Pos.Filename, Line: is.Pos.Line, Column: is.Pos.Column})
-	}
-	m, err := baseline.Collect(baseline.Feeds{Report: feed.Report, Config: cfg, Dir: dir, Acks: acks, Laws: baseline.Counts(feed.Refusals), LawFindings: lawFindings, Build: build})
+	m, err := baseline.Collect(baseline.Feeds{
+		Report: feed.Report, Config: cfg, Dir: dir, Acks: acks,
+		Laws:        baseline.Counts(feed.Refusals),
+		LawFindings: baseline.LawFindingsOf(feed.Findings),
+		Build:       build,
+	})
 	if err != nil {
 		return baseline.Measure{}, refusal(err)
 	}

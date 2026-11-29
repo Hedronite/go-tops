@@ -11,6 +11,7 @@ import (
 
 	"github.com/Hedronite/go-tops/internal/baseline"
 	"github.com/Hedronite/go-tops/internal/gate"
+	"github.com/Hedronite/go-tops/internal/lawpass"
 	"github.com/Hedronite/go-tops/internal/report"
 )
 
@@ -569,6 +570,21 @@ func TestFindingsSubtractOnlyTheInstanceTheLawPassCounted(t *testing.T) {
 
 // §6.7 (M5-R9 R2): a write refuses when the law pass did not judge every required
 // law, says what it judged, and lets a complete pass through.
+// M5-R9 (R4): the write and the gate convert the law pass issues the same way, so the
+// two cannot subtract different rows.
+func TestLawFindingsOfKeepsLinterFileLineAndColumn(t *testing.T) {
+	if got := baseline.LawFindingsOf(nil); got != nil {
+		t.Errorf("no issues: %v, want nil", got)
+	}
+	got := baseline.LawFindingsOf([]lawpass.LintIssue{
+		{FromLinter: "errcheck", Text: "x", Pos: lawpass.Pos{Filename: "a/a.go", Line: 3, Column: 7}},
+	})
+	want := []baseline.LawFinding{{Linter: "errcheck", File: "a/a.go", Line: 3, Column: 7}}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("got %v, want %v", got, want)
+	}
+}
+
 func TestCollectRefusesWhenTheLawPassDidNotJudgeEveryRequiredLaw(t *testing.T) {
 	f := newFeeds(t)
 	f.in.Report.Laws = report.Laws{Required: 16, ApplicableJudged: 9, RequiredNotEvaluated: 7}

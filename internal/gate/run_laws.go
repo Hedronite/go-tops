@@ -70,6 +70,7 @@ func attachRefusals(env *Env, ev *laws.Evidence) {
 	}
 	ev.Refusals = laws.RefusalCounts(*ev, rel)
 	env.RatchetLawRefusals = map[string]map[string]int(ev.Refusals)
+	env.RatchetLawFindings = ev.Lint.Issues
 }
 
 func scanAckLedger(d Deps, env *Env, cfg Config, ev *laws.Evidence) error {

@@ -59,6 +59,9 @@ func TestAdoptionKeepsStricterAdopterFindings(t *testing.T) {
 	adGit(t, repo, "add", "-A")
 	adGit(t, repo, "commit", "-q", "-m", "adopt Go-TOPS")
 	code, rep := adGate(t, dir)
+	if code != 0 {
+		t.Fatalf("the unchanged first gate: exit %d, failed %v", code, failed(t, rep))
+	}
 	adAssertPasses(t, code, rep, "the first ledger, with the adopter's own finding held")
 
 	// A second Close call raises the findings row: the ratchet refuses it, as it
