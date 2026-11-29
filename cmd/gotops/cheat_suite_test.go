@@ -73,6 +73,17 @@ func TestCheatSuiteTopsAckOnRLaw(t *testing.T) {
 	}
 }
 
+func TestCheatSuiteRaisedLawCountStaysRefuse(t *testing.T) {
+	got := laws.ApplyRatchetHeld("ratchet",
+		[]laws.Result{{ID: "G-12", Verdict: laws.Refuse}},
+		laws.FileCounts{"G-12": {"a.go": 2}},
+		laws.FileCounts{"G-12": {"a.go": 1}},
+	)
+	if got[0].Verdict != laws.Refuse {
+		t.Fatalf("raised count: %+v", got[0])
+	}
+}
+
 func TestCheatSuiteDisabledLawLinter(t *testing.T) {
 	m := laws.Judge(laws.Input{
 		Class: "binary-cli", MaxTier: 1, InRange: true, Reached: true,

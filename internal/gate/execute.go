@@ -78,6 +78,7 @@ func executeRun(ctx context.Context, cfg Config, opts Options, d Deps, base stri
 	})
 	env.RatchetLaws = report.Laws{ApplicableJudged: applicableJudged(results)}
 	verdict, layers := d.ratchetStage(ctx, cfg, env, layers, stopped)
+	results = applyRatchetHeldIfReady(cfg, stopped, d.Dir, results, ev.Refusals)
 	rep := assemble(cfg, opts, git, started, d.Now(), d.ToolVersion, vulnDB, layers, results, verdict)
 	return &Run{Report: rep, ExitCode: rep.Summary.ExitCode, Text: verdict.text(report.RenderText(rep))}, nil
 }

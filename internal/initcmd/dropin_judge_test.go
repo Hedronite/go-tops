@@ -292,6 +292,10 @@ func judgeCases() []judgeCase {
 		{"G-41 refused", "macos", "1", c9().with(func(g *gateDoc) { g.refused = []string{"G-41"} }), true},
 		{"a required law refused", "ubuntu", "1", c9().with(func(g *gateDoc) { g.refused = []string{"G-01"} }), true},
 		{"interim: judged allow with pending no_reader", "ubuntu", "1", c9(), false},
+		{"retired: ledger-held law on macos", "macos", "0", gateDoc{
+			enforce: "ratchet", ratchet: "pass", required: 16, judged: 16, notEval: 0,
+			lawRows: []map[string]string{{"id": "G-12", "verdict": "held"}},
+		}, false},
 		{"a law was judged and refused", "ubuntu", "1", c9().with(func(g *gateDoc) { g.judged, g.refused = 1, []string{"G-41"} }), true},
 		{"exit 0 with a refused law is the gate's verdict, not this step's", "ubuntu", "0", clean.with(func(g *gateDoc) { g.refused = []string{"G-41"} }), false},
 		{"no required laws, so exit 1 is something else", "ubuntu", "1", c9().with(func(g *gateDoc) { g.required, g.notEval = 0, 0 }), true},

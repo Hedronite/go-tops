@@ -36,11 +36,11 @@ const (
 // verdict enum.
 type Verdict string
 
-// The verdicts of §3.3.
+// The verdicts of §3.3. Held is ratchet-only: instances at or under the ledger.
 const (
 	Allow        Verdict = "allow"
 	Ack          Verdict = "ack"
-	Held         Verdict = "held" // ratchet-only: ledger holds the instance (§3.3)
+	Held         Verdict = "held"
 	Refuse       Verdict = "refuse"
 	NotEvaluated Verdict = "not-evaluated"
 )

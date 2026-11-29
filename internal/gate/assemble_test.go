@@ -81,3 +81,16 @@ func TestAttachLawResultsCountsInputMissing(t *testing.T) {
 		t.Fatalf("counts %+v", rep.Laws.NotEvaluatedByReason)
 	}
 }
+
+func TestAttachLawResultsHeldDoesNotRefuse(t *testing.T) {
+	rep := report.Report{}
+	refused, _ := attachLawResults(&rep, []laws.Result{{
+		ID: "G-12", Verdict: laws.Held, Reader: laws.ReaderTool, Required: true,
+	}})
+	if refused {
+		t.Fatal("held must not fail the laws layer")
+	}
+	if len(rep.Laws.Results) != 1 || rep.Laws.Results[0].Verdict != "held" {
+		t.Fatalf("results %+v", rep.Laws.Results)
+	}
+}
