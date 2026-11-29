@@ -44,6 +44,9 @@ const (
 	Refuse       Verdict = "refuse"
 	NotEvaluated Verdict = "not-evaluated"
 )
+	Refuse       Verdict = "refuse"
+	NotEvaluated Verdict = "not-evaluated"
+)
 
 // Reason is why a law is not-evaluated (§3.3). The values are the core
 // schema's reasonCode enum.
