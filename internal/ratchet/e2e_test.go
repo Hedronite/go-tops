@@ -525,9 +525,9 @@ func TestOtherLegFailsALintFindingOutsideTheLedgerBuild(t *testing.T) {
 	p := otherLegProject(t)
 	p.writeOnlyHere(t, "low", "")
 	ls := layers(t)
-	ls[0] = lintFailureIn(t, p.dir, "errcheck", "low/only_here.go")
+	ls[0] = lintFailureIn(t, p.dir, "revive", "low/only_here.go")
 	run := runGateWith(t, p, "ratchet", ls)
-	if o := outcomes(run); o["hygiene"] != "fail" || run.ExitCode != 1 || !strings.Contains(run.Text, "errcheck low/only_here.go") {
+	if o := outcomes(run); o["hygiene"] != "fail" || run.ExitCode != 1 || !strings.Contains(run.Text, "revive low/only_here.go") {
 		t.Errorf("layers %v exit %d, want hygiene fail naming the file\n%s", o, run.ExitCode, run.Text)
 	}
 	q := otherLegProject(t)
@@ -684,7 +684,7 @@ func TestOtherLegBooksHeldVerdictsToTheirOwnLayers(t *testing.T) {
 	p := otherLegProject(t)
 	p.writeOnlyHere(t, "low", "\nfunc skipped() { //nolint:errcheck // a reason for the suppression\n}\n")
 	ls := layers(t)
-	ls[0] = lintFailureIn(t, p.dir, "errcheck", "low/only_here.go")
+	ls[0] = lintFailureIn(t, p.dir, "revive", "low/only_here.go")
 	run := runGateWith(t, p, "ratchet", ls)
 	o := outcomes(run)
 	if o["hygiene"] != "fail" || o["crap"] != "pass" || o["coverage"] != "pass" || !slices.Contains(run.Report.Summary.Failed, "hygiene") {

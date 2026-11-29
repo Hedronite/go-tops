@@ -180,8 +180,8 @@ func Lower(old File, m Measure) File {
 	fo, fm := flat(old), flat(m.asFile())
 	out := map[ekey]float64{}
 	for k, ov := range fo {
-		if k.kind == kindLaws || k.kind == kindSurvivors {
-			out[k] = ov
+		if k.kind == kindSurvivors {
+			out[k] = ov // survivors are fed by the mutation run, not by this measure
 			continue
 		}
 		mv, measured := fm[k]

@@ -13,6 +13,7 @@ import (
 	"github.com/Hedronite/go-tops/internal/cover"
 	"github.com/Hedronite/go-tops/internal/exempt"
 	"github.com/Hedronite/go-tops/internal/gate"
+	"github.com/Hedronite/go-tops/internal/lawpass"
 	"github.com/Hedronite/go-tops/internal/layers/hygiene"
 	"github.com/Hedronite/go-tops/internal/layers/tests"
 	"github.com/Hedronite/go-tops/internal/report"
@@ -32,6 +33,9 @@ type Feeds struct {
 	Acks string
 	// Laws is the per-law per-file refusal count when the gate judged laws.
 	Laws Counts
+	// LawFindings are the law pass's findings by linter and module-relative
+	// position when the gate judged laws: Findings subtracts exactly these.
+	LawFindings []LawFinding
 	// Build is the build this run measured (ruling C3).
 	Build Build
 	// Now is the clock for the exemptions in force today (§6.8); nil is the real
@@ -41,11 +45,15 @@ type Feeds struct {
 
 // Collect measures a run for the ledger (§6.7). It refuses, with a
 // *RefusalError, when the run measured nothing it can record: the tests are not
-// green, or a feeding layer's output is missing or empty. Red thresholds do
-// not refuse. A ledger is what was measured, not what passed.
+// green, the law pass did not judge every required law, or a feeding layer's
+// output is missing or empty. Red thresholds do not refuse. A ledger is what was
+// measured, not what passed.
 func Collect(f Feeds) (Measure, error) {
 	var m Measure
 	if err := f.requireTests(); err != nil {
+		return m, err
+	}
+	if err := f.requireLaws(); err != nil {
 		return m, err
 	}
 	pkgs, err := f.Packages()
@@ -108,6 +116,21 @@ func (f Feeds) requireTests() error {
 		return refuse("the tests layer is %s%s: a ledger is written from a green test run", l.Outcome, why(l))
 	}
 	return nil
+}
+
+// requireLaws refuses a write when the law pass did not judge every required
+// law. A ledger is a record of a complete run (§6.7): a law pass whose output is
+// missing or unreadable leaves its laws not evaluated, and the write stops
+// instead of recording debt it never measured. The required set less the ones the
+// pass left not evaluated is what it judged, and a class with no required law
+// asks nothing.
+func (f Feeds) requireLaws() error {
+	required, notEvaluated := f.Report.Laws.Required, f.Report.Laws.RequiredNotEvaluated
+	if notEvaluated == 0 {
+		return nil
+	}
+	return refuse("the law pass judged %d of %d required laws (%d required not evaluated): a ledger is written only from a complete law pass",
+		required-notEvaluated, required, notEvaluated)
 }
 
 // ranLayer is the report entry of a layer that produced a result of its own. A
@@ -193,14 +216,43 @@ func underFloor(sum cover.Summary, floor float64) map[string]Package {
 // lintIssue is the part of a golangci-lint finding the ledger reads.
 type lintIssue struct {
 	FromLinter string
-	Pos        struct{ Filename string }
+	Text       string
+	Pos        struct {
+		Filename     string
+		Line, Column int
+	}
+}
+
+// LawFinding is one finding the law pass counted, by linter and module-relative
+// position: the identity Findings subtracts from the adopter lint's findings, so
+// one instance is one row (§6.7).
+type LawFinding struct {
+	Linter, File string
+	Line, Column int
+}
+
+// LawFindingsOf lists the law pass's issues as the identities Findings subtracts.
+// A ledger write and the gate's measure both go through it, so the two cannot
+// subtract differently (M5-R9 R4).
+func LawFindingsOf(issues []lawpass.LintIssue) []LawFinding {
+	if len(issues) == 0 {
+		return nil
+	}
+	out := make([]LawFinding, 0, len(issues))
+	for _, is := range issues {
+		out = append(out, LawFinding{Linter: is.FromLinter, File: is.Pos.Filename, Line: is.Pos.Line, Column: is.Pos.Column})
+	}
+	return out
 }
 
 // Findings reads the adopter-style lint output the hygiene layer saved and counts
-// the findings per linter and file, the file as a module-relative slash path. No
-// law maps a finding before M5, so every finding is a `findings` entry. It needs
-// only the hygiene layer, so a partial range can call it; Collect calls it with the
-// rest.
+// the findings per linter and file, the file as a module-relative slash path. A
+// finding the law pass counted is a `laws` row, not also a `findings` row
+// (§6.7), so it is left out here; the match is per instance, by linter, file, line
+// and column, because the adopter's lint may be stricter than the law pass's kit
+// config (errcheck on (io.ReadCloser).Close is the standing example). It needs
+// only the hygiene layer, so a partial range can call it; Collect calls it with
+// the rest.
 func (f Feeds) Findings() (Counts, error) {
 	if _, err := f.ranLayer(hygiene.ID); err != nil {
 		return nil, err
@@ -209,15 +261,23 @@ func (f Feeds) Findings() (Counts, error) {
 	if err != nil {
 		return nil, err
 	}
+	law := make(map[LawFinding]bool, len(f.LawFindings))
+	for _, lf := range f.LawFindings {
+		law[lf] = true
+	}
 	var out Counts
 	for _, is := range issues {
+		file := f.moduleRel(is.Pos.Filename)
+		if law[LawFinding{is.FromLinter, file, is.Pos.Line, is.Pos.Column}] {
+			continue // the law pass counted this instance, under `laws` (§6.7)
+		}
 		if out == nil {
 			out = Counts{}
 		}
 		if out[is.FromLinter] == nil {
 			out[is.FromLinter] = map[string]int{}
 		}
-		out[is.FromLinter][f.moduleRel(is.Pos.Filename)]++
+		out[is.FromLinter][file]++
 	}
 	return out, nil
 }

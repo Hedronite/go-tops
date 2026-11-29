@@ -7,6 +7,7 @@ import (
 	"go/token"
 	"go/types"
 	"path/filepath"
+	"strconv"
 	"strings"
 
 	"golang.org/x/tools/go/analysis"
@@ -42,6 +43,11 @@ func Run(_ context.Context, dir string) (Result, error) {
 
 	out := map[string]int{}
 	byFile := map[string]map[string]int{}
+	// Tests: true loads a package twice, once with its test files and once without,
+	// so a diagnostic in a non-test file arrives from both. A finding is a
+	// position, not a load, and the ledger counts it once: seen drops the second
+	// copy.
+	seen := map[string]bool{}
 	sizes := types.SizesFor("gc", "amd64")
 	for _, a := range analyzers.All() {
 		law := analyzers.LawID[a.Name]
@@ -62,8 +68,14 @@ func Run(_ context.Context, dir string) (Result, error) {
 				TypesSizes: sizes,
 				ResultOf:   map[*analysis.Analyzer]any{},
 				Report: func(d analysis.Diagnostic) {
+					pos := fset.Position(d.Pos)
+					file := moduleRel(dir, pos.Filename)
+					key := law + "\x00" + file + ":" + strconv.Itoa(pos.Line) + ":" + strconv.Itoa(pos.Column)
+					if seen[key] {
+						return
+					}
+					seen[key] = true
 					diags = append(diags, d)
-					file := moduleRel(dir, fset.Position(d.Pos).Filename)
 					if byFile[law] == nil {
 						byFile[law] = map[string]int{}
 					}

@@ -208,12 +208,24 @@ func TestLowerRaisesJudgedLawsAndNeverLowersIt(t *testing.T) {
 	}
 }
 
-func TestLowerCarriesWhatItDoesNotMeasure(t *testing.T) {
-	// laws (M5) and survivors (M4) are fed by other commands.
+// M5-R9 (R1): a plain write lowers the laws kind like findings and removes the
+// entry the code paid back; only survivors, fed by the mutation run, are carried.
+func TestLowerLowersLawsAndCarriesSurvivors(t *testing.T) {
 	old := full()
 	got := baseline.Lower(old, baseline.Measure{JudgedLaws: 7})
-	if !reflect.DeepEqual(got.Ledger.Laws, old.Ledger.Laws) || !reflect.DeepEqual(got.Ledger.Survivors, old.Ledger.Survivors) {
-		t.Errorf("laws %v survivors %v were not carried", got.Ledger.Laws, got.Ledger.Survivors)
+	if len(got.Ledger.Laws) != 0 {
+		t.Errorf("laws %v: the measure counted none, so the entry is removed", got.Ledger.Laws)
+	}
+	if !reflect.DeepEqual(got.Ledger.Survivors, old.Ledger.Survivors) {
+		t.Errorf("survivors %v were not carried", got.Ledger.Survivors)
+	}
+	old.Ledger.Laws = baseline.Counts{"G-05": {"a.go": 3, "b.go": 2}}
+	got = baseline.Lower(old, baseline.Measure{JudgedLaws: 7, Laws: baseline.Counts{"G-05": {"a.go": 1}}})
+	if got.Ledger.Laws["G-05"]["a.go"] != 1 {
+		t.Errorf("laws %v: the entry follows the measure down", got.Ledger.Laws)
+	}
+	if _, kept := got.Ledger.Laws["G-05"]["b.go"]; kept {
+		t.Errorf("laws %v: the file the measure does not count is removed", got.Ledger.Laws)
 	}
 }
 

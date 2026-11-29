@@ -264,7 +264,7 @@ func TestOneLintRunAndNoVet(t *testing.T) {
 func TestLintConfigIsPassedToBothCommands(t *testing.T) {
 	f := newFake(t)
 	runLayer(t, f, gate.Config{Hygiene: gate.HygieneConfig{LintConfig: "ci/lint.yml"}})
-	for _, p := range []string{"golangci-lint fmt --diff --config ci/lint.yml", "golangci-lint run --config ci/lint.yml"} {
+	for _, p := range []string{"golangci-lint fmt --diff --config ci/lint.yml", "golangci-lint run --allow-serial-runners --config ci/lint.yml"} {
 		if f.count(p) != 1 {
 			t.Errorf("no call starting %q in %v", p, f.calls)
 		}

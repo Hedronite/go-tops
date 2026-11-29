@@ -20,6 +20,7 @@ import (
 	"github.com/Hedronite/go-tops/internal/gate"
 	"github.com/Hedronite/go-tops/internal/gobuild"
 	"github.com/Hedronite/go-tops/internal/lawpass"
+	"github.com/Hedronite/go-tops/internal/laws"
 	"github.com/Hedronite/go-tops/internal/layers/tests"
 	"github.com/Hedronite/go-tops/internal/report"
 )
@@ -455,11 +456,16 @@ func (r *baselineRun) renameKey() error {
 // measure runs the feeding layers, which judge nothing here, and reads what
 // they measured. A run that measured nothing it can record is a refusal.
 func measure(ctx context.Context, dir string, cfg gate.Config, acks string, build baseline.Build) (baseline.Measure, error) {
-	rep, err := runFeeding(ctx, dir, cfg)
+	feed, err := runFeeding(ctx, dir, cfg)
 	if err != nil {
 		return baseline.Measure{}, err
 	}
-	m, err := baseline.Collect(baseline.Feeds{Report: rep, Config: cfg, Dir: dir, Acks: acks, Build: build})
+	m, err := baseline.Collect(baseline.Feeds{
+		Report: feed.Report, Config: cfg, Dir: dir, Acks: acks,
+		Laws:        baseline.Counts(feed.Refusals),
+		LawFindings: baseline.LawFindingsOf(feed.Findings),
+		Build:       build,
+	})
 	if err != nil {
 		return baseline.Measure{}, refusal(err)
 	}
@@ -478,10 +484,21 @@ func currentBuild(ctx context.Context, dir string) (baseline.Build, error) {
 	return b, nil
 }
 
-// runFeedingLayers runs hygiene, tests, coverage and CRAP as `gate` would and
-// returns the report. Nothing is judged: the caller reads the figures, never the
-// outcome of the run.
-func runFeedingLayers(ctx context.Context, dir string, cfg gate.Config) (report.Report, error) {
+// feedingRun is what the feeding run measured: the report, the per-law per-file
+// refusals the gate's ratchet reads, and the law pass's findings with positions.
+// Nothing is judged: the caller reads the figures, never the outcome of the run.
+// The refusals are the same ones the gate hands its ratchet
+// (internal/ratchet/wire.go), so a ledger write and a gate run cannot measure the
+// laws differently (§6.7).
+type feedingRun struct {
+	Report   report.Report
+	Refusals laws.FileCounts
+	Findings []lawpass.LintIssue
+}
+
+// runFeedingLayers runs hygiene, tests, coverage and CRAP as `gate` would, and
+// the law stage with them.
+func runFeedingLayers(ctx context.Context, dir string, cfg gate.Config) (feedingRun, error) {
 	return runLayers(ctx, dir, cfg, feedingOnly(gate.Layers()))
 }
 
@@ -513,9 +530,9 @@ func (l floorFree) Needs() []string {
 	return slices.DeleteFunc(slices.Clone(l.Layer.Needs()), func(n string) bool { return n == tests.CoverageID })
 }
 
-// runLayers runs layers through the gate's runner and returns its report. A run
-// that cannot start is the exit code the gate gives it.
-func runLayers(ctx context.Context, dir string, cfg gate.Config, layers []gate.Layer) (report.Report, error) {
+// runLayers runs layers through the gate's runner and returns what it measured. A
+// run that cannot start is the exit code the gate gives it.
+func runLayers(ctx context.Context, dir string, cfg gate.Config, layers []gate.Layer) (feedingRun, error) {
 	// The feeding layers read figures and judge nothing, so they run under hard:
 	// the ratchet judgment, once it is wired into the gate, never runs for a write.
 	cfg.Enforce = "hard"
@@ -525,9 +542,9 @@ func runLayers(ctx context.Context, dir string, cfg gate.Config, layers []gate.L
 	}
 	res, err := gate.Execute(ctx, cfg, gate.Options{MaxTier: 1}, deps)
 	if err != nil {
-		return report.Report{}, startError(err)
+		return feedingRun{}, startError(err)
 	}
-	return res.Report, nil
+	return feedingRun{Report: res.Report, Refusals: res.LawRefusals, Findings: res.LawFindings}, nil
 }
 
 // startError is the exit code of a run that did not start: the code the runner

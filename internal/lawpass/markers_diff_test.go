@@ -15,10 +15,7 @@ func writeFixture(t *testing.T, dir, name, body string) {
 
 func TestIndexIssuesByPosSkipsUnmapped(t *testing.T) {
 	t.Parallel()
-	got := indexIssuesByPos([]LintIssue{{FromLinter: "vet", Text: "x", Pos: struct {
-		Filename string
-		Line     int
-	}{Filename: "a.go", Line: 1}}})
+	got := indexIssuesByPos([]LintIssue{{FromLinter: "vet", Text: "x", Pos: Pos{Filename: "a.go", Line: 1}}})
 	if len(got) != 0 {
 		t.Fatalf("got %v", got)
 	}
@@ -29,10 +26,7 @@ func TestIndexIssuesByPosMapsLaw(t *testing.T) {
 	got := indexIssuesByPos([]LintIssue{{
 		FromLinter: "errcheck",
 		Text:       "unchecked",
-		Pos: struct {
-			Filename string
-			Line     int
-		}{Filename: "pkg/a.go", Line: 3},
+		Pos:        Pos{Filename: "pkg/a.go", Line: 3},
 	}})
 	if got["pkg/a.go:3"] != "G-12" {
 		t.Fatalf("got %v", got)
@@ -61,10 +55,7 @@ func TestDiffMarkedWrongLaw(t *testing.T) {
 func TestDiffUnmarkedFinding(t *testing.T) {
 	dir := t.TempDir()
 	writeFixture(t, dir, "a.go", "package p\n\nfunc f() {}\n")
-	issues := []LintIssue{{FromLinter: "errcheck", Text: "x", Pos: struct {
-		Filename string
-		Line     int
-	}{Filename: "a.go", Line: 3}}}
+	issues := []LintIssue{{FromLinter: "errcheck", Text: "x", Pos: Pos{Filename: "a.go", Line: 3}}}
 	d := diffUnmarkedFindings(dir, issues)
 	if len(d) != 1 || d[0].Law != "G-12" {
 		t.Fatalf("diff %v", d)
@@ -113,10 +104,7 @@ func TestReadLineMissingFile(t *testing.T) {
 func TestDiffFixtureMarkersIntegration(t *testing.T) {
 	dir := t.TempDir()
 	writeFixture(t, dir, "a.go", "package p\nos.Remove(\"x\") // want G-12\n")
-	issues := []LintIssue{{FromLinter: "errcheck", Text: "x", Pos: struct {
-		Filename string
-		Line     int
-	}{Filename: "a.go", Line: 2}}}
+	issues := []LintIssue{{FromLinter: "errcheck", Text: "x", Pos: Pos{Filename: "a.go", Line: 2}}}
 	d, err := DiffFixtureMarkers(dir, issues)
 	if err != nil {
 		t.Fatal(err)
@@ -235,10 +223,7 @@ func TestSortFixtureDiffsOrders(t *testing.T) {
 func TestDiffUnmarkedSkipsMarkedLine(t *testing.T) {
 	dir := t.TempDir()
 	writeFixture(t, dir, "a.go", "package p\nos.Remove(\"x\") // want G-12\n")
-	issues := []LintIssue{{FromLinter: "errcheck", Text: "x", Pos: struct {
-		Filename string
-		Line     int
-	}{Filename: "a.go", Line: 2}}}
+	issues := []LintIssue{{FromLinter: "errcheck", Text: "x", Pos: Pos{Filename: "a.go", Line: 2}}}
 	if d := diffUnmarkedFindings(dir, issues); len(d) != 0 {
 		t.Fatalf("diff %v", d)
 	}
@@ -261,14 +246,8 @@ func TestDiffFixtureMarkersDiffsSorted(t *testing.T) {
 	dir := t.TempDir()
 	writeFixture(t, dir, "a.go", "package p\n\nfunc f() {}\n")
 	issues := []LintIssue{
-		{FromLinter: "errcheck", Text: "x", Pos: struct {
-			Filename string
-			Line     int
-		}{Filename: "a.go", Line: 3}},
-		{FromLinter: "govet", Text: "copylocks", Pos: struct {
-			Filename string
-			Line     int
-		}{Filename: "a.go", Line: 3}},
+		{FromLinter: "errcheck", Text: "x", Pos: Pos{Filename: "a.go", Line: 3}},
+		{FromLinter: "govet", Text: "copylocks", Pos: Pos{Filename: "a.go", Line: 3}},
 	}
 	d, err := DiffFixtureMarkers(dir, issues)
 	if err != nil || len(d) < 2 {

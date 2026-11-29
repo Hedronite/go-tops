@@ -11,10 +11,7 @@ func TestRefusalCountsMergesLintAndAnalyzers(t *testing.T) {
 		LintPassOK:  true,
 		AnalyzersOK: true,
 		Lint: lawpass.LintResult{
-			Issues: []lawpass.LintIssue{{FromLinter: "errcheck", Pos: struct {
-				Filename string
-				Line     int
-			}{Filename: "a.go"}}},
+			Issues: []lawpass.LintIssue{{FromLinter: "errcheck", Pos: lawpass.Pos{Filename: "a.go"}}},
 		},
 		AnalyzersByFile: map[string]map[string]int{
 			"G-12": {"a.go": 2},

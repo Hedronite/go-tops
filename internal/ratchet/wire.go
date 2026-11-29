@@ -64,7 +64,10 @@ func NewJudge(measure Measurer, paths func(context.Context, string) (Paths, erro
 			// environment fault that hides the layers' own report.
 			out := layers
 			if in.Ledger != nil && testsOnlyRefusal(err) {
-				feeds := baseline.Feeds{Report: report.Report{Layers: layers}, Config: env.Config, Dir: env.Dir}
+				feeds := baseline.Feeds{
+					Report: report.Report{Layers: layers}, Config: env.Config, Dir: env.Dir,
+					LawFindings: baseline.LawFindingsOf(env.RatchetLawFindings),
+				}
 				if findings, ferr := feeds.Findings(); ferr == nil {
 					out = ApplyPartial(layers, Partial{Ledger: in.Ledger, Findings: findings, Cap: env.Config.Crap.Cap})
 				}
@@ -108,7 +111,10 @@ func partialVerdict(ctx context.Context, env *gate.Env, layers []report.Layer, p
 			return nil, err
 		}
 	}
-	feeds := baseline.Feeds{Report: report.Report{Layers: layers}, Config: env.Config, Dir: env.Dir}
+	feeds := baseline.Feeds{
+		Report: report.Report{Layers: layers}, Config: env.Config, Dir: env.Dir,
+		LawFindings: baseline.LawFindingsOf(env.RatchetLawFindings),
+	}
 	p.Packages = readable(feeds.Packages())
 	p.Findings = readable(feeds.Findings())
 	return &gate.RatchetVerdict{Layers: ApplyPartial(layers, p)}, nil
@@ -213,7 +219,8 @@ func CollectMeasure() Measurer {
 		attachRatchetLaws(&rep, env)
 		bm, err := baseline.Collect(baseline.Feeds{
 			Report: rep, Config: env.Config, Dir: env.Dir, Laws: env.RatchetLawRefusals,
-			Acks: in.Paths.Acks, Build: in.Build, Now: func() time.Time { return in.Now },
+			LawFindings: baseline.LawFindingsOf(env.RatchetLawFindings),
+			Acks:        in.Paths.Acks, Build: in.Build, Now: func() time.Time { return in.Now },
 		})
 		if err != nil {
 			return Measure{}, err

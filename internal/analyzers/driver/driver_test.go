@@ -53,6 +53,33 @@ func TestRunOnTempModule(t *testing.T) {
 	}
 }
 
+// A package with a test file is loaded twice, with and without the tests, and
+// the non-test file is type-checked both times. Its diagnostic is one finding,
+// so the count is one: the ledger rows and the law verdicts read these numbers.
+func TestDiagnosticsInATestedPackageAreCountedOnce(t *testing.T) {
+	dir := t.TempDir()
+	files := map[string]string{
+		"go.mod":      "module example.com/driverdup\n\ngo 1.26\n",
+		"dup.go":      "package dup\n\nimport \"context\"\n\nfunc Do() context.Context { return context.Background() }\n",
+		"dup_test.go": "package dup\n\nimport \"testing\"\n\nfunc TestDo(t *testing.T) {\n\tif Do() == nil {\n\t\tt.Fatal(\"nil\")\n\t}\n}\n",
+	}
+	for name, body := range files {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte(body), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	res, err := Run(context.Background(), dir)
+	if err != nil {
+		t.Fatalf("Run: %v", err)
+	}
+	if got := res.ByLaw["G-17"]; got != 1 {
+		t.Fatalf("G-17=%d, want 1: one call, counted once", got)
+	}
+	if got := res.ByLawFile["G-17"]["dup.go"]; got != 1 {
+		t.Fatalf("G-17 dup.go=%d, want 1; byFile=%v", got, res.ByLawFile)
+	}
+}
+
 func TestModuleRelAbsoluteAndEmpty(t *testing.T) {
 	dir := t.TempDir()
 	abs := filepath.Join(dir, "pkg", "a.go")

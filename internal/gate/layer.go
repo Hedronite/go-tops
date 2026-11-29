@@ -6,6 +6,7 @@ import (
 	"sort"
 	"sync"
 
+	"github.com/Hedronite/go-tops/internal/lawpass"
 	"github.com/Hedronite/go-tops/internal/report"
 )
 
@@ -55,6 +56,10 @@ type Env struct {
 	RatchetLaws report.Laws
 	// RatchetLawRefusals holds per-file law refusal counts for the ledger (M5 G5).
 	RatchetLawRefusals map[string]map[string]int
+	// RatchetLawFindings holds the law pass's own findings, with positions: the
+	// gate's ledger measure subtracts exactly these from the adopter lint's
+	// findings, so a run and a ledger write measure the same rows (M5-R9 F2, R4).
+	RatchetLawFindings []lawpass.LintIssue
 }
 
 // order is the §3.1 gate order. A registered layer takes its place here; one
