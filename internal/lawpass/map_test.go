@@ -34,18 +34,9 @@ func TestLawForIssueBranches(t *testing.T) {
 func TestCountsByLawFileGroupsPaths(t *testing.T) {
 	t.Parallel()
 	issues := []LintIssue{
-		{FromLinter: "noctx", Pos: struct {
-			Filename string
-			Line     int
-		}{Filename: "a.go"}},
-		{FromLinter: "noctx", Pos: struct {
-			Filename string
-			Line     int
-		}{Filename: "a.go"}},
-		{FromLinter: "errcheck", Pos: struct {
-			Filename string
-			Line     int
-		}{Filename: "b.go"}},
+		{FromLinter: "noctx", Pos: Pos{Filename: "a.go"}},
+		{FromLinter: "noctx", Pos: Pos{Filename: "a.go"}},
+		{FromLinter: "errcheck", Pos: Pos{Filename: "b.go"}},
 	}
 	rel := func(name string) string { return name }
 	got := CountsByLawFile(issues, rel)

@@ -22,6 +22,7 @@ func TestAdoptionRecordsLawRows(t *testing.T) {
 	if _, err := exec.LookPath("golangci-lint"); err != nil {
 		t.Skip("the pinned golangci-lint is not on PATH")
 	}
+	useRealLawPass(t)
 	repo := t.TempDir()
 	dir := repo
 	writeFile(t, dir, "go.mod", "module github.com/acme/laws\n\ngo 1.26\n")
@@ -94,6 +95,31 @@ func TestAdoptionRecordsLawRows(t *testing.T) {
 	code, rep = adGate(t, dir)
 	adAssertPasses(t, code, rep, "after the law row is recorded")
 	adAssertJudged(t, dir, code, "after the law row is recorded")
+
+	// 5. A law pass that produces no output refuses the write (M5-R9 R2): with
+	// .go-tops/lint-laws.json made unwritable the law pass judges 9 of 16, and
+	// the write stops instead of recording debt it never measured.
+	before := lawLedgerBytes(t, dir)
+	blocked := filepath.Join(dir, ".go-tops", "lint-laws.json")
+	if err := os.RemoveAll(blocked); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(blocked, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(blocked, "x"), []byte("x"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	code, _, stderr = gotopsEnv(t, dir, cgo, "baseline")
+	if code == 0 || !strings.Contains(stderr, "the law pass") {
+		t.Errorf("a law pass with no output: exit %d, stderr %q, want a refusal naming the law pass", code, stderr)
+	}
+	if after := lawLedgerBytes(t, dir); after != before {
+		t.Error("a refused write changed the ledger")
+	}
+	if err := os.RemoveAll(blocked); err != nil {
+		t.Fatal(err)
+	}
 }
 
 // lawModuleTest exercises the module's functions, so the coverage layer passes:
@@ -133,6 +159,27 @@ func lawModule(second bool) string {
 			"func DetachAgain() context.Context { return context.Background() }\n"
 	}
 	return s
+}
+
+// useRealLawPass turns the stub off here and in every gotops subprocess this test
+// starts, so the delegated law pass runs golangci-lint for real (the subprocess
+// re-runs the package's init, which reads the same environment).
+func useRealLawPass(t *testing.T) {
+	t.Helper()
+	t.Setenv("GOTOPS_TEST_LAW_PASS", "real")
+	old := testLawPass
+	testLawPass = nil
+	t.Cleanup(func() { testLawPass = old })
+}
+
+// lawLedgerBytes is the ledger as it is on disk, for a write that must not touch it.
+func lawLedgerBytes(t *testing.T, dir string) string {
+	t.Helper()
+	b, err := os.ReadFile(filepath.Join(dir, ".go-tops", "baseline.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return string(b)
 }
 
 // lawLedger reads the ledger the module wrote.

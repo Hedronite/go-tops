@@ -34,10 +34,7 @@ func lawPassWithG12(n int) func(context.Context, *Env) (lawpass.LintResult, erro
 		for i := range issues {
 			issues[i] = lawpass.LintIssue{
 				FromLinter: "errcheck",
-				Pos: struct {
-					Filename string
-					Line     int
-				}{Filename: "a.go", Line: i + 1},
+				Pos:        lawpass.Pos{Filename: "a.go", Line: i + 1},
 			}
 		}
 		return lawpass.LintResult{ByLaw: map[string]int{"G-12": n}, Issues: issues}, nil

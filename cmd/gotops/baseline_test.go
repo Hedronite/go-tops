@@ -21,7 +21,13 @@ import (
 	"github.com/Hedronite/go-tops/internal/report"
 )
 
-func init() { testLawPass = gate.StubLawPass }
+// The delegated law pass is stubbed for the unit tests; a run that wants the real
+// one (the adoption tests, whose subprocess re-runs this init) sets the env.
+func init() {
+	if os.Getenv("GOTOPS_TEST_LAW_PASS") != "real" {
+		testLawPass = gate.StubLawPass
+	}
+}
 
 // GO_TOPS.md §6.7 and §12.1 `baseline`: the only command that writes
 // .go-tops/baseline.json. --init measures and writes when the tests are green and
@@ -65,6 +71,9 @@ type fixture struct {
 	// lawRefusals is what the law stage of the feeding run measured: the rows
 	// the gate's ratchet reads under `laws` (§6.7).
 	lawRefusals laws.FileCounts
+	// lawFindings are the law pass's own findings, with positions: Findings
+	// subtracts exactly those from the adopter lint's issues (§6.7, per instance).
+	lawFindings []lawpass.LintIssue
 }
 
 func cfn(fn string, crap float64) map[string]any {
@@ -113,18 +122,18 @@ func (fx *fixture) install(t *testing.T) {
 	old, oldBuild := runFeeding, runBuild
 	t.Cleanup(func() { runFeeding, runBuild = old, oldBuild })
 	runBuild = func(context.Context, string) (baseline.Build, error) { return fx.build, nil }
-	runFeeding = func(_ context.Context, dir string, _ gate.Config) (report.Report, laws.FileCounts, error) {
+	runFeeding = func(_ context.Context, dir string, _ gate.Config) (feedingRun, error) {
 		fx.ran++
 		for rel, data := range map[string]string{".go-tops/cover.out": fx.profile, ".go-tops/lint-style.json": fx.lint} {
 			p := filepath.Join(dir, filepath.FromSlash(rel))
 			if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
-				return report.Report{}, nil, err
+				return feedingRun{}, err
 			}
 			if err := os.WriteFile(p, []byte(data), 0o644); err != nil {
-				return report.Report{}, nil, err
+				return feedingRun{}, err
 			}
 		}
-		return fx.rep, fx.lawRefusals, nil
+		return feedingRun{Report: fx.rep, Refusals: fx.lawRefusals, Findings: fx.lawFindings}, nil
 	}
 }
 
@@ -785,12 +794,12 @@ func TestFeedingOnlyKeepsTheFourFeedingLayers(t *testing.T) {
 func TestRunLayersReturnsTheReportAndJudgesNothing(t *testing.T) {
 	dir := repoWith(t, ratchetConfig(t), "")
 	layers := []gate.Layer{fakeLayer{id: "tests", outcome: gate.Pass}, fakeLayer{id: "crap", outcome: gate.Fail}}
-	rep, _, err := runLayers(t.Context(), dir, gate.Config{Module: "example.com/app", Class: "binary-cli", Enforce: "ratchet"}, layers)
+	feed, err := runLayers(t.Context(), dir, gate.Config{Module: "example.com/app", Class: "binary-cli", Enforce: "ratchet"}, layers)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(rep.Layers) != 2 || rep.Layers[0].Outcome != "pass" || rep.Layers[1].Outcome != "fail" {
-		t.Errorf("layers %+v: a failing layer must still come back as a figure, not an error", rep.Layers)
+	if len(feed.Report.Layers) != 2 || feed.Report.Layers[0].Outcome != "pass" || feed.Report.Layers[1].Outcome != "fail" {
+		t.Errorf("layers %+v: a failing layer must still come back as a figure, not an error", feed.Report.Layers)
 	}
 }
 
@@ -805,7 +814,7 @@ func TestRunLayersMapsAStartFailureToItsExitCode(t *testing.T) {
 		"lock mismatch":         {&gate.LockError{Err: errors.New("bad hash")}, 2},
 		"environment":           {&gate.EnvError{Err: errors.New("no compiler")}, 3},
 	} {
-		_, _, err := runLayers(t.Context(), dir, cfg, []gate.Layer{fakeLayer{id: "tests", outcome: gate.Pass, pre: c.pre}})
+		_, err := runLayers(t.Context(), dir, cfg, []gate.Layer{fakeLayer{id: "tests", outcome: gate.Pass, pre: c.pre}})
 		var be *baselineError
 		if !errors.As(err, &be) || be.code != c.want {
 			t.Errorf("%s: err %v, want exit %d", name, err, c.want)
@@ -813,7 +822,13 @@ func TestRunLayersMapsAStartFailureToItsExitCode(t *testing.T) {
 	}
 }
 
-func init() { testLawPass = gate.StubLawPass }
+// The delegated law pass is stubbed for the unit tests; a run that wants the real
+// one (the adoption tests, whose subprocess re-runs this init) sets the env.
+func init() {
+	if os.Getenv("GOTOPS_TEST_LAW_PASS") != "real" {
+		testLawPass = gate.StubLawPass
+	}
+}
 
 // GO_TOPS.md §6.7: red thresholds do not stop --init. A package under the
 // coverage floor makes the coverage layer fail; the CRAP layer needs coverage,
@@ -827,14 +842,14 @@ func TestFeedingRunsCrapWhenCoverageFailsItsFloor(t *testing.T) {
 		fakeLayer{id: "coverage", outcome: gate.Fail, needs: []string{"tests"}},
 		fakeLayer{id: "crap", outcome: gate.Pass, needs: []string{"coverage"}, ran: &crapRan},
 	})
-	rep, _, err := runLayers(t.Context(), dir, gate.Config{Module: "example.com/app", Class: "binary-cli", Enforce: "ratchet"}, layers)
+	feed, err := runLayers(t.Context(), dir, gate.Config{Module: "example.com/app", Class: "binary-cli", Enforce: "ratchet"}, layers)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if !crapRan {
-		t.Fatalf("the CRAP layer was not reached: %+v", rep.Layers)
+		t.Fatalf("the CRAP layer was not reached: %+v", feed.Report.Layers)
 	}
-	for _, l := range rep.Layers {
+	for _, l := range feed.Report.Layers {
 		if l.ID == "crap" && l.Outcome != "pass" {
 			t.Errorf("crap outcome %s, want the layer's own", l.Outcome)
 		}
@@ -924,7 +939,7 @@ func TestFeedingRunsTheLayersUnderHard(t *testing.T) {
 	dir := repoWith(t, ratchetConfig(t), "")
 	var seen string
 	layers := []gate.Layer{fakeLayer{id: "tests", outcome: gate.Pass, enforce: &seen}}
-	if _, _, err := runLayers(t.Context(), dir, gate.Config{Module: "example.com/app", Class: "binary-cli", Enforce: "ratchet"}, layers); err != nil {
+	if _, err := runLayers(t.Context(), dir, gate.Config{Module: "example.com/app", Class: "binary-cli", Enforce: "ratchet"}, layers); err != nil {
 		t.Fatal(err)
 	}
 	if seen != "hard" {
@@ -1115,7 +1130,7 @@ func TestRunLayersHonorsTestLawPassHook(t *testing.T) {
 		return gate.StubLawPass(ctx, env)
 	}
 	t.Cleanup(func() { testLawPass = old })
-	_, _, err := runLayers(t.Context(), dir, gate.Config{Module: "example.com/app", Class: "binary-cli", Enforce: "hard"}, []gate.Layer{
+	_, err := runLayers(t.Context(), dir, gate.Config{Module: "example.com/app", Class: "binary-cli", Enforce: "hard"}, []gate.Layer{
 		fakeLayer{id: "hygiene", outcome: gate.Pass},
 	})
 	if err != nil || called != 1 {
@@ -1145,26 +1160,117 @@ func TestInitRecordsTheLawRowsTheGateReads(t *testing.T) {
 
 // §6.7 (M5-R9 F2): a finding a law maps counts under `laws`, not also under
 // `findings`, so one finding is one row.
-func TestFindingsLeaveOutWhatALawMaps(t *testing.T) {
+// §6.7 (M5-R9 F2, R3): one finding is one row. The law pass counted the instance at
+// a/a.go:3 and did not count the adopter's stricter errcheck at a/a.go:9, so only
+// the first is a `laws` row and the second stays a `findings` row.
+func TestFindingsSubtractWhatTheLawPassCounted(t *testing.T) {
 	fx := newFixture()
 	fx.lint = `{"Issues":[` +
-		`{"FromLinter":"errcheck","Text":"Error return value of os.Remove is not checked","Pos":{"Filename":"a/a.go","Line":3}},` +
-		`{"FromLinter":"revive","Text":"x","Pos":{"Filename":"a/a.go","Line":4}}]}`
+		`{"FromLinter":"errcheck","Text":"Error return value of os.Remove is not checked","Pos":{"Filename":"a/a.go","Line":3,"Column":7}},` +
+		`{"FromLinter":"errcheck","Text":"Error return value of rc.Close is not checked","Pos":{"Filename":"a/a.go","Line":9,"Column":2}},` +
+		`{"FromLinter":"revive","Text":"x","Pos":{"Filename":"a/a.go","Line":4,"Column":1}}]}`
 	fx.lawRefusals = laws.FileCounts{"G-12": {"a/a.go": 1}}
+	fx.lawFindings = []lawpass.LintIssue{{
+		FromLinter: "errcheck",
+		Text:       "Error return value of os.Remove is not checked",
+		Pos:        lawpass.Pos{Filename: "a/a.go", Line: 3, Column: 7},
+	}}
 	fx.install(t)
 	dir := repoWith(t, ratchetConfig(t), "")
 	if code, _, stderr := baselineIn(t, dir, "--init"); code != 0 {
 		t.Fatalf("exit %d: %s", code, stderr)
 	}
 	got := readLedgerFile(t, dir)
-	if _, ok := got.Ledger.Findings["errcheck"]; ok {
-		t.Errorf("findings %v: a law maps errcheck, so it belongs under laws only", got.Ledger.Findings)
+	if got.Ledger.Findings["errcheck"]["a/a.go"] != 1 {
+		t.Errorf("findings %v: the instance the law pass did not count stays", got.Ledger.Findings)
 	}
 	if got.Ledger.Findings["revive"]["a/a.go"] != 1 {
 		t.Errorf("findings %v: an unmapped finding stays", got.Ledger.Findings)
 	}
 	if got.Ledger.Laws["G-12"]["a/a.go"] != 1 {
 		t.Errorf("laws %v", got.Ledger.Laws)
+	}
+}
+
+// §6.7 (M5-R9 R1): a plain write lowers a law entry and removes one the code paid
+// back, and the record the write pays back goes with it.
+func TestPlainWriteLowersAndRemovesLawEntries(t *testing.T) {
+	fx := newFixture()
+	fx.lawRefusals = laws.FileCounts{"G-12": {"a/a.go": 1}}
+	fx.install(t)
+	dir := repoWith(t, ratchetConfig(t), "")
+	if code, _, stderr := baselineIn(t, dir, "--init"); code != 0 {
+		t.Fatalf("init at 1: %s", stderr)
+	}
+	commitAll(t, dir)
+	fx.lawRefusals = laws.FileCounts{"G-12": {"a/a.go": 2}}
+	if code, _, stderr := baselineIn(t, dir, "--accept-regression",
+		"--reason", "a second unchecked call stays for now", "--owner", "legacy-owners"); code != 0 {
+		t.Fatalf("accept at 2: %s", stderr)
+	}
+	commitAll(t, dir)
+	got := readLedgerFile(t, dir)
+	if got.Ledger.Laws["G-12"]["a/a.go"] != 2 || len(got.Regressions) != 1 {
+		t.Fatalf("before the lowering: laws %v regressions %+v", got.Ledger.Laws, got.Regressions)
+	}
+	// One instance is paid back: the entry follows down and the record goes with it.
+	fx.lawRefusals = laws.FileCounts{"G-12": {"a/a.go": 1}}
+	if code, _, stderr := baselineIn(t, dir); code != 0 {
+		t.Fatalf("lower to 1: exit %d: %s", code, stderr)
+	}
+	got = readLedgerFile(t, dir)
+	if got.Ledger.Laws["G-12"]["a/a.go"] != 1 {
+		t.Errorf("laws %v, want the entry lowered to 1", got.Ledger.Laws)
+	}
+	if len(got.Regressions) != 0 {
+		t.Errorf("regressions %+v: the write that pays the entry back removes the record", got.Regressions)
+	}
+	commitAll(t, dir)
+	// The last instance goes: the entry is removed.
+	fx.lawRefusals = laws.FileCounts{}
+	if code, _, stderr := baselineIn(t, dir); code != 0 {
+		t.Fatalf("lower to 0: exit %d: %s", code, stderr)
+	}
+	got = readLedgerFile(t, dir)
+	if _, ok := got.Ledger.Laws["G-12"]; ok {
+		t.Errorf("laws %v: a paid-back entry is removed", got.Ledger.Laws)
+	}
+}
+
+// §6.7 (M5-R9 R2): a write refuses when the law pass did not judge every required
+// law, names the law pass, and writes nothing.
+func TestWriteRefusesWhenTheLawPassDidNotJudgeTheRequiredSet(t *testing.T) {
+	bad := report.Laws{Required: 16, ApplicableJudged: 9, RequiredNotEvaluated: 7}
+	// --init: nothing to set up, and nothing may be written.
+	fx := newFixture()
+	fx.rep.Laws = bad
+	fx.install(t)
+	dir := repoWith(t, ratchetConfig(t), "")
+	if code, _, stderr := baselineIn(t, dir, "--init"); code != 1 || !strings.Contains(stderr, "the law pass") {
+		t.Errorf("--init: exit %d, stderr %q, want a refusal naming the law pass", code, stderr)
+	}
+	if got := fileBytes(t, dir, ledgerRel); got != "<absent>" {
+		t.Errorf("--init wrote a ledger: %q", got)
+	}
+	// plain and --accept-regression: a committed ledger exists, and neither changes it.
+	fx = newFixture()
+	fx.rep.Laws = report.Laws{Required: 16, ApplicableJudged: 16}
+	fx.install(t)
+	dir = repoWith(t, ratchetConfig(t), "")
+	if code, _, stderr := baselineIn(t, dir, "--init"); code != 0 {
+		t.Fatalf("setup init: %s", stderr)
+	}
+	commitAll(t, dir)
+	before := fileBytes(t, dir, ledgerRel)
+	fx.rep.Laws = bad
+	for _, args := range [][]string{nil, {"--accept-regression", "--reason", "a call stays for now", "--owner", "legacy-owners"}} {
+		code, _, stderr := baselineIn(t, dir, args...)
+		if code != 1 || !strings.Contains(stderr, "the law pass") {
+			t.Errorf("%v: exit %d, stderr %q, want a refusal naming the law pass", args, code, stderr)
+		}
+		if after := fileBytes(t, dir, ledgerRel); after != before {
+			t.Errorf("%v: the ledger changed", args)
+		}
 	}
 }
 
@@ -1197,19 +1303,16 @@ func TestRunLayersReturnsTheLawRefusals(t *testing.T) {
 		return lawpass.LintResult{Issues: []lawpass.LintIssue{{
 			FromLinter: "errcheck",
 			Text:       "Error return value of os.Remove is not checked",
-			Pos: struct {
-				Filename string
-				Line     int
-			}{Filename: "a/a.go", Line: 3},
+			Pos:        lawpass.Pos{Filename: "a/a.go", Line: 3, Column: 7},
 		}}}, nil
 	}
 	t.Cleanup(func() { testLawPass = old })
-	_, refusals, err := runLayers(t.Context(), dir, gate.Config{Module: "example.com/app", Class: "binary-cli", Enforce: "hard"},
+	feed, err := runLayers(t.Context(), dir, gate.Config{Module: "example.com/app", Class: "binary-cli", Enforce: "hard"},
 		[]gate.Layer{fakeLayer{id: "hygiene", outcome: gate.Pass}})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if refusals["G-12"]["a/a.go"] != 1 {
-		t.Errorf("refusals %v, want G-12 a/a.go 1", refusals)
+	if feed.Refusals["G-12"]["a/a.go"] != 1 {
+		t.Errorf("refusals %v, want G-12 a/a.go 1", feed.Refusals)
 	}
 }

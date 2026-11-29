@@ -38,13 +38,6 @@ func lawForIssue(is LintIssue) string {
 	}
 }
 
-// LawFor maps one finding to the law that judges it, or "" when no law maps it.
-// It is the gate's single rule for which findings a law owns (§6.7): the ledger
-// counts a mapped finding under `laws` and never also under `findings`.
-func LawFor(linter, text string) string {
-	return lawForIssue(LintIssue{FromLinter: linter, Text: text})
-}
-
 // CountByLaw counts issues per law id.
 func CountByLaw(issues []LintIssue) map[string]int {
 	out := map[string]int{}

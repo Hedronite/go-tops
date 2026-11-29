@@ -46,10 +46,16 @@ type Tools interface {
 type LintIssue struct {
 	FromLinter string
 	Text       string
-	Pos        struct {
-		Filename string
-		Line     int
-	}
+	Pos        Pos
+}
+
+// Pos is where a finding is: the file as the law pass names it, and the line and
+// column the linter reported. The ledger matches a law finding against an adopter
+// lint finding by these four values (M5-R9 F2, per instance).
+type Pos struct {
+	Filename string
+	Line     int
+	Column   int
 }
 
 // LintResult is the parsed law-pass output.

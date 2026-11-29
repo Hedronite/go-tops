@@ -69,6 +69,7 @@ func newFeeds(t *testing.T) *feeds {
 			Module: module, Coverage: gate.CoverageConfig{StatementsFloor: 90},
 			Crap: gate.CrapConfig{Cap: 10},
 		},
+		LawFindings: []baseline.LawFinding{{Linter: "errcheck", File: "b/b.go", Line: 4}},
 		Report: report.Report{
 			Layers: []report.Layer{
 				{ID: "hygiene", Outcome: "fail", Reason: "findings"},
@@ -533,13 +534,58 @@ func TestFindingsReadsTheHygieneLayerAlone(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	// errcheck is a law's finding (G-12), so it is not a `findings` row (§6.7).
-	want := baseline.Counts{"revive": {"a/a.go": 1, "b/b.go": 1}}
+	// The errcheck instance in this test's own output is at b/b.go line 9, not the
+	// one the law pass counted (line 4), so it stays a findings row: the
+	// subtraction is per instance (§6.7).
+	want := baseline.Counts{"revive": {"a/a.go": 1, "b/b.go": 1}, "errcheck": {"(no file)": 1}}
 	if !reflect.DeepEqual(got, want) || !reflect.DeepEqual(got, whole.Findings) {
 		t.Errorf("Findings %v, want %v, the whole read %v", got, want, whole.Findings)
 	}
-	if _, mapped := got["errcheck"]; mapped {
-		t.Errorf("Findings %v: errcheck is judged by G-12 and belongs under laws only", got)
+}
+
+// M5-R9 (R3): the subtraction is per instance. An adopter lint stricter than the
+// law pass's kit config flags an instance the law pass does not count, and that
+// instance stays a findings row.
+func TestFindingsSubtractOnlyTheInstanceTheLawPassCounted(t *testing.T) {
+	f := newFeeds(t)
+	f.write(".go-tops/lint-style.json", `{"Issues":[
+ {"FromLinter":"errcheck","Text":"Error return value of os.Remove is not checked","Pos":{"Filename":"b/b.go","Line":4,"Column":6}},
+ {"FromLinter":"errcheck","Text":"Error return value of rc.Close is not checked","Pos":{"Filename":"b/b.go","Line":9,"Column":2}},
+ {"FromLinter":"revive","Text":"x","Pos":{"Filename":"a/a.go","Line":3,"Column":1}}
+]}`)
+	f.in.LawFindings = []baseline.LawFinding{{Linter: "errcheck", File: "b/b.go", Line: 4, Column: 6}}
+	got, err := f.in.Findings()
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := baseline.Counts{
+		"errcheck": {"b/b.go": 1}, // only the rc.Close instance: the law pass counted line 4
+		"revive":   {"a/a.go": 1},
+	}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("Findings %v, want %v", got, want)
+	}
+}
+
+// §6.7 (M5-R9 R2): a write refuses when the law pass did not judge every required
+// law, says what it judged, and lets a complete pass through.
+func TestCollectRefusesWhenTheLawPassDidNotJudgeEveryRequiredLaw(t *testing.T) {
+	f := newFeeds(t)
+	f.in.Report.Laws = report.Laws{Required: 16, ApplicableJudged: 9, RequiredNotEvaluated: 7}
+	_, err := baseline.Collect(f.in)
+	var ref *baseline.RefusalError
+	if !errors.As(err, &ref) {
+		t.Fatalf("err %v, want a refusal", err)
+	}
+	if !strings.Contains(ref.Msg, "the law pass judged 9 of 16 required laws (7 required not evaluated)") {
+		t.Errorf("refusal %q does not say what the law pass judged", ref.Msg)
+	}
+	for _, lw := range []report.Laws{{Required: 16, ApplicableJudged: 16}, {}} {
+		g := newFeeds(t)
+		g.in.Report.Laws = lw
+		if _, err := baseline.Collect(g.in); err != nil {
+			t.Errorf("laws %+v: %v, want a measurement", lw, err)
+		}
 	}
 }
 

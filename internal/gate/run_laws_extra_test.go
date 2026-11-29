@@ -76,10 +76,7 @@ func TestLawEvidenceAttachesRefusals(t *testing.T) {
 			ByLaw: map[string]int{"G-12": 1},
 			Issues: []lawpass.LintIssue{{
 				FromLinter: "errcheck",
-				Pos: struct {
-					Filename string
-					Line     int
-				}{Filename: "a.go", Line: 1},
+				Pos:        lawpass.Pos{Filename: "a.go", Line: 1},
 			}},
 		}, nil
 	}
@@ -99,10 +96,7 @@ func TestAttachRefusalsSetsEnvMap(t *testing.T) {
 		Lint: lawpass.LintResult{
 			Issues: []lawpass.LintIssue{{
 				FromLinter: "errcheck",
-				Pos: struct {
-					Filename string
-					Line     int
-				}{Filename: "x.go", Line: 2},
+				Pos:        lawpass.Pos{Filename: "x.go", Line: 2},
 			}},
 		},
 	}

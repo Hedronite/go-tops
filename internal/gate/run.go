@@ -61,6 +61,10 @@ type Run struct {
 	// ledger records under `laws` (§6.7). It is empty when the run judged no
 	// laws or its delegated lint pass did not run.
 	LawRefusals laws.FileCounts
+	// LawFindings are the law pass's own findings, with positions: the ledger
+	// subtracts exactly those from the adopter lint's findings, so a finding the
+	// law pass did not count stays a `findings` row (M5-R9 F2, per instance).
+	LawFindings []lawpass.LintIssue
 	// DryRun is set for a --dry-run: Text is the plan, nothing ran, and there
 	// is no report to write.
 	DryRun bool
