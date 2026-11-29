@@ -208,6 +208,7 @@ Everywhere else an empty result is `fail` (§3.4 rule 5).
 |---|---|---|
 | `allow` | The law was judged and the code meets it | none |
 | `ack` | The law found an instance of a soft rule and the instance carries a recorded acknowledgement (below) | none, within the limit below |
+| `held` | Under `ratchet`, an instance counted within its ledger `laws` entry for that law and file (§6.7) | none |
 | `refuse` | The law found an instance it forbids, or an instance of a soft rule with no acknowledgement | **fails** |
 | `not-evaluated` | The law could not be judged. It carries one reason code | **fails** when the law is required (below); otherwise counted and never blocking |
 
@@ -871,7 +872,7 @@ must be clean against `HEAD`.
 | `functions` | function identity (below) | CRAP score when written | score ≤ value + 0.01. Only a function over the cap that the ledger leg measures, and that no exemption covers, has an entry |
 | `packages` | package import path | statement coverage % and uncovered-statement count | A package under the floor fails only when its percentage falls **and** its uncovered-statement count rises. Deleting tested code can lower the percentage without raising the uncovered count, so it does not fail. A package at or over the floor, or absent, is held to the floor |
 | `findings` | linter, file | count of that linter's findings that no law maps | count ≤ value |
-| `laws` | law ID, file | count of findings that make that law `refuse` | count ≤ value; `refuse` then means "no new instance" under `ratchet` and "none" under `hard` |
+| `laws` | law ID, file | count of findings that make that law `refuse` | count ≤ value; under `ratchet`, at or under the entry the verdict is `held` (§3.3), not `refuse`, and above the entry or on a new file the verdict is `refuse`; under `hard` only `refuse` applies and the count is zero |
 | `suppressions` | linter and file for `//nolint`; law ID and file for `//tops:ack` comments and `.go-tops/acks.yaml` entries | count of such comments and entries | count ≤ value; absent means 0. No `hard` form: under `hard` a suppression needs only its reason (§13 rule 6) |
 | `exemptions` | none (one count per repo) | number of live exemption records (§6.8) | count ≤ value; absent means 0. No `hard` form: under `hard` an exemption is bounded by its expiry  |
 | `survivors` | file | count of unexplained survivors from the tier 2 whole-module mutation run (§6.4) | count ≤ value; absent means 0, so a legacy survivor is debt and a new one fails  |
@@ -1572,14 +1573,16 @@ ledger leg.
 
 While `0 < laws.judged < laws.required` (some M5 readers live before all are judged), the gate may
 exit `1` with `laws` alone in `summary.failed` when no law is `refuse`, every judged required law is
-`allow` or `ack`, and every unjudged required law is `not-evaluated` with `no_reader`
+`allow`, `ack` or `held`, and every unjudged required law is `not-evaluated` with `no_reader`
 (`laws.required_not_evaluated` equals `laws.required` minus `laws.judged`): that is a pass under the
 same layer and ratchet bar as above.
 
 **C9 retires** when `laws.judged` equals `laws.required` and `laws.required_not_evaluated` is `0`.
 After that, `gotops gate` exits `0` only when `summary.outcome` is `pass`, every tier 0–1 layer in
 `layers[]` passes or skips, the ratchet passes on the ledger leg, `laws.required_not_evaluated` is
-`0`, and no law in `laws.results` has verdict `refuse`. The pre-M5 carve-out no longer applies.
+`0`, and no law in `laws.results` has verdict `refuse`. The verdict `held` is not `refuse` and does
+not fail the retired C9 judge (it is ledger debt already counted, §3.3, §6.7). The pre-M5 carve-out
+no longer applies.
 Implementation and tests live in **G4** (`internal/initcmd/`, skills); vigil refreshes the ledger at
 `judged_laws: 16` in **G7**.
 
