@@ -7,6 +7,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strings"
+	"sync"
 	"testing"
 
 	"github.com/Hedronite/go-tops/internal/lawpass"
@@ -205,3 +206,65 @@ func (e execRunner) Run(ctx context.Context, dir string, argv []string) (lawpass
 type toolBin struct{ bin string }
 
 func (t toolBin) Resolve(context.Context, string) ([]string, error) { return []string{t.bin}, nil }
+
+// copyLawModule copies a fixture module's Go files and go.mod: two law passes in
+// one test must not share a directory.
+func copyLawModule(t *testing.T, src string) string {
+	t.Helper()
+	dst := t.TempDir()
+	err := filepath.WalkDir(src, func(p string, d os.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		rel, err := filepath.Rel(src, p)
+		if err != nil {
+			return err
+		}
+		if d.IsDir() {
+			return os.MkdirAll(filepath.Join(dst, rel), 0o755)
+		}
+		if !strings.HasSuffix(p, ".go") && filepath.Base(p) != "go.mod" {
+			return nil
+		}
+		b, err := os.ReadFile(p)
+		if err != nil {
+			return err
+		}
+		return os.WriteFile(filepath.Join(dst, rel), b, 0o644)
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return dst
+}
+
+// M5-R9 F3: two law passes that start together share a TMPDIR. Without
+// --allow-serial-runners the second golangci-lint exits with "parallel
+// golangci-lint is running" and judges nothing.
+func TestParallelLawPassesSerialize(t *testing.T) {
+	gcl, err := exec.LookPath("golangci-lint")
+	if err != nil {
+		t.Skip("golangci-lint not on PATH")
+	}
+	t.Setenv("TMPDIR", t.TempDir())
+	src, err := filepath.Abs("testdata/noctxfour")
+	if err != nil {
+		t.Fatal(err)
+	}
+	dirs := []string{copyLawModule(t, src), copyLawModule(t, src)}
+	errs := make([]error, len(dirs))
+	var wg sync.WaitGroup
+	for i, dir := range dirs {
+		wg.Add(1)
+		go func(i int, dir string) {
+			defer wg.Done()
+			_, errs[i] = lawpass.Run(context.Background(), dir, execRunner{bin: gcl}, toolBin{bin: gcl})
+		}(i, dir)
+	}
+	wg.Wait()
+	for i, err := range errs {
+		if err != nil {
+			t.Errorf("pass %d: %v", i, err)
+		}
+	}
+}

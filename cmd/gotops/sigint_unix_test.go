@@ -40,7 +40,11 @@ func runSubcommandSIGINTTest(t *testing.T, subArgs ...string) {
 
 	dir := t.TempDir()
 	pidFile := filepath.Join(dir, "started.pid")
-	for _, rel := range []string{"go-tops.lock", filepath.Join("tools", "go.mod"), filepath.Join("tools", "go.sum")} {
+	// Only the lock is copied: without tools/go.mod the two module tools are
+	// tool-missing, so the hygiene layer costs nothing here and the run reaches the
+	// tests layer on every leg. What this test proves is the signal path through
+	// the layer command, not the lint pass.
+	for _, rel := range []string{"go-tops.lock"} {
 		data, rerr := os.ReadFile(filepath.Join(repoRoot, rel))
 		if rerr != nil {
 			t.Fatal(rerr)
@@ -122,13 +126,7 @@ func TestWaitForSIGINT(t *testing.T) {
 		}
 	}
 
-	var env []string
-	for _, kv := range os.Environ() {
-		if strings.HasPrefix(kv, "CI=") || strings.HasPrefix(kv, "GITHUB_ACTIONS=") {
-			continue
-		}
-		env = append(env, kv)
-	}
+	env := gateTestEnv(t)
 
 	var gateOut lockedBuf
 	gateCmd := exec.CommandContext(context.Background(), bin, subArgs...)
@@ -163,6 +161,38 @@ func TestWaitForSIGINT(t *testing.T) {
 
 	assertProcessDead(t, "test binary", testPID)
 	assertProcessDead(t, "sleep child", sleepPID)
+}
+
+// gateTestEnv is the environment of the gate process: CI unset, and every PATH
+// directory that holds a golangci-lint dropped. Without the linter the hygiene
+// layer reports its lint commands as tool-missing instead of running them, which
+// is the state of the floor leg of CI (it installs no linter) and of a machine
+// that never ran `gotops lock`. The run then reaches the tests layer everywhere,
+// so the test does not depend on which tools happen to be installed.
+func gateTestEnv(t *testing.T) []string {
+	t.Helper()
+	var env []string
+	for _, kv := range os.Environ() {
+		switch {
+		case strings.HasPrefix(kv, "CI="), strings.HasPrefix(kv, "GITHUB_ACTIONS="):
+			continue
+		case strings.HasPrefix(kv, "PATH="):
+			var kept []string
+			for _, dir := range filepath.SplitList(strings.TrimPrefix(kv, "PATH=")) {
+				if dir == "" {
+					continue
+				}
+				if _, err := os.Stat(filepath.Join(dir, "golangci-lint")); err == nil {
+					continue
+				}
+				kept = append(kept, dir)
+			}
+			env = append(env, "PATH="+strings.Join(kept, string(os.PathListSeparator)))
+		default:
+			env = append(env, kv)
+		}
+	}
+	return env
 }
 
 type lockedBuf struct {

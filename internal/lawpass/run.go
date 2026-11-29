@@ -113,6 +113,11 @@ func runDelegatedLint(ctx context.Context, dir, jsonPath string, exec Executor, 
 	cfg := filepath.Join(dir, filepath.FromSlash(LawsConfigRel))
 	args := append(append(append([]string{}, argv...), "run"),
 		"--config", cfg,
+		// Another process may run golangci-lint at the same time in the same
+		// TMPDIR (parallel test packages, two gates side by side): without this the
+		// second one exits with "parallel golangci-lint is running" and judges
+		// nothing.
+		"--allow-serial-runners",
 		"--enable-only", strings.Join(lintEnableOnly, ","),
 		"--output.json.path="+jsonPath,
 		"./...",

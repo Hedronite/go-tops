@@ -142,7 +142,7 @@ func TestCollectMeasuresARunWhoseThresholdsAreRed(t *testing.T) {
 	want := baseline.Measure{
 		Functions:  map[string]float64{"example.com/app/a.Alpha": 21.5, "example.com/app/b.T.Beta": 132},
 		Packages:   map[string]baseline.Package{"example.com/app/b": {StatementsPct: 25, Uncovered: 3}},
-		Findings:   baseline.Counts{"errcheck": {"b/b.go": 1}, "revive": {"a/a.go": 2}},
+		Findings:   baseline.Counts{"revive": {"a/a.go": 2}}, // errcheck is G-12's, not a findings row (§6.7)
 		Exemptions: 2,
 		JudgedLaws: 4,
 		Build:      testBuild,
@@ -326,15 +326,15 @@ func TestFindingsFromAConfigUnderGoTopsAreCountedUnderModuleRelativeNames(t *tes
 	f := newFeeds(t)
 	f.in.Config.Hygiene.LintConfig = ".go-tops/golangci.yml"
 	f.write(".go-tops/lint-style.json", `{"Issues":[
- {"FromLinter":"errcheck","Text":"x","Pos":{"Filename":"../a/a.go","Line":3}},
- {"FromLinter":"errcheck","Text":"y","Pos":{"Filename":"../a/a.go","Line":9}},
- {"FromLinter":"errcheck","Text":"z","Pos":{"Filename":"../b/b.go","Line":4}}
+ {"FromLinter":"revive","Text":"x","Pos":{"Filename":"../a/a.go","Line":3}},
+ {"FromLinter":"revive","Text":"y","Pos":{"Filename":"../a/a.go","Line":9}},
+ {"FromLinter":"revive","Text":"z","Pos":{"Filename":"../b/b.go","Line":4}}
 ]}`)
 	got, err := baseline.Collect(f.in)
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := baseline.Counts{"errcheck": {"a/a.go": 2, "b/b.go": 1}}
+	want := baseline.Counts{"revive": {"a/a.go": 2, "b/b.go": 1}}
 	if !reflect.DeepEqual(got.Findings, want) {
 		t.Errorf("findings %v, want %v", got.Findings, want)
 	}
@@ -533,9 +533,13 @@ func TestFindingsReadsTheHygieneLayerAlone(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := baseline.Counts{"revive": {"a/a.go": 1, "b/b.go": 1}, "errcheck": {"(no file)": 1}}
+	// errcheck is a law's finding (G-12), so it is not a `findings` row (§6.7).
+	want := baseline.Counts{"revive": {"a/a.go": 1, "b/b.go": 1}}
 	if !reflect.DeepEqual(got, want) || !reflect.DeepEqual(got, whole.Findings) {
 		t.Errorf("Findings %v, want %v, the whole read %v", got, want, whole.Findings)
+	}
+	if _, mapped := got["errcheck"]; mapped {
+		t.Errorf("Findings %v: errcheck is judged by G-12 and belongs under laws only", got)
 	}
 }
 

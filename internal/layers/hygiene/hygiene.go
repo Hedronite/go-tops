@@ -357,7 +357,7 @@ func (h *run) runLint(argv []string) (lintResult, gate.Output, *step) {
 	if err := os.Remove(path); err != nil && !errors.Is(err, fs.ErrNotExist) {
 		return fail(failed(lintName, "cannot clear the previous result: %v", err))
 	}
-	args := append(append(append([]string{}, argv...), "run"), h.lintConfigArgs()...)
+	args := append(append(append([]string{}, argv...), "run", "--allow-serial-runners"), h.lintConfigArgs()...)
 	// Not capped: the default stops at 3 findings with the same text and 50 per
 	// linter, and which files survive varies from run to run, so a ledger written
 	// from one run would disagree with the gate on identical code.

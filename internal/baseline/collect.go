@@ -13,6 +13,7 @@ import (
 	"github.com/Hedronite/go-tops/internal/cover"
 	"github.com/Hedronite/go-tops/internal/exempt"
 	"github.com/Hedronite/go-tops/internal/gate"
+	"github.com/Hedronite/go-tops/internal/lawpass"
 	"github.com/Hedronite/go-tops/internal/layers/hygiene"
 	"github.com/Hedronite/go-tops/internal/layers/tests"
 	"github.com/Hedronite/go-tops/internal/report"
@@ -193,14 +194,16 @@ func underFloor(sum cover.Summary, floor float64) map[string]Package {
 // lintIssue is the part of a golangci-lint finding the ledger reads.
 type lintIssue struct {
 	FromLinter string
+	Text       string
 	Pos        struct{ Filename string }
 }
 
 // Findings reads the adopter-style lint output the hygiene layer saved and counts
-// the findings per linter and file, the file as a module-relative slash path. No
-// law maps a finding before M5, so every finding is a `findings` entry. It needs
-// only the hygiene layer, so a partial range can call it; Collect calls it with the
-// rest.
+// the findings per linter and file, the file as a module-relative slash path. A
+// finding a law maps counts under `laws`, not under `findings` (§6.7), so it is
+// left out here; the law rows come from the law pass, which judges the same code
+// under the kit's own config. It needs only the hygiene layer, so a partial range
+// can call it; Collect calls it with the rest.
 func (f Feeds) Findings() (Counts, error) {
 	if _, err := f.ranLayer(hygiene.ID); err != nil {
 		return nil, err
@@ -211,6 +214,9 @@ func (f Feeds) Findings() (Counts, error) {
 	}
 	var out Counts
 	for _, is := range issues {
+		if lawpass.LawFor(is.FromLinter, is.Text) != "" {
+			continue // a law judges it, under `laws` (§6.7)
+		}
 		if out == nil {
 			out = Counts{}
 		}
