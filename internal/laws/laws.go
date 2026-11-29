@@ -40,7 +40,7 @@ type Verdict string
 const (
 	Allow        Verdict = "allow"
 	Ack          Verdict = "ack"
-	Held         Verdict = "held"  // ratchet-only: ledger holds the instance (§3.3)
+	Held         Verdict = "held" // ratchet-only: ledger holds the instance (§3.3)
 	Refuse       Verdict = "refuse"
 	NotEvaluated Verdict = "not-evaluated"
 )
