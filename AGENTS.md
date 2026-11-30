@@ -9,9 +9,9 @@ The protocol text is [`GO_TOPS.md`](GO_TOPS.md). This file is the harness for wo
 
 ## State
 
-Protocol **0.4.7** (errata 1–3 included); **M5 done**: kit `main` (`f6fe6e1`) and `vigil` `main` (`3aa33f2`, PR #42 merged). The kit gates itself `hard`, **16 of 43** laws are judged at tier 1, law rows in the ledger ratchet down, and a filed instance the ledger carries is `held`. **Next M6**.
+Protocol **0.4.7** (errata 1–3 included); **M5 done**, and **M6a done**: `simplex` is gated as `binary-service` under `ratchet` (#51, merged as `236d927`), the second of the three Hedronite repositories §19 names; the kit gates itself `hard` and **16 of 43** laws are judged at tier 1. **Next M6b** (`augur` adopts), then **M6c** (leak and time laws, tier 2).
 
-The **vigil** adoption is `Hedronite/vigil` #42, merged as `3aa33f2`: pinned to the G5c merge, `judged_laws: 16`, 42 held law rows recorded by one `--accept-regression` on the linux/amd64 ledger leg, and the gate passes with six laws `held`. Four green `main` gate runs (kit `f6fe6e1` and `06198d7`; vigil `3aa33f2` twice) and a finalized `LAWS-PROBE.md` close M5.
+Both adopters run the same drop-in: `vigil` (`3aa33f2`) and `simplex` (`236d927`), each pinned to `v0.0.0-20261129051326-412437d94977`, each with `judged_laws: 16` and a ledger recorded on the linux/amd64 ledger leg, and each green on its `main` gate runs. The kit text carries three gaps the probes found: `init`'s next step does not say a local `check` and `gate` exit 2 until the CI ledger is committed; `baseline --init`'s summary says `findings 0` while the law rows hold the mapped style findings; and `gotops check` does not compare the `gotops` pin line in `GO-TOPS.md` item 3 with `tools/go.mod`.
 
 Points from 0.3.0 that code must follow (see the change note at the top of `GO_TOPS.md`):
 
