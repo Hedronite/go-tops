@@ -4,6 +4,16 @@ All notable changes to this project are listed here. The protocol version and th
 
 ## [Unreleased]
 
+### Package (M6a): simplex, the second adopter
+
+- **`Hedronite/simplex` is gated by Go-TOPS.** [#51](https://github.com/Hedronite/simplex/pull/51) merged `8bbfb0e` as `236d927` on 2026-11-30, off `91d60f1`: the drop-in set from `gotops init --class binary-service --owner @VirtualMachinist`, the tools pin and the first ledger. Two of the three Hedronite repositories §19 names are gated; M6b (`augur`) and M6c (leak and time laws, tier 2) are next.
+  - **The drop-in set:** `go-tops.yaml`, `go-tops.lock`, `tools/go.mod` and `tools/go.sum` (pinned to `v0.0.0-20261129051326-412437d94977`, kit `412437d`), `AGENTS.md`, `GO-TOPS.md`, `.go-tops/golangci.yml`, the `.gitignore` block, `.github/workflows/go-tops.yml`, `.github/CODEOWNERS` and `justfile` — 12 files, +918, and nothing else: no simplex Go, `go.mod`, `go.sum`, `.golangci.yml`, `scripts/` or existing-workflow change.
+  - **The ledger** is the `go-tops-baseline` artifact of the pull request's own ubuntu ledger leg: build `linux/amd64` with cgo on, `judged_laws: 16`, 30 functions over the cap, one package under the floor and 174 law instances over 45 (law, file) rows, committed unchanged. `gate (ubuntu)` reads it under `ratchet` (`pass`, exit 0), and `gate (macos)` and `gate (floor)` join it.
+  - **The plant** (on a throwaway clone of the pushed head, not in the tree): a new file with one G-17 instance gives `refuse` and exit 1.
+  - **The probe** measured the tree first: 30 CRAP functions over the cap, `internal/vantage` at 51.43% against the 75% floor, seven laws `held` (G-08, G-11, G-12, G-16, G-17, G-19, G-37).
+  - **Carried (simplex):** the ledger leg can go red, about one run in six, when `internal/check.Run`'s coverage shifts with test timing (12.20 against the 12.08 entry; 12.02 is under the entry and passes); a red run is judged and rerun only for that cause, and a deterministic test in simplex is carried. Refresh simplex's ledger only from a run whose `internal/check.Run` reads 12.08: a refresh that lowers it to 12.02 makes the common value fail.
+  - **Carried (kit text, not code):** `init`'s next step does not say a local `check` and `gate` exit 2 until the CI ledger is committed; `baseline --init`'s summary says `findings 0` while the law rows hold the mapped style findings; and `gotops check` does not compare the `gotops` pin line in `GO-TOPS.md` item 3 with `tools/go.mod`, so a mismatch is caught only by reading.
+
 ### Package (M5): laws, ratchet glue, custody
 
 - **Laws layer, protocol 0.4.7 and its errata.** Compiled from the step READYs on kit `main` (**G6** #56 → `cd0bd73`, then **G5b** #58 → `06198d7` and **G5c** #59 → `f6fe6e1`, 2026-11-28/29 UTC). **16 of 43** laws are judged at tier 1, the kit gates itself **`hard`** with no exemptions, the ledger ratchets law rows down, and a filed instance the ledger already carries is reported **`held`**.

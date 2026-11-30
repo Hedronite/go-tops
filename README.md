@@ -109,7 +109,7 @@ Write the oracle from the contract, then the smallest production code that meets
 
 Draft. Protocol **0.4.7**. Package **0.0.0-dev**. No tag.
 
-**M5 is done on kit `main` (`f6fe6e1`) and on `vigil` `main` (`3aa33f2`, where PR #42 merged).** The CLI judges hygiene, tests, coverage, CRAP, mutation and **16 of 43 laws** at tier 1, and the kit gates itself **`hard`** with no exemptions. The debt ledger ratchets law rows down too, and a filed law instance the ledger already carries is reported **`held`**. Four green `main` gate runs (kit `f6fe6e1` and `06198d7`; vigil `3aa33f2` twice) and a finalized laws probe close the milestone.
+**M5 is done, and M6a gates `simplex` as the second adopter.** Kit `main` judges hygiene, tests, coverage, CRAP, mutation and **16 of 43 laws** at tier 1, and this repository gates itself **`hard`** with no exemptions; `vigil` (`3aa33f2`) and `simplex` (#51, merged as `236d927`) both run the gate as `binary-service` under **`ratchet`** with `judged_laws: 16`. Two of the three Hedronite repositories §19 names are gated; next is M6b (`augur`), then M6c (leak and time laws, tier 2).
 
 | Milestone | Contents |
 | --- | --- |
@@ -119,7 +119,7 @@ Draft. Protocol **0.4.7**. Package **0.0.0-dev**. No tag.
 | **M3** first adopter (done) | `vigil` gated under `ratchet`; the first ledger written on the pull request; the adopt, gate and review skills |
 | **M4** mutation (done) | An external-engine adapter judged on gotops' own diff, the survivor ledger, mutation on in this repository and in `vigil` |
 | **M5** laws and custody (done) | Protocol 0.4.7 and errata 1–3; 16 of 43 laws at tier 1; `gotops laws`; the law ratchet and acks; the `held` verdict; `/laws/` custody in CI; the kit under `enforce: hard`; `vigil` adopting as #42 (`3aa33f2`) |
-| **M6** (next) | Deep layers (leak and time laws, tier 2); `simplex` adopts as `binary-service` and `augur` adopts |
+| **M6** (in progress) | M6a done: `simplex` gated as `binary-service` under `ratchet` (2 of 3 Hedronite repos). Next M6b (`augur` adopts), then M6c (leak and time laws, tier 2) |
 | **M7** | Release tier: tier 3, distribution through `go tool`, SARIF and JUnit; law IDs frozen, protocol 1.0 declared |
 
 The full roadmap is in [`GO_TOPS.md` §19](GO_TOPS.md#19-roadmap). Version history is in [`CHANGELOG.md`](CHANGELOG.md).
