@@ -1,6 +1,7 @@
 // Package mutation is gate 5 of GO_TOPS.md §3.1: the mutation layer. It runs
 // the configured mutation engine over the branch diff, maps statuses and survivor
-// keys per §6.4, and accounts exemptions and explained survivors.
+// keys per §6.4, and accounts exemptions and explained survivors. At
+// --max-tier 2 it runs the whole module and judges it per file (tier2.go).
 package mutation
 
 import (
@@ -47,6 +48,9 @@ func (Layer) Run(ctx context.Context, env *gate.Env) gate.Result {
 	build, err := gobuild.Resolve(ctx, env.Dir, tests.Build)
 	if err != nil {
 		return failure(err)
+	}
+	if env.MaxTier >= 2 {
+		return runWhole(ctx, env, build)
 	}
 	diff, err := mutate.ComputeDiff(ctx, env.Exec, env.Dir, env.Config.BaseRef(env.Base), build)
 	if err != nil {
