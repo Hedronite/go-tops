@@ -3,11 +3,13 @@
 **Spec status:** 0.5.0 (0.4.7 was the previous revision) · **Date:** 2026-12-04 · **Owner:** Hedronite
 
 > **Changes from 0.4.7 to 0.5.0:** Leak law and deep layers (M6c). G-42 states its two forms,
-> its counting unit and what the profile form misses (§7, §8.2). Allocation budgets are ceilings
+> its counting unit and what the profile form misses (§7, §8.2), and joins the required set of
+> the three launch profiles with its reader. Allocation budgets are ceilings
 > with a switch of their own, `layers.allocs`; `stress` takes a timeout; `bench` runs only on a
 > host that matches a label, never a host name. The `deep` job is defined, with whole-module
 > mutation sharded by file and never sampled (§6.4, §11). A recorded `survivors` kind stays in
-> the baseline when it is empty, and is read under `hard` too. `baseline --status` reports a due
+> the baseline when it is empty, is read under `hard` too, and obeys the raise rule of every
+> entry. `baseline --status` reports a due
 > law-row raise and a due survivors ledger, which the ledger leg writes on a `protocol-change`
 > pull request; the raise is scoped to the newly judged laws (§6.7, §11). Protocol version
 > bumped.
@@ -431,7 +433,7 @@ A profile does not list which laws apply: that is the `classes` list of each law
 lists in `laws.required` the laws whose `not-evaluated` fails the gate (§3.3): the sixteen laws
 with a live reader in this release, the ✓ rows of §8.2. A law with no reader yet (G-41 is
 attested, G-42 and G-43 have no analyzer) applies to the class and is reported, and joins the
-required set when its reader lands. The CRAP caps and floors are those of §5.2. A repo declares
+required set when its reader lands: G-42 joins it with its reader, which M6c ships. The CRAP caps and floors are those of §5.2. A repo declares
 its own fuzz globs in `layers.fuzz.targets`, which G-43 reads.
 
 <!-- go-tops:example path=profiles/binary-cli.yaml schema=schema/go-tops.schema.json -->
@@ -863,14 +865,16 @@ profile that requires laws fails while no reader judges them (§3.3), so the kit
 
 | Mode | What fails |
 |---|---|
-| `hard` | A production function above the CRAP cap; a package below its coverage floor; any lint finding; any law verdict `refuse`; an unexplained mutation survivor |
+| `hard` | A production function above the CRAP cap; a package below its coverage floor; any lint finding; any law verdict `refuse`; an unexplained mutation survivor (in a tier 2 run, one above its `survivors` entry, below) |
 | `ratchet` | The `hard` rules, except where the ledger below holds an entry for the thing that failed: that entry's limit applies instead. Two further limits exist only here: suppression counts and the exemption count |
 | `advisory` | Nothing. Needs the `advisory` key (§9); the report prints the run as not enforced. The baseline cannot be written |
 
 **One kind under `hard`.** The `survivors` kind (below) is tier 2 debt, which no tier 1 rule
 judges, so it is read under `hard` as well as under `ratchet`. A `hard` repository's baseline
 holds that kind alone, beside the `build` and `judged_laws` every baseline records, and its tier 1
-rules are unchanged.
+rules are unchanged. A legacy survivor that an entry holds is therefore ledger debt under `hard`,
+not a failure, and the custody rules of this section, the raise rule included, bind that kind as
+under `ratchet`.
 
 **Under `advisory`.** `gotops gate` exits 0 for any run that starts, whatever its layers and laws
 found. Codes 2, 3 and 4 still apply, because they are decided before any layer runs (§12.2), and
@@ -981,6 +985,15 @@ build equals the recorded one is the **ledger leg**.
   compares the file with its copy at the diff base (§6.4) and fails a raised or added entry, or
   a lowered `judged_laws`, that has no matching `regressions` record. A record is removed by the
   write that pays the entry back to its earlier value.
+- **The `survivors` kind moves like every other.** Once the diff base holds the kind, `gate` on
+  the ledger leg fails a raised or added `survivors` entry that has no matching `regressions`
+  record, at tier 1 as at tier 2 and under `hard` as under `ratchet`: it compares the file with
+  its copy at the diff base and needs no tier 2 run. The pull request that first records the kind
+  is its first ledger, whose entries need no record. The kind is measured by tier 2, so its later
+  writes take a tier 2 run on the ledger leg: `baseline --kind survivors` lowers entries and
+  removes paid ones, and with `--accept-regression --reason <text> --owner <handle>`, on a
+  `protocol-change` pull request, raises or adds them with their records. Neither changes another
+  kind.
 - **First ledger.** When the diff base has no `.go-tops/baseline.json`, the file is a first
   ledger, and there is no copy to compare it with. `gate` accepts it without `regressions`
   records only if every entry equals what this run measures (a `functions` value within 0.01;
@@ -1742,9 +1755,9 @@ CI rules (carried from Rust-TOPS's lessons):
 - **The first tier 2 run checks the `survivors` ledger kind.** That kind is fed only by the
   whole-module mutation run, so the first-ledger check of §6.7 cannot run for it at tier 1: the
   run that records it applies the check, and each entry equals what that run measured. The file
-  is committed as that run wrote it; the gate does not repeat the tier 2 run on the pull request,
-  so a count raised by hand is caught by custody (CODEOWNERS over `.go-tops/`) and not by the
-  gate. Until the kind is recorded it is absent and holds at its `hard` form, so the `deep`
+  is committed as that run wrote it. From then on the raise rule binds the kind as it binds every
+  other (§6.7): `gate` fails a raised or added `survivors` entry with no matching `regressions`
+  record. Until the kind is recorded it is absent and holds at its `hard` form, so the `deep`
   schedule is enabled only afterwards. The kit ships the `deep` job and these writes in M6c.
 - A layer the class requires runs in these jobs; none ships as a commented-out job. A layer is
   off only by `enabled: false` with a reason, and for `crap` and `mutation` also a dated `expires`
@@ -1762,7 +1775,7 @@ CI rules (carried from Rust-TOPS's lessons):
 |---|---|
 | `init --class <c>` | Writes `go-tops.yaml`, `go-tops.lock`, `tools/go.mod` with its pins (added to the file, without removing a line, where one exists), `.go-tops/golangci.yml` (the kit's style rules; the adopter's own `.golangci.yml` is never written or changed), the workflow, the CODEOWNERS fragment, `justfile`, the `.gitignore` block and the adoption record `GO-TOPS.md`. It writes no laws config: the kit embeds it. Where `AGENTS.md` exists it writes only between `<!-- go-tops:begin -->` and `<!-- go-tops:end -->`, replacing the block on a re-run and appending the pair when absent; one marker without the other is a configuration error. Where `AGENTS.md` is absent it creates the file with the block. A CODEOWNERS owner taken from the module path, not from `--owner`, is flagged in a note, because a bare organisation is not a valid owner (a user or `@org/team` is): `init` warns and does not refuse. Refuses to overwrite any other existing file without `--force`. |
 | `check` | Validates `go-tops.yaml` against the **JSON Schema** (full validation, an improvement over Rust-TOPS's partial checks), plus semantic checks: protocol id, non-empty version, module name, language floor ≤ current, `gates.crap.cap` not above the class column of §5.2 and `gates.coverage.statements_floor` not below it (a class with no column takes the cap 8 and the floor 90% of §5.2), an `enabled: false` without a `reason`, a disabled `gates.crap` or `gates.mutation` without an `expires` that has not passed, an `enabled` key on `gates.hygiene`, `gates.tests` or `gates.coverage`, every `laws.required` ID in the catalog, applying to the class, with a reader and at tier 1 or below, every exemption well formed and unexpired (§6.8), every entry of `.go-tops/survivors.yaml` valid against `survivorEntry`, with an `expires` that is a real day after today (UTC), and every entry of `.go-tops/acks.yaml` valid against `ackEntry` in `schema/core.schema.json` (§6.4, §3.3), `go-tops.lock` valid against `schema/lock.schema.json` (§10), `enforce: advisory` carrying the `advisory` key (reason, owner, an `expires` that has not passed), and under `ratchet` the baseline file exists and is clean against `HEAD`. |
-| `baseline` | Writes `.go-tops/baseline.json` (§6.7), the only command that does. `--init` measures and writes the first ledger, with the build it ran under, when the tests are green and every feeding layer produced non-empty output (thresholds may be red); `--init --kind survivors [--mutation-shards <dir>]` records the tier 2 survivor counts the same way, under `ratchet` or `hard`; the kit ships it in M6c and refuses the kind until then. A plain `baseline` only lowers entries and removes paid ones. `--accept-regression --reason <text> --owner <handle>` is the one way to raise an entry or lower `judged_laws` (the PR carries the `protocol-change` label); with `--new-laws` it records only the rows of newly judged laws and changes nothing else (§6.7). `--rename <old-key> <new-key>` moves one key. Refused under `advisory`, and `--init` is refused when a ledger exists (`--init --kind survivors` only when that kind is recorded). Every write after `--init` runs on the ledger leg, the run whose build equals the `build` the file records (§6.7); on any other leg it exits 1 and names the ledger build. `--init` is run on the build of the leg the repo names as its ledger leg. `--status [--base <ref>]` writes nothing and prints one JSON line whose `state` is, with exit 0 for a due write, `first-ledger-due` (`enforce` is `ratchet` and neither the base ref's tree nor the working tree has a ledger), `law-rows-due` or `survivors-due` (§11); or `present`, `deleted` or `not-ratchet` (exit 1; `deleted` is a ledger the diff base or `HEAD` has and the tree lacks, which `--init` refuses too; `not-ratchet` is `enforce: advisory`, or `hard` with no `survivors` write due), or `error` (exit 2: it cannot tell, which a caller treats as a failure). |
+| `baseline` | Writes `.go-tops/baseline.json` (§6.7), the only command that does. `--init` measures and writes the first ledger, with the build it ran under, when the tests are green and every feeding layer produced non-empty output (thresholds may be red); `--init --kind survivors [--mutation-shards <dir>]` records the tier 2 survivor counts the same way, under `ratchet` or `hard`; `--kind survivors` lowers that kind from a tier 2 run and, with `--accept-regression`, raises or adds its entries (§6.7). The kit ships these in M6c and refuses the kind until then. A plain `baseline` only lowers entries and removes paid ones. `--accept-regression --reason <text> --owner <handle>` is the one way to raise an entry or lower `judged_laws` (the PR carries the `protocol-change` label); with `--new-laws` it records only the rows of newly judged laws and changes nothing else (§6.7). `--rename <old-key> <new-key>` moves one key. Refused under `advisory`, and `--init` is refused when a ledger exists (`--init --kind survivors` only when that kind is recorded). Every write after `--init` runs on the ledger leg, the run whose build equals the `build` the file records (§6.7); on any other leg it exits 1 and names the ledger build. `--init` is run on the build of the leg the repo names as its ledger leg. `--status [--base <ref>]` writes nothing and prints one JSON line whose `state` is, with exit 0 for a due write, `first-ledger-due` (`enforce` is `ratchet` and neither the base ref's tree nor the working tree has a ledger), `law-rows-due` or `survivors-due` (§11); or `present`, `deleted` or `not-ratchet` (exit 1; `deleted` is a ledger the diff base or `HEAD` has and the tree lacks, which `--init` refuses too; `not-ratchet` is `enforce: advisory`, or `hard` with no `survivors` write due), or `error` (exit 2: it cannot tell, which a caller treats as a failure). |
 | `gate` | Runs every enabled layer at or below `--max-tier` (default 1), in order, each judged (§3.5), laws last. Options: `--max-tier N`, `--fail-fast`, `--dry-run` (refused in CI), `--base <ref>`, `--json`, `--only <layer>` (a range that leaves a required law out ends `partial` and is refused in CI), `--mutation-shards <dir>` (with `--max-tier 2`: the mutation layer reads shard results, §6.4). A mapped tool that is missing is `tool-missing` and exits 1. Under `ratchet` the judgment against the ledger is made on the ledger leg only and is `skip` elsewhere (§6.7). Exit codes: §12.2. |
 | `mutation-shard --shard <i>/<n>` | Runs the tier 2 mutation over shard `i`'s files and writes `.go-tops/mutation-shard-<i>-of-<n>.json`; it gives no verdict (§6.4). Exit `0` when the shard ran, `1` when it could not, `2` on bad arguments or configuration, `3` on an environment error. |
 | `laws list` | Prints every catalog row: id, title, severity, reader, status, whether it is v0.1, and whether a reader is live in this release. Writes nothing. Exit `0`; exit `2` on a malformed catalog. |
@@ -2110,7 +2123,7 @@ wrong; the config wins.
 38. **Mutation, measured before it was built (M4):** `gotops` configures the engine by flags alone and ignores its files and variables; six mutators are on; the kit's own diff, from the diff base to the working tree, decides which mutants count; a survivor key has one text form and the report lists every survivor; mutants in files a build does not compile are counted apart; an expired survivor entry fails at tier 0; `survivors list`, `explain` and `expire` are defined; the engine's per-package meaning of `NOT COVERED` is stated; the tier 2 ledger kind is M6. (§6.4, §6.7, §9, §11, §12.1, §12.3) *New in 0.4.5.*
 39. **The native mutation engine:** `overlay` is the only engine, and the external one and its pin are gone; `vet` is off in every mutant run, so only a test kills; a mutant that does not compile is `NOT VIABLE`; a `case` expression and code after a function literal take their statement's coverage, and a package-level declaration is always run; one package's test binaries run one at a time, and its unmutated binary must pass before and after them; a test's run-time reads see unmutated files. (§2, §4.1, §6.4, §9, §10) *New in 0.4.6.*
 40. **Laws v0.1 protocol (M5 G1e):** in-process custom analyzers (D10 a); law-pass `issues` uncap; `//tops:ack` and `acks.yaml` semantics with R laws never ackable; `gotops laws` subcommands; `law.schema.json`; CRAP `functions` in the report (F18); C9 retires when `laws.judged` equals `laws.required` and `laws.required_not_evaluated` is `0`, with the verdict read from `.laws` and `summary.failed`. (§3.3, §8.1, §11, §12.1, §12.3, §18) *New in 0.4.7.*
-41. **Leak law and deep layers (M6c):** G-42 accepts `goleak.VerifyTestMain` on any release, or the `goroutineleak` profile on Go 1.27 and later with `WriteTo` before `Count()`, and counts one finding per non-test `go` statement; allocation budgets are ceilings with their own switch; `stress` has a timeout; `bench` matches a host label, never a host name; whole-module mutation is sharded by file and never sampled; a recorded `survivors` kind stays in the baseline when empty and is read under `hard` too; the ledger leg writes due law rows, scoped to the newly judged laws, and a due survivors ledger on a `protocol-change` pull request. (§6.4, §6.7, §7, §9, §11, §12.1) *New in 0.5.0.*
+41. **Leak law and deep layers (M6c):** G-42 accepts `goleak.VerifyTestMain` on any release, or the `goroutineleak` profile on Go 1.27 and later with `WriteTo` before `Count()`, and counts one finding per non-test `go` statement; allocation budgets are ceilings with their own switch; `stress` has a timeout; `bench` matches a host label, never a host name; whole-module mutation is sharded by file and never sampled; a recorded `survivors` kind stays in the baseline when empty, is read under `hard` too and obeys the raise rule; G-42 joins `laws.required` in the three launch profiles with its reader; the ledger leg writes due law rows, scoped to the newly judged laws, and a due survivors ledger on a `protocol-change` pull request. (§6.4, §6.7, §7, §9, §11, §12.1) *New in 0.5.0.*
 
 ---
 
