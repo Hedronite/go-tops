@@ -349,8 +349,11 @@ func TestFirstLedgerBootstrapOnAPullRequest(t *testing.T) {
 	if second.failed != "" {
 		t.Fatalf("run 2 failed at %q after the ledger was committed; ran: %v", second.failed, second.ran)
 	}
-	if got := second.outputs["status"]["code"]; got != "1" {
-		t.Errorf("baseline --status exited %q with a ledger present, want 1", got)
+	// The ledger records no survivors kind yet, so that write is due. Only the
+	// deep workflow waits for it: this one proceeds.
+	got := second.outputs["status"]
+	if got["code"] != "0" || got["state"] != "survivors-due" || got["action"] != "proceed" {
+		t.Errorf("baseline --status step with a ledger present: %v, want 0, survivors-due, proceed", got)
 	}
 	if !second.did("judge the gate") || second.did("write the first ledger") {
 		t.Errorf("run 2 ran %v: it must judge the gate and write no ledger", second.ran)
