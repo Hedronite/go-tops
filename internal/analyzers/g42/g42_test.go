@@ -15,7 +15,7 @@ import (
 func TestGoleakForm(t *testing.T) {
 	analysistest.Run(t, filepath.Join(analysistest.TestData(), "src"), g42.Analyzer,
 		"./tp/nomain", "./tp/notests", "./tp/verifynone", "./tp/norun", "./tp/elsewhere",
-		"./tp/profile126", "./tp/generated", "./tp/excludedmain",
+		"./tp/profile126", "./tp/generated", "./tp/excludedmain", "./tp/dotother",
 		"./tn/internalmain", "./tn/external", "./tn/alias", "./tn/dot", "./tn/testonly", "./tn/excluded")
 }
 
@@ -27,5 +27,5 @@ func TestProfileForm(t *testing.T) {
 	analysistest.Run(t, filepath.Join(analysistest.TestData(), "go127", "src"), g42.Analyzer,
 		"./tn/profile", "./tn/chained", "./tn/declared", "./tn/goleak",
 		"./tp/nowrite", "./tp/countfirst", "./tp/beforerun", "./tp/discarded",
-		"./tp/noexit", "./tp/otherprofile", "./tp/norun")
+		"./tp/noexit", "./tp/otherprofile", "./tp/norun", "./tp/otherrun", "./tp/otherlookup")
 }

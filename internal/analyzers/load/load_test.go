@@ -112,8 +112,14 @@ func TestPackagesMarksBrokenPackagesAndTheirImporters(t *testing.T) {
 			ill := map[string]bool{}
 			for _, p := range pkgs {
 				ill[p.PkgPath] = p.IllTyped
-				if p.PkgPath == "example.com/load/a" && len(p.Errors) == 0 {
+				if p.PkgPath != "example.com/load/a" {
+					continue
+				}
+				if len(p.Errors) == 0 {
 					t.Errorf("no errors on the broken package")
+				}
+				if name == "type error" && (len(p.TypeErrors) != 1 || kinds(p, packages.TypeError) != 1) {
+					t.Errorf("errors %v, type errors %v: want the one type error once", p.Errors, p.TypeErrors)
 				}
 			}
 			want := map[string]bool{"example.com/load/a": true, "example.com/load/b": true, "example.com/load/c": false}
@@ -124,6 +130,16 @@ func TestPackagesMarksBrokenPackagesAndTheirImporters(t *testing.T) {
 			}
 		})
 	}
+}
+
+func kinds(p *packages.Package, kind packages.ErrorKind) int {
+	n := 0
+	for _, e := range p.Errors {
+		if e.Kind == kind {
+			n++
+		}
+	}
+	return n
 }
 
 func TestPackagesReportsAListFailure(t *testing.T) {

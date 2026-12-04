@@ -20,7 +20,7 @@ func readsProfile(body *ast.BlockStmt, names map[string]string, m string) bool {
 	}
 	on := profileCalls(body, names)
 	write := firstAfter(on["WriteTo"], run)
-	if !write.IsValid() || len(on["Count"]) == 0 || on["Count"][0] < write {
+	if !write.IsValid() || len(on["Count"]) == 0 || min(on["Count"][0], write) != write {
 		return false
 	}
 	count := firstUsed(body, on["Count"])
@@ -157,7 +157,7 @@ func firstCall(body *ast.BlockStmt, match func(*ast.CallExpr) bool) token.Pos {
 
 // firstAfter is the first of the sorted positions past after.
 func firstAfter(at []token.Pos, after token.Pos) token.Pos {
-	i := slices.IndexFunc(at, func(p token.Pos) bool { return p > after })
+	i := slices.IndexFunc(at, func(p token.Pos) bool { return max(p, after) != after })
 	if i < 0 {
 		return token.NoPos
 	}

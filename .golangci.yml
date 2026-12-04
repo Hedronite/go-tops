@@ -91,6 +91,7 @@ linters:
             # count reads, GO_TOPS.md §6.3).
             - go/ast
             - go/build
+            - go/importer
             - go/parser
             - go/token
             - go/types
