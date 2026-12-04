@@ -11,14 +11,15 @@ import (
 	"errors"
 	"fmt"
 	"go/ast"
+	"go/importer"
 	"go/parser"
 	"go/token"
 	"go/types"
+	"io"
 	"maps"
 	"os"
 	"slices"
 
-	"golang.org/x/tools/go/gcexportdata"
 	"golang.org/x/tools/go/packages"
 )
 
@@ -49,7 +50,7 @@ func Packages(cfg *packages.Config, patterns ...string) ([]*packages.Package, er
 		return nil, err
 	}
 	g := newGraph(initial)
-	c := checker{fset: meta.Fset, view: g.exportView()}
+	c := newChecker(meta.Fset, g)
 	for _, p := range g.order {
 		c.check(p, g)
 		p.IllTyped = illTyped(p)
@@ -93,21 +94,27 @@ func (g *graph) visit(p *packages.Package, seen map[*packages.Package]bool) {
 	g.order = append(g.order, p)
 }
 
-// exportView creates every export-data package before any is read, as the
-// reader requires: data that mentions a package must find the same object.
-func (g graph) exportView() map[string]*types.Package {
-	view := map[string]*types.Package{}
-	for _, p := range g.order {
-		if !g.source[p] && p.PkgPath != "unsafe" {
-			view[p.PkgPath] = types.NewPackage(p.PkgPath, p.Name)
-		}
-	}
-	return view
+type checker struct {
+	fset   *token.FileSet
+	export types.Importer // reads the packages that are not checked from source
 }
 
-type checker struct {
-	fset *token.FileSet
-	view map[string]*types.Package // export-data packages by path
+// newChecker makes the one importer of export data, so that every package that
+// mentions another finds the same object.
+func newChecker(fset *token.FileSet, g graph) checker {
+	files := map[string]string{}
+	for _, p := range g.order {
+		if !g.source[p] {
+			files[p.PkgPath] = p.ExportFile
+		}
+	}
+	lookup := func(path string) (io.ReadCloser, error) {
+		if files[path] == "" {
+			return nil, fmt.Errorf("%w for %q", errNoExportData, path)
+		}
+		return os.Open(files[path])
+	}
+	return checker{fset: fset, export: importer.ForCompiler(fset, "gc", lookup)}
 }
 
 // check gives p its types, and its syntax when it is a source package.
@@ -125,34 +132,12 @@ func (c checker) check(p *packages.Package, g graph) {
 }
 
 func (c checker) fromExportData(p *packages.Package) {
-	p.Types = c.view[p.PkgPath]
-	if p.Types.Complete() {
+	tpkg, err := c.export.Import(p.PkgPath)
+	if err != nil {
+		addError(p, packages.UnknownError, fmt.Errorf("export data of %q: %w", p.PkgPath, err))
 		return
 	}
-	if err := c.read(p); err != nil {
-		addError(p, packages.UnknownError, err)
-	}
-}
-
-func (c checker) read(p *packages.Package) (err error) {
-	if p.ExportFile == "" {
-		return fmt.Errorf("%w for %q", errNoExportData, p.PkgPath)
-	}
-	f, err := os.Open(p.ExportFile)
-	if err != nil {
-		return fmt.Errorf("export data of %q: %w", p.PkgPath, err)
-	}
-	defer func() { err = errors.Join(err, f.Close()) }()
-	r, err := gcexportdata.NewReader(f)
-	if err != nil {
-		return fmt.Errorf("export data of %q: %w", p.PkgPath, err)
-	}
-	tpkg, err := gcexportdata.Read(r, c.fset, c.view, p.PkgPath)
-	if err != nil {
-		return fmt.Errorf("export data of %q: %w", p.PkgPath, err)
-	}
 	p.Types = tpkg
-	return nil
 }
 
 func (c checker) fromSource(p *packages.Package, initial bool) {
