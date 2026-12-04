@@ -131,6 +131,16 @@ func TestAssignSplitsAPackageOverTheShare(t *testing.T) {
 	}
 }
 
+// The share is the total over n rounded up: 20 over 3 is 7, so a package of 8
+// splits, and its files are dealt after the larger pieces.
+func TestTheShareRoundsUp(t *testing.T) {
+	got := Assign(map[string]int{"a/1.go": 4, "a/2.go": 4, "b/1.go": 7, "c/1.go": 5}, 3)
+	want := [][]string{{"b/1.go"}, {"c/1.go"}, {"a/1.go", "a/2.go"}}
+	if !slices.EqualFunc(got, want, slices.Equal[[]string]) {
+		t.Errorf("%v, want %v", got, want)
+	}
+}
+
 // A package exactly at the share stays whole, and ties go to the first shard.
 func TestAssignAtTheShare(t *testing.T) {
 	got := Assign(map[string]int{"a/1.go": 2, "a/2.go": 2, "b/1.go": 4}, 2)
@@ -167,6 +177,14 @@ func TestMergedShardsEqualTheWholeRun(t *testing.T) {
 		if want := ".go-tops/mutation-shard-" + string(rune('1'+i)) + "-of-3.json"; rel != want {
 			t.Errorf("rel %q, want %q", rel, want)
 		}
+	}
+	// Anything else under the directory is not a shard result, a directory
+	// with a shard's name included.
+	if err := os.WriteFile(filepath.Join(root, "notes.json"), []byte("{}"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(filepath.Join(root, "mutation-shard-9-of-9.json"), 0o755); err != nil {
+		t.Fatal(err)
 	}
 	read, err := ReadShards(root)
 	if err != nil {

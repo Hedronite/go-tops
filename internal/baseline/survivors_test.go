@@ -51,6 +51,9 @@ func roundTrip(t *testing.T, f baseline.File) (baseline.File, string) {
 // and the key stays when the run found no survivor.
 func TestInitSurvivorsRecordsTheKindEvenWhenEmpty(t *testing.T) {
 	f := mustInit(t, nil, baseline.Measure{Build: testBuild, JudgedLaws: 17, Functions: map[string]float64{"m.F": 20}}, run(nil, "z.go", 0))
+	if _, ok := f.Ledger.Survivors["z.go"]; ok {
+		t.Error("a count of 0 became an entry")
+	}
 	back, text := roundTrip(t, f)
 	if back.Ledger.Survivors == nil || len(back.Ledger.Survivors) != 0 || back.JudgedLaws != 17 || !back.Build.Equal(testBuild) {
 		t.Fatalf("%+v", back)
@@ -166,6 +169,10 @@ func TestAcceptSurvivorsRaisesWithARecord(t *testing.T) {
 			t.Errorf("%s: accepted", name)
 		}
 	}
+	one, err := baseline.AcceptSurvivors(old, run([]string{"k1"}, "a.go", 3, "b.go", 2, "e.go", 1), goodReason, "maintainer")
+	if err != nil || one.Ledger.Survivors["e.go"] != 1 || len(one.Regressions) != 1 {
+		t.Errorf("a new count of 1: %+v %v", one.Regressions, err)
+	}
 	if _, err := baseline.AcceptSurvivors(old, run([]string{"k1"}), goodReason, "m"); !errors.Is(err, baseline.ErrNothingToAccept) {
 		t.Errorf("err %v", err)
 	}
@@ -249,6 +256,32 @@ func TestSurvivorsCustody(t *testing.T) {
 	}
 }
 
+// A record accepts only the change it names: its kind, its key and its value.
+func TestCustodyNeedsTheRecordOfThatChange(t *testing.T) {
+	base := recorded(t)
+	raised, _ := roundTrip(t, base)
+	raised.Ledger.Survivors["a.go"] = 4
+	record := func(kind, key string, to float64) baseline.Regression {
+		return baseline.Regression{Kind: kind, Key: key, To: to, Reason: goodReason, Owner: "maintainer"}
+	}
+	for name, c := range map[string]struct {
+		rec baseline.Regression
+		ok  bool
+	}{
+		"the record":    {record("survivors", "a.go", 4), true},
+		"another kind":  {record("laws", "a.go", 4), false},
+		"another key":   {record("survivors", "b.go", 4), false},
+		"a lower value": {record("survivors", "a.go", 3), false},
+		"a higher one":  {record("survivors", "a.go", 5), false},
+	} {
+		cur := raised
+		cur.Regressions = []baseline.Regression{c.rec}
+		if got := baseline.SurvivorsCustody(&base, &cur, true); (len(got) == 0) != c.ok {
+			t.Errorf("%s: %q", name, got)
+		}
+	}
+}
+
 // A write's own record is what lets the gate accept it.
 func TestCustodyAcceptsTheWrites(t *testing.T) {
 	base := recorded(t)
@@ -260,7 +293,11 @@ func TestCustodyAcceptsTheWrites(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for name, cur := range map[string]baseline.File{"lower": lowered, "accept": accepted} {
+	emptied, err := baseline.LowerSurvivors(base, run(nil, "a.go", 3, "b.go", 2))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for name, cur := range map[string]baseline.File{"lower": lowered, "accept": accepted, "no timed-out key left": emptied} {
 		back, _ := roundTrip(t, cur)
 		if got := baseline.SurvivorsCustody(&base, &back, true); len(got) != 0 {
 			t.Errorf("%s: %q", name, got)

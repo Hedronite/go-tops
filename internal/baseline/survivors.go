@@ -4,7 +4,6 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"fmt"
-	"math"
 	"slices"
 	"strings"
 )
@@ -101,7 +100,7 @@ func AcceptSurvivors(old File, run Survivors, reason, owner string) (File, error
 	}
 	entries, before := flat(lowered), flat(old)
 	recs := slices.Clone(lowered.Regressions)
-	accepted := 0
+	accepted := false
 	for file, n := range run.Files {
 		k := ekey{kindSurvivors, file}
 		if n < 1 || !raises(entries, k, float64(n)) {
@@ -111,9 +110,9 @@ func AcceptSurvivors(old File, run Survivors, reason, owner string) (File, error
 		var rec Regression
 		rec, recs = recordFor(recs, k, float64(n), before, reason, strings.TrimSpace(owner))
 		recs = append(recs, rec)
-		accepted++
+		accepted = true
 	}
-	if accepted == 0 {
+	if !accepted {
 		return File{}, ErrNothingToAccept
 	}
 	return rewriteSurvivors(lowered, entries, recs, run.TimedOut), nil
@@ -180,9 +179,10 @@ func unrecordedRaises(base, cur *File) []string {
 	return out
 }
 
-// matches reports whether r records the change c: its kind, key and new value.
+// matches reports whether r records the change c: its kind, key and new value,
+// which for this kind is a count.
 func matches(c Change, r Regression) bool {
-	return r.Kind == c.Kind && r.Key == c.Key && math.Abs(r.To-c.To) < 1e-9
+	return r.Kind == c.Kind && r.Key == c.Key && r.To == c.To
 }
 
 func unrecordedSurvivors(c Change) string {

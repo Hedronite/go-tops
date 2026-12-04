@@ -42,10 +42,11 @@ func parseShard(args []string) (i, n int, err error) {
 	if err := set.Parse(args); err != nil {
 		return 0, 0, err
 	}
-	left, right, ok := strings.Cut(*shard, "/")
+	// Without a "/" the right side is empty, which is no number.
+	left, right, _ := strings.Cut(*shard, "/")
 	i, ierr := strconv.Atoi(left)
 	n, nerr := strconv.Atoi(right)
-	if set.NArg() > 0 || !ok || ierr != nil || nerr != nil || i < 1 || i > n {
+	if set.NArg() > 0 || errors.Join(ierr, nerr) != nil || i < 1 || i > n {
 		return 0, 0, errors.New("give --shard I/N with 1 <= I <= N")
 	}
 	return i, n, nil

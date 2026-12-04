@@ -424,7 +424,7 @@ func TestSurvivorsAllowanceIsTheLedgerBuilds(t *testing.T) {
 }
 
 func TestMutationShardArguments(t *testing.T) {
-	for _, bad := range [][]string{nil, {"--shard", "1"}, {"--shard", "a/2"}, {"--shard", "1/b"}, {"--shard", "0/2"}, {"--shard", "3/2"}, {"--shard", "1/1", "x"}, {"--bogus"}} {
+	for _, bad := range [][]string{nil, {"--shard", "1"}, {"--shard", "a/2"}, {"--shard", "1/b"}, {"--shard", "0/2"}, {"--shard", "3/2"}, {"--shard", "1/1", "x"}, {"--bogus"}, {"--shard", "1/99999999999999999999"}} {
 		if _, _, err := parseShard(bad); err == nil {
 			t.Errorf("%v parsed", bad)
 		}
