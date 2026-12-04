@@ -7,7 +7,9 @@
 > the three launch profiles with its reader. Allocation budgets are ceilings
 > with a switch of their own, `layers.allocs`; `stress` takes a timeout; `bench` runs only on a
 > host that matches a label, never a host name. The `deep` job is defined, with whole-module
-> mutation sharded by file and never sampled (§6.4, §11). A recorded `survivors` kind stays in
+> mutation sharded by package, by file only for a package over a shard's share, and never sampled
+> (§6.4, §11). The first `survivors` record is provisional until a `deep` run on the default
+> branch has checked it. A recorded `survivors` kind stays in
 > the baseline when it is empty, is read under `hard` too, and obeys the raise rule of every
 > entry. `baseline --status` reports a due
 > law-row raise and a due survivors ledger, which the ledger leg writes on a `protocol-change`
@@ -818,12 +820,17 @@ Keep the key explicit in every config so scores are comparable across repos.
   count that may only fall needs the same mutant set on every run.
 - **Shards.** A run too long for one job is split. `gotops mutation-shard --shard <i>/<n>` runs
   the tier 2 mutation over shard `i`'s files and writes `.go-tops/mutation-shard-<i>-of-<n>.json`,
-  which holds no verdict. Shards are cut by package, and a package that alone does not fit a job is
-  cut by file: each shard takes whole files, the `n` shards partition the module's production
-  files, and the assignment depends only on the tree and `n`. `gate --max-tier 2
-  --mutation-shards <dir>` takes the mutation layer's results from those files instead of
-  running the engine, and fails when a shard is missing, a file is in two shards or in none, or
-  a shard was run at another `HEAD`. The verdict is taken on the per-file counts of all shards.
+  which holds no verdict. **The assignment is a function of the tree and `n` alone.** The
+  planned mutants of each file are counted without running any, and the share of a shard is the
+  total divided by `n`, rounded up. A package whose planned count is over the share is split into
+  its files; every other package stays whole. These pieces are taken largest first, ties by path,
+  and each goes to the shard with the smallest planned count so far, ties to the lowest `i`. So
+  shards are cut by package, a package over the share by file, and the `n` shards partition the
+  module's production files. An estimate of wall time may choose `n`, never the assignment.
+  `gate --max-tier 2 --mutation-shards <dir>` takes the mutation layer's results from those files
+  instead of running the engine, and fails when a shard is missing, a file is in two shards or in
+  none, or a shard was run at another `HEAD`. The verdict is taken on the per-file counts of all
+  shards.
 - The unexplained survivors of a tier 2 run are held by the `survivors` ledger kind of §6.7: one
   count per file, and a count above the ledger's value fails. A legacy survivor is debt that may
   only fall; a new survivor, or one in a file the ledger does not list, fails (an absent entry
@@ -959,7 +966,7 @@ build equals the recorded one is the **ledger leg**.
   `ledger.survivors`, even when it is empty, so that a run which found no survivor is not read as
   a run that never happened; a plain write keeps the key. The kit ships the run and the kind in
   M6c; until then `baseline` refuses it.
-- **Newly judged laws.** A kit release can judge a law its predecessor did not. The baseline
+- **Newly judged laws.** Under `ratchet`, a kit release can judge a law its predecessor did not. The baseline
   records `judged`, the sorted IDs of the laws its writing run judged; a baseline without the key
   was written before 0.5.0 and holds the laws 0.4.x judged for the class: those of G-02, G-07,
   G-08, G-11, G-12, G-16, G-17, G-18, G-19, G-25, G-26, G-33, G-34, G-37, G-38 and G-40 that
@@ -989,11 +996,12 @@ build equals the recorded one is the **ledger leg**.
   the ledger leg fails a raised or added `survivors` entry that has no matching `regressions`
   record, at tier 1 as at tier 2 and under `hard` as under `ratchet`: it compares the file with
   its copy at the diff base and needs no tier 2 run. The pull request that first records the kind
-  is its first ledger, whose entries need no record. The kind is measured by tier 2, so its later
-  writes take a tier 2 run on the ledger leg: `baseline --kind survivors` lowers entries and
-  removes paid ones, and with `--accept-regression --reason <text> --owner <handle>`, on a
-  `protocol-change` pull request, raises or adds them with their records. Neither changes another
-  kind.
+  is its first ledger, whose entries need no record; the first `deep` run on the default branch
+  checks them (below). The kind is measured by tier 2, so every later write of it takes a tier 2
+  run on the ledger leg (§11): `baseline --kind survivors` lowers entries and removes paid ones,
+  and with `--accept-regression --reason <text> --owner <handle>`, on a `protocol-change` pull
+  request, raises or adds them with their records. Neither changes another kind, and a plain
+  `baseline` without `--kind` leaves every `survivors` value as it is.
 - **First ledger.** When the diff base has no `.go-tops/baseline.json`, the file is a first
   ledger, and there is no copy to compare it with. `gate` accepts it without `regressions`
   records only if every entry equals what this run measures (a `functions` value within 0.01;
@@ -1005,8 +1013,18 @@ build equals the recorded one is the **ledger leg**.
   function the ledger leg cannot measure. Any entry
   above its measured value fails, so a hand-written ledger cannot carry extra allowance. A kind
   that the base copy lacks (the tier 2 `survivors` kind, recorded later) is a first ledger for
-  that kind and is checked the same way against the run that recorded it. A tier 1 run does not
-  measure survivors and judges nothing of that kind.
+  that kind. A tier 1 run measures no survivors, so it applies no first-ledger check to it; the
+  raise rule above, which only compares two files, still applies.
+- **The first `survivors` record is provisional.** The run that records the kind does not check
+  it: its own output equals its measurement by construction. The check is applied by the first
+  `deep` run on the default branch after the record lands: every entry must equal what that run
+  measures, and a file with a survivor and no entry fails. The one allowance is for the keys in
+  the recording run's `timed_out_keys`, which the write keeps in the baseline as
+  `survivors_timed_out`: a survivor with one of those keys may be counted or not. Until a `deep`
+  run has passed this check the record is provisional, and the check applies to each `deep` run
+  (§11). A check that fails is repaired by a `--kind survivors` write (§11), which replaces
+  `survivors_timed_out` with its own run's keys; the record stays provisional and the next `deep`
+  run checks it. From then on the count may only fall.
 - Under `ratchet` a missing baseline fails; deleting the file is not a reset.
 - Legacy findings stay in the ledger. They are not wrapped in `//nolint` or `//tops:ack` to zero
   the count: the `suppressions` limit holds that route shut.
@@ -1163,7 +1181,7 @@ inside the single test run of gate 2 is part of that run, not a layer.
 | Callgrind (perf) | Benchmark regression vs baseline: time per op varies with the host, so it gates only on a host that matches `layers.bench.host`, with `benchstat` significance | `go test -run='^$' -bench=. -count=10`, `benchstat` | 2 |
 | `cargo deny` | Dependency policy and vulnerabilities | `govulncheck ./...`, `golangci-lint run` (`depguard`), `go mod verify` | 1 |
 | MSRV job | Language-floor job: build and test on the `go` floor | `go test ./...` on the floor toolchain (CI matrix, §11) | 1 |
-| Feature matrix | Build-tag × `CGO_ENABLED` × OS/arch matrix | `go test ./...` per leg (CI matrix, §11) | 2 |
+| Feature matrix | Build-tag × `CGO_ENABLED` × OS/arch matrix | `go test ./...` on native runners, compile only elsewhere (CI matrix, §11) | 2 |
 
 **What is not a layer, and where it went.**
 
@@ -1684,15 +1702,31 @@ runs tools one by one can be green while the gate is red.
 
 **The `deep` job.** The drop-in's second workflow, `.github/workflows/go-tops-deep.yml`, runs on
 a schedule and by hand, on `ubuntu-latest` at `{GO_CURRENT}`, with `fetch-depth: 0`,
-`permissions: contents: read`, actions pinned by commit SHA and the same pinned linter. It runs
-`gotops gate --max-tier 2`: timed fuzzing, whole-module mutation, `stress`, allocation budgets
-and `bench`, which skips on a hosted runner (§7). Every job states its `timeout-minutes`, and no
-hosted job exceeds the runner's six hours, so a module whose mutation run does not fit runs it as
-a matrix of shard jobs (`gotops mutation-shard`, §6.4) followed by the gate job with
-`--mutation-shards`; a failed or missing shard fails the run. A `matrix` job runs `go test ./...`
-with `CGO_ENABLED=0` and `go build ./...` for `linux/amd64`, `linux/arm64`, `darwin/amd64` and
-`darwin/arm64`; a repo adds a build-tag entry by a CODEOWNERS-reviewed edit. Every job uploads its
-report. The schedule is enabled once the `survivors` kind is recorded.
+`permissions:` of `contents: read` and `actions: read`, actions pinned by commit SHA and the same
+pinned linter. It runs `gotops gate --max-tier 2`: timed fuzzing, whole-module mutation,
+`stress`, allocation budgets and `bench`, which skips on a hosted runner (§7). Every job states
+its `timeout-minutes`, and no hosted job exceeds the runner's six hours, so a module whose
+mutation run does not fit runs it as a matrix of shard jobs (`gotops mutation-shard`, §6.4)
+followed by the gate job with `--mutation-shards`; a failed or missing shard fails the run. Every
+job uploads its report.
+
+- **The matrix.** Tests run only on native runners: `CGO_ENABLED=0 go test ./...` on
+  `ubuntu-latest` (`linux/amd64`) and on `macos-latest` (`darwin/arm64`). `linux/arm64` and
+  `darwin/amd64` are compiled only, with `go build ./...` and `go test -c -o /dev/null ./...`,
+  which run nothing. A repo adds a build-tag entry by a CODEOWNERS-reviewed edit.
+- **Not before the record.** The job's first step reads `gotops baseline --status`. While it says
+  `survivors-due`, the run does no tier 2 work, and says that the kind is recorded on a
+  `protocol-change` pull request. So the schedule takes effect only once the record is on the
+  default branch.
+- **The first run after the record.** The job asks whether an earlier run of itself on the default
+  branch has passed at a commit that holds the `survivors` kind. While none has, the record is
+  provisional and the gate runs with `--first-record survivors`, which applies the check of §6.7.
+- **Writing the kind later.** A dispatch of this workflow on a pull request's branch, with the
+  input `survivors` set to `lower` or `raise` (and for `raise` a reason, an owner and the
+  pull request's `protocol-change` label), runs the
+  tier 2 mutation on the ledger leg, then `baseline --kind survivors`, with
+  `--accept-regression` for `raise`, and uploads `.go-tops/baseline.json` as `go-tops-baseline`
+  to be committed to that branch unchanged.
 
 CI rules (carried from Rust-TOPS's lessons):
 
@@ -1730,20 +1764,26 @@ CI rules (carried from Rust-TOPS's lessons):
   travels only in the `go-tops-baseline` artifact. The manual run (`workflow_dispatch`, `init` or `refresh`) stays for a
   repository whose workflow is on the default branch.
 - **Law rows and survivors ride a `protocol-change` pull request.** A new kit release can judge a
-  new law, and a repository's first tier 2 record has no entry to extend; the ledger leg writes
-  both on the pull request, on its own build. `baseline --status` reports them, with exit 0 like
-  every due write: `law-rows-due` when the baseline exists and the release judges a law for the
-  class that its `judged` does not hold (§6.7), naming the IDs in `laws`; `survivors-due` when no
-  law rows are due, the mutation gate is on and the baseline records no `survivors` kind, under
-  `ratchet` or `hard`. On a `pull_request` labeled `protocol-change` the ubuntu leg then runs
-  `baseline --accept-regression --new-laws`, or the tier 2 mutation and `baseline --init --kind
-  survivors`, uploads `.go-tops/baseline.json` as `go-tops-baseline` and fails the run until that
-  file is committed unchanged. The reason comes from the pull request in an environment variable,
-  never spliced into the script, and the owner from CODEOWNERS. The survivors write also uploads
-  its mutation results, whose `timed_out_keys` say which counts rest on a timeout, and may run as
-  shard jobs and a write job (§6.4). **Without the label the leg fails and names the label.**
-  While law rows are due the macOS leg runs no gate; while only the `survivors` kind is due the
-  other legs gate as usual.
+  new law, and a repository's first tier 2 record has no entry to extend; the ledger leg's build
+  writes both on the pull request. `baseline --status` reports them, with exit 0 like every due
+  write: `law-rows-due`, under `ratchet` only, when the baseline exists and the release judges a
+  law for the class that its `judged` does not hold (§6.7), naming the IDs in `laws`;
+  `survivors-due` when no law rows are due, the mutation gate is on and the baseline records no
+  `survivors` kind, under `ratchet` or `hard`. The writes happen only on a `pull_request` labeled
+  `protocol-change`:
+  - **Law rows:** the ubuntu leg runs `baseline --accept-regression --new-laws`. The reason comes
+    from the pull request in an environment variable, never spliced into the script, and the
+    owner from CODEOWNERS.
+  - **Survivors:** a whole-module run does not fit the `gate` job's `timeout-minutes: 30`, so the
+    write runs in jobs of its own in the same workflow, on the ledger leg's runner and toolchain,
+    in the shard form: shard jobs (`gotops mutation-shard`, §6.4), then a write job that runs
+    `baseline --init --kind survivors --mutation-shards`; each states `timeout-minutes: 360`. It
+    keeps the run's `timed_out_keys` in the baseline (§6.7) and uploads the mutation results.
+
+  Either write uploads `.go-tops/baseline.json` as `go-tops-baseline` and fails the run until that
+  file is committed unchanged. **Without the label the run fails and names the label.** While law
+  rows are due the macOS leg runs no gate; while only the `survivors` kind is due the gate legs
+  run as usual and the write job holds the run red.
 - **Labeling starts a run.** The drop-in's `pull_request` trigger lists `opened`, `synchronize`,
   `reopened`, `labeled` and `unlabeled`: without the label events a label added after the push
   starts nothing, and a rerun replays the old event with the old labels.
@@ -1752,13 +1792,13 @@ CI rules (carried from Rust-TOPS's lessons):
   fragment covering `go-tops.yaml`, `.go-tops/`, `go-tops.lock`, `tools/`,
   `.github/workflows/go-tops.yml` and `.github/workflows/go-tops-deep.yml`. The Go-TOPS repo keeps its own `law-diff` check, which fails
   PRs that weaken or remove a law without a protocol-change label.
-- **The first tier 2 run checks the `survivors` ledger kind.** That kind is fed only by the
-  whole-module mutation run, so the first-ledger check of §6.7 cannot run for it at tier 1: the
-  run that records it applies the check, and each entry equals what that run measured. The file
-  is committed as that run wrote it. From then on the raise rule binds the kind as it binds every
-  other (§6.7): `gate` fails a raised or added `survivors` entry with no matching `regressions`
-  record. Until the kind is recorded it is absent and holds at its `hard` form, so the `deep`
-  schedule is enabled only afterwards. The kit ships the `deep` job and these writes in M6c.
+- **The first `deep` run on the default branch checks the `survivors` record.** That kind is fed
+  only by the whole-module mutation run, so no tier 1 run can check it, and the pull request that
+  records it commits what its own run wrote. The record is provisional until a `deep` run has
+  passed the first-ledger check of §6.7. From the pull request on, the raise rule binds the kind
+  as it binds every other: `gate` fails a raised or added `survivors` entry with no matching
+  `regressions` record. Until the kind is recorded it is absent and holds at its `hard` form. The
+  kit ships the `deep` job and these writes in M6c.
 - A layer the class requires runs in these jobs; none ships as a commented-out job. A layer is
   off only by `enabled: false` with a reason, and for `crap` and `mutation` also a dated `expires`
   (§3.3, §7).
@@ -1775,8 +1815,8 @@ CI rules (carried from Rust-TOPS's lessons):
 |---|---|
 | `init --class <c>` | Writes `go-tops.yaml`, `go-tops.lock`, `tools/go.mod` with its pins (added to the file, without removing a line, where one exists), `.go-tops/golangci.yml` (the kit's style rules; the adopter's own `.golangci.yml` is never written or changed), the workflow, the CODEOWNERS fragment, `justfile`, the `.gitignore` block and the adoption record `GO-TOPS.md`. It writes no laws config: the kit embeds it. Where `AGENTS.md` exists it writes only between `<!-- go-tops:begin -->` and `<!-- go-tops:end -->`, replacing the block on a re-run and appending the pair when absent; one marker without the other is a configuration error. Where `AGENTS.md` is absent it creates the file with the block. A CODEOWNERS owner taken from the module path, not from `--owner`, is flagged in a note, because a bare organisation is not a valid owner (a user or `@org/team` is): `init` warns and does not refuse. Refuses to overwrite any other existing file without `--force`. |
 | `check` | Validates `go-tops.yaml` against the **JSON Schema** (full validation, an improvement over Rust-TOPS's partial checks), plus semantic checks: protocol id, non-empty version, module name, language floor ≤ current, `gates.crap.cap` not above the class column of §5.2 and `gates.coverage.statements_floor` not below it (a class with no column takes the cap 8 and the floor 90% of §5.2), an `enabled: false` without a `reason`, a disabled `gates.crap` or `gates.mutation` without an `expires` that has not passed, an `enabled` key on `gates.hygiene`, `gates.tests` or `gates.coverage`, every `laws.required` ID in the catalog, applying to the class, with a reader and at tier 1 or below, every exemption well formed and unexpired (§6.8), every entry of `.go-tops/survivors.yaml` valid against `survivorEntry`, with an `expires` that is a real day after today (UTC), and every entry of `.go-tops/acks.yaml` valid against `ackEntry` in `schema/core.schema.json` (§6.4, §3.3), `go-tops.lock` valid against `schema/lock.schema.json` (§10), `enforce: advisory` carrying the `advisory` key (reason, owner, an `expires` that has not passed), and under `ratchet` the baseline file exists and is clean against `HEAD`. |
-| `baseline` | Writes `.go-tops/baseline.json` (§6.7), the only command that does. `--init` measures and writes the first ledger, with the build it ran under, when the tests are green and every feeding layer produced non-empty output (thresholds may be red); `--init --kind survivors [--mutation-shards <dir>]` records the tier 2 survivor counts the same way, under `ratchet` or `hard`; `--kind survivors` lowers that kind from a tier 2 run and, with `--accept-regression`, raises or adds its entries (§6.7). The kit ships these in M6c and refuses the kind until then. A plain `baseline` only lowers entries and removes paid ones. `--accept-regression --reason <text> --owner <handle>` is the one way to raise an entry or lower `judged_laws` (the PR carries the `protocol-change` label); with `--new-laws` it records only the rows of newly judged laws and changes nothing else (§6.7). `--rename <old-key> <new-key>` moves one key. Refused under `advisory`, and `--init` is refused when a ledger exists (`--init --kind survivors` only when that kind is recorded). Every write after `--init` runs on the ledger leg, the run whose build equals the `build` the file records (§6.7); on any other leg it exits 1 and names the ledger build. `--init` is run on the build of the leg the repo names as its ledger leg. `--status [--base <ref>]` writes nothing and prints one JSON line whose `state` is, with exit 0 for a due write, `first-ledger-due` (`enforce` is `ratchet` and neither the base ref's tree nor the working tree has a ledger), `law-rows-due` or `survivors-due` (§11); or `present`, `deleted` or `not-ratchet` (exit 1; `deleted` is a ledger the diff base or `HEAD` has and the tree lacks, which `--init` refuses too; `not-ratchet` is `enforce: advisory`, or `hard` with no `survivors` write due), or `error` (exit 2: it cannot tell, which a caller treats as a failure). |
-| `gate` | Runs every enabled layer at or below `--max-tier` (default 1), in order, each judged (§3.5), laws last. Options: `--max-tier N`, `--fail-fast`, `--dry-run` (refused in CI), `--base <ref>`, `--json`, `--only <layer>` (a range that leaves a required law out ends `partial` and is refused in CI), `--mutation-shards <dir>` (with `--max-tier 2`: the mutation layer reads shard results, §6.4). A mapped tool that is missing is `tool-missing` and exits 1. Under `ratchet` the judgment against the ledger is made on the ledger leg only and is `skip` elsewhere (§6.7). Exit codes: §12.2. |
+| `baseline` | Writes `.go-tops/baseline.json` (§6.7), the only command that does. `--init` measures and writes the first ledger, with the build it ran under, when the tests are green and every feeding layer produced non-empty output (thresholds may be red); `--init --kind survivors [--mutation-shards <dir>]` records the tier 2 survivor counts the same way, under `ratchet` or `hard`; `--kind survivors` lowers that kind from a tier 2 run and, with `--accept-regression`, raises or adds its entries (§6.7); the recording write keeps the run's `timed_out_keys` as `survivors_timed_out`. Without `--kind`, no write changes a `survivors` value. The kit ships these in M6c and refuses the kind until then. A plain `baseline` only lowers entries and removes paid ones. `--accept-regression --reason <text> --owner <handle>` is the one way to raise an entry or lower `judged_laws` (the PR carries the `protocol-change` label); with `--new-laws` it records only the rows of newly judged laws and changes nothing else (§6.7). `--rename <old-key> <new-key>` moves one key. Refused under `advisory`, and `--init` is refused when a ledger exists (`--init --kind survivors` only when that kind is recorded). Every write after `--init` runs on the ledger leg, the run whose build equals the `build` the file records (§6.7); on any other leg it exits 1 and names the ledger build. `--init` is run on the build of the leg the repo names as its ledger leg. `--status [--base <ref>]` writes nothing and prints one JSON line whose `state` is, with exit 0 for a due write, `first-ledger-due` (`enforce` is `ratchet` and neither the base ref's tree nor the working tree has a ledger), `law-rows-due` or `survivors-due` (§11); or `present`, `deleted` or `not-ratchet` (exit 1; `deleted` is a ledger the diff base or `HEAD` has and the tree lacks, which `--init` refuses too; `not-ratchet` is `enforce: advisory`, or `hard` with no `survivors` write due), or `error` (exit 2: it cannot tell, which a caller treats as a failure). |
+| `gate` | Runs every enabled layer at or below `--max-tier` (default 1), in order, each judged (§3.5), laws last. Options: `--max-tier N`, `--fail-fast`, `--dry-run` (refused in CI), `--base <ref>`, `--json`, `--only <layer>` (a range that leaves a required law out ends `partial` and is refused in CI), `--mutation-shards <dir>` (with `--max-tier 2`: the mutation layer reads shard results, §6.4), `--first-record survivors` (with `--max-tier 2`: the check of §6.7 for a provisional record). A mapped tool that is missing is `tool-missing` and exits 1. Under `ratchet` the judgment against the ledger is made on the ledger leg only and is `skip` elsewhere (§6.7). Exit codes: §12.2. |
 | `mutation-shard --shard <i>/<n>` | Runs the tier 2 mutation over shard `i`'s files and writes `.go-tops/mutation-shard-<i>-of-<n>.json`; it gives no verdict (§6.4). Exit `0` when the shard ran, `1` when it could not, `2` on bad arguments or configuration, `3` on an environment error. |
 | `laws list` | Prints every catalog row: id, title, severity, reader, status, whether it is v0.1, and whether a reader is live in this release. Writes nothing. Exit `0`; exit `2` on a malformed catalog. |
 | `laws explain G-NN` | Prints one law's metadata (`laws/G-NN.yaml`, §8.3): rationale, fix, `allow_paths`, reader, analyzer or tool name, and fixture path. Exit `0`; exit `1` when the id is absent from the catalog; exit `2` on bad arguments or malformed catalog. |
@@ -2123,7 +2163,7 @@ wrong; the config wins.
 38. **Mutation, measured before it was built (M4):** `gotops` configures the engine by flags alone and ignores its files and variables; six mutators are on; the kit's own diff, from the diff base to the working tree, decides which mutants count; a survivor key has one text form and the report lists every survivor; mutants in files a build does not compile are counted apart; an expired survivor entry fails at tier 0; `survivors list`, `explain` and `expire` are defined; the engine's per-package meaning of `NOT COVERED` is stated; the tier 2 ledger kind is M6. (§6.4, §6.7, §9, §11, §12.1, §12.3) *New in 0.4.5.*
 39. **The native mutation engine:** `overlay` is the only engine, and the external one and its pin are gone; `vet` is off in every mutant run, so only a test kills; a mutant that does not compile is `NOT VIABLE`; a `case` expression and code after a function literal take their statement's coverage, and a package-level declaration is always run; one package's test binaries run one at a time, and its unmutated binary must pass before and after them; a test's run-time reads see unmutated files. (§2, §4.1, §6.4, §9, §10) *New in 0.4.6.*
 40. **Laws v0.1 protocol (M5 G1e):** in-process custom analyzers (D10 a); law-pass `issues` uncap; `//tops:ack` and `acks.yaml` semantics with R laws never ackable; `gotops laws` subcommands; `law.schema.json`; CRAP `functions` in the report (F18); C9 retires when `laws.judged` equals `laws.required` and `laws.required_not_evaluated` is `0`, with the verdict read from `.laws` and `summary.failed`. (§3.3, §8.1, §11, §12.1, §12.3, §18) *New in 0.4.7.*
-41. **Leak law and deep layers (M6c):** G-42 accepts `goleak.VerifyTestMain` on any release, or the `goroutineleak` profile on Go 1.27 and later with `WriteTo` before `Count()`, and counts one finding per non-test `go` statement; allocation budgets are ceilings with their own switch; `stress` has a timeout; `bench` matches a host label, never a host name; whole-module mutation is sharded by file and never sampled; a recorded `survivors` kind stays in the baseline when empty, is read under `hard` too and obeys the raise rule; G-42 joins `laws.required` in the three launch profiles with its reader; the ledger leg writes due law rows, scoped to the newly judged laws, and a due survivors ledger on a `protocol-change` pull request. (§6.4, §6.7, §7, §9, §11, §12.1) *New in 0.5.0.*
+41. **Leak law and deep layers (M6c):** G-42 accepts `goleak.VerifyTestMain` on any release, or the `goroutineleak` profile on Go 1.27 and later with `WriteTo` before `Count()`, and counts one finding per non-test `go` statement; allocation budgets are ceilings with their own switch; `stress` has a timeout; `bench` matches a host label, never a host name; whole-module mutation is sharded by package, by file only for a package over a shard's share, and never sampled; the first `survivors` record is provisional until the first `deep` run on the default branch applies the first-ledger check; the `deep` matrix tests on native runners and compiles the rest; a recorded `survivors` kind stays in the baseline when empty, is read under `hard` too and obeys the raise rule; G-42 joins `laws.required` in the three launch profiles with its reader; the ledger leg writes due law rows, scoped to the newly judged laws, and a due survivors ledger on a `protocol-change` pull request. (§6.4, §6.7, §7, §9, §11, §12.1) *New in 0.5.0.*
 
 ---
 

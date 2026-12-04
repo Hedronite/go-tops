@@ -303,6 +303,15 @@
           "type": "integer",
           "minimum": 0
         },
+        "survivors_timed_out": {
+          "description": "The timed_out_keys of the run that recorded the survivors kind (§6.7): the one allowance of the check that its provisional record gets.",
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
         "judged": {
           "description": "The IDs of the laws the writing run judged, sorted (§6.7). A file without it was written before protocol 0.5.0.",
           "type": "array",
