@@ -33,6 +33,7 @@ const (
 	kindAck           = "suppressions.ack"
 	kindExemptions    = "exemptions"
 	kindSurvivors     = "survivors"
+	kindTimedOut      = "survivors_timed_out"
 	kindJudgedLaws    = "judged_laws"
 	keyExemptions     = "exemptions"
 	keyJudgedLaws     = "judged_laws"
@@ -79,6 +80,11 @@ func flat(f File) map[ekey]float64 {
 	}
 	if l.Exemptions > 0 {
 		out[ekey{kindExemptions, keyExemptions}] = float64(l.Exemptions)
+	}
+	// The list of timed-out keys moves as one number, named by its digest, so
+	// that a change to it is a change that needs a record (§6.7).
+	if n := len(f.SurvivorsTimedOut); n > 0 {
+		out[ekey{kindTimedOut, listDigest(f.SurvivorsTimedOut)}] = float64(n)
 	}
 	return out
 }
@@ -180,7 +186,7 @@ func Lower(old File, m Measure) File {
 	fo, fm := flat(old), flat(m.asFile())
 	out := map[ekey]float64{}
 	for k, ov := range fo {
-		if k.kind == kindSurvivors {
+		if k.kind == kindSurvivors || k.kind == kindTimedOut {
 			out[k] = ov // survivors are fed by the mutation run, not by this measure
 			continue
 		}
@@ -192,6 +198,7 @@ func Lower(old File, m Measure) File {
 	}
 	f := unflat(out, prune(old.Regressions, out))
 	f.Build = old.Build
+	keepSurvivors(&f, old)
 	return f
 }
 
@@ -270,6 +277,7 @@ func Accept(old File, m Measure, reason, owner string) (File, error) {
 	}
 	out := unflat(fl, sortedRecords(recs))
 	out.Build = old.Build
+	keepSurvivors(&out, old)
 	return out, nil
 }
 
@@ -314,6 +322,11 @@ func Raised(old, cur File) []Change {
 	fo, fc := flat(old), flat(cur)
 	var out []Change
 	for k, cv := range fc {
+		// A base without the survivors kind has nothing to raise: the change that
+		// first records it is its first ledger (§6.7).
+		if old.Ledger.Survivors == nil && (k.kind == kindSurvivors || k.kind == kindTimedOut) {
+			continue
+		}
 		ov, had := fo[k]
 		switch {
 		case !had:
@@ -463,5 +476,6 @@ func recordIsOf(kind Kind, recordKind string) bool {
 func copyFile(f File) File {
 	out := unflat(flat(f), append([]Regression(nil), f.Regressions...))
 	out.Build = f.Build
+	keepSurvivors(&out, f)
 	return out
 }
