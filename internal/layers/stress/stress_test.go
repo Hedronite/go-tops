@@ -96,6 +96,26 @@ func TestAFailedTestFails(t *testing.T) {
 	}
 }
 
+// R14: a run that hits -timeout says so, with the limit.
+func TestATimeoutNamesTheTimeout(t *testing.T) {
+	f := &fake{out: gate.Output{ExitCode: 1, Stdout: stream(
+		`{"Action":"output","Package":"m/p","Test":"TestSlow","Output":"panic: test timed out after 90m0s\n"}`,
+		`{"Action":"fail","Package":"m/p","Test":"TestSlow"}`,
+	)}}
+	got := run(f, gate.StressConfig{Timeout: "90m"})
+	want := "a package ran past the -timeout of 90m (layers.stress.timeout); 1 test(s) failed: m/p.TestSlow"
+	if got.Outcome != gate.Fail || got.Reason != want {
+		t.Errorf("%s %q", got.Outcome, got.Reason)
+	}
+	logged := &fake{out: gate.Output{ExitCode: 1, Stdout: stream(
+		`{"Action":"output","Package":"m/p","Test":"TestA","Output":"    x_test.go:1: panic: test timed out after 1s\n"}`,
+		`{"Action":"fail","Package":"m/p","Test":"TestA"}`,
+	)}}
+	if got := run(logged, gate.StressConfig{}); strings.Contains(got.Reason, "-timeout of") {
+		t.Errorf("a logged line named a timeout: %q", got.Reason)
+	}
+}
+
 func TestARunThatTestedNothingFails(t *testing.T) {
 	f := &fake{out: gate.Output{Stdout: stream(`{"Action":"pass","Package":"m/p"}`)}}
 	if got := run(f, gate.StressConfig{}); got.Outcome != gate.Fail || !strings.Contains(got.Reason, "no test ran") {
