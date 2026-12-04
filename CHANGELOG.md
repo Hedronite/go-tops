@@ -4,6 +4,15 @@ All notable changes to this project are listed here. The protocol version and th
 
 ## [Unreleased]
 
+### Package (M6c G3): the class layers run
+
+- **`fuzz`, `stress`, `allocs` and `bench` replace their stubs** (GO_TOPS.md §7). A layer that is on with nothing to run is `not-run`; one that is off, or may not run here, is `skip` with the reason. The gate report types each layer's details.
+  - **`fuzz` (tier 2):** one run per `Fuzz` function that a `layers.fuzz.targets` glob matches, for `timed.duration` (default `30s`). A glob that matches none is `not-run`, and a run that executed nothing fails. A crasher fails, and its input moves to `.go-tops/fuzz/<package>/<Name>/`.
+  - **`stress` (tier 2):** `go test -race -count=<count> -timeout=<timeout> ./...`, by default `10` and `60m`.
+  - **`allocs` (tier 1):** each budget is a ceiling on `allocs/op` over one iteration; a budget whose benchmark the run does not report fails. The layer has its own switch, no longer `layers.bench`'s, and is skipped with "no allocation budgets declared" when there are none.
+  - **`bench` (tier 2):** only where `GOTOPS_BENCH_HOST` equals `layers.bench.host`. `benchstat` compares `-count=10` results with the baseline. It fails on a significant rise in time per op above `regression_pct`, on a baseline benchmark the run did not measure, on a side with fewer than 4 samples and when nothing was compared. `host`, `regression_pct` and `baseline` are all needed, else `not-run`.
+- **Kit tests:** `internal/cli` passes at any `-count`; its default-registry probe registered itself on every run.
+
 ### Package (M6b): augur, the third adopter
 
 - **`Hedronite/augur` is gated by Go-TOPS.** [#19](https://github.com/Hedronite/augur/pull/19) merged `05aa5af` as `65d9099` on 2026-12-04 UTC, onto `e36ab1a`, as `binary-service` under `ratchet` with a Go 1.26 floor. With `vigil` and `simplex` that is 3 of 3 Hedronite repositories, which meets §19's M6 adopter bar. M6 is not done: M6c (leak and time laws, tier 2) is next. The 1.0 criterion also asks for CRAP caps recalibrated from the adopters' data, which is not done.
