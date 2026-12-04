@@ -244,7 +244,7 @@ func TestApplicableBinaryCLIMatchesExampleReport(t *testing.T) {
 	}
 }
 
-// §5.2 "Extra laws" row, per class, on top of the 16 laws every profile
+// §5.2 "Extra laws" row, per class, on top of the 17 laws every profile
 // requires and the two every class carries.
 func TestApplicableExtraLawsByClass(t *testing.T) {
 	cases := map[string]struct {

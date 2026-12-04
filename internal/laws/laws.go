@@ -118,7 +118,7 @@ func Live(id string) bool { return liveReaders[id] }
 type Counts struct {
 	Catalog      int // every row, retired ones included
 	Active       int // rows that are not retired
-	V01          int // active rows marked ✓: the target of "16 of 43 laws judged"
+	V01          int // active rows marked ✓: the target of "17 of 43 laws judged"
 	Judged       int // active laws with a live reader in this release
 	NotEvaluated int // active laws without one
 }
