@@ -118,13 +118,26 @@ type Layers struct {
 		Enabled *bool  `json:"enabled"`
 		Reason  string `json:"reason"`
 		Count   *int   `json:"count"`
+		Timeout string `json:"timeout"`
 	} `json:"stress"`
+	Allocs struct {
+		Enabled *bool         `json:"enabled"`
+		Reason  string        `json:"reason"`
+		Budgets []AllocBudget `json:"budgets"`
+	} `json:"allocs"`
 	Bench struct {
+		Host          string   `json:"host"`
 		Enabled       *bool    `json:"enabled"`
 		Reason        string   `json:"reason"`
 		Baseline      string   `json:"baseline"`
 		RegressionPct *float64 `json:"regression_pct"`
 	} `json:"bench"`
+}
+
+// AllocBudget is a ceiling on one benchmark's allocs/op (§7).
+type AllocBudget struct {
+	Benchmark   string `json:"benchmark"`
+	AllocsPerOp *int   `json:"allocs_per_op"`
 }
 
 // LawsConfig is the laws block. Required is nil when the key is absent, so a

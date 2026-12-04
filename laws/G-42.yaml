@@ -1,5 +1,5 @@
 id: G-42
-title: 'A package with a `go` statement in non-test code has a leak check in `TestMain`. On a module whose `go` directive is below 1.27 that is a call to `goleak.VerifyTestMain(m)` in the package''s `TestMain`; `goleak.VerifyNone` takes a `testing.TB`, which `TestMain` does not have, so it does not satisfy the law. On 1.27 or later it is that call, or a call to `pprof.Lookup("goroutineleak")` after the call to `m.Run`, whose profile''s `Count()` decides the exit code. The predicate is syntactic: goroutines that a called library starts are not seen'
+title: 'A package with a `go` statement in non-test code has a leak check in `TestMain`: a call to `goleak.VerifyTestMain(m)`, on any Go release, or, only where the module''s `go` line is 1.27 or later, the `goroutineleak` profile: after `m.Run`, `pprof.Lookup("goroutineleak")` is written with `WriteTo`, and only then is its `Count()` read, which decides the exit code. `goleak.VerifyNone` does not satisfy it. A `TestMain` in the package or in its external test package counts. One finding per non-test `go` statement. The predicate is syntactic: goroutines that a called library starts are not seen'
 severity: refuse
 status: active
 classes:
@@ -17,8 +17,8 @@ classes:
 - workspace-root
 reader: analyzer
 rationale: >
-  This law is in the §8.2 catalog but is not in the v0.1 mechanical set; the gate reports it not-evaluated until a later milestone provides a reader.
+  A goroutine that a package starts and never ends outlives its tests, hides deadlocks and grows a long-running process. The check runs in TestMain after the package's tests, so it sees what they started. goleak reports every goroutine still running. The goroutineleak profile reports only goroutines blocked on a primitive nothing can reach: it misses one blocked on a package-level channel, a long sleeper and a busy loop.
 fix: >
-  No v0.1 rewrite applies until the law's reader lands in a later milestone.
+  Add func TestMain(m *testing.M) { goleak.VerifyTestMain(m) } to the package's tests (go.uber.org/goleak v1.3.0). On Go 1.27 and later the profile form also passes: after m.Run, write pprof.Lookup("goroutineleak") with WriteTo and only then read Count() to set the exit code. goleak.VerifyNone takes a testing.TB, which TestMain does not have, and does not satisfy the law.
 analyzer: gotops/g-42
 fixture: testdata/laws/pending/G-42

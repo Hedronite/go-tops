@@ -10,7 +10,7 @@
   ],
   "properties": {
     "protocol": {
-      "const": "0.4.7"
+      "const": "0.5.0"
     },
     "version": {
       "type": "string",
@@ -309,6 +309,49 @@
             "count": {
               "type": "integer",
               "minimum": 2
+            },
+            "timeout": {
+              "type": "string",
+              "pattern": "^[0-9]+(s|m|h)$"
+            }
+          }
+        },
+        "allocs": {
+          "type": "object",
+          "additionalProperties": false,
+          "allOf": [
+            {
+              "$ref": "#/$defs/reasonWhenOff"
+            }
+          ],
+          "properties": {
+            "enabled": {
+              "type": "boolean"
+            },
+            "reason": {
+              "type": "string",
+              "minLength": 1
+            },
+            "budgets": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "benchmark",
+                  "allocs_per_op"
+                ],
+                "properties": {
+                  "benchmark": {
+                    "type": "string",
+                    "pattern": "^[^:]+:Benchmark.*$"
+                  },
+                  "allocs_per_op": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                }
+              }
             }
           }
         },
@@ -318,9 +361,30 @@
           "allOf": [
             {
               "$ref": "#/$defs/reasonWhenOff"
+            },
+            {
+              "if": {
+                "required": [
+                  "enabled"
+                ],
+                "properties": {
+                  "enabled": {
+                    "const": true
+                  }
+                }
+              },
+              "then": {
+                "required": [
+                  "host"
+                ]
+              }
             }
           ],
           "properties": {
+            "host": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9-]*$"
+            },
             "enabled": {
               "type": "boolean"
             },

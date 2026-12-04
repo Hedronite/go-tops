@@ -207,7 +207,7 @@
           "minimum": 1
         },
         "survivors": {
-          "description": "Unexplained survivors of the tier 2 whole-module mutation run, per file.",
+          "description": "Unexplained survivors of the tier 2 whole-module mutation run, per file. Once recorded the key stays, empty or not (§6.7).",
           "$ref": "#/$defs/countByFile"
         }
       }
@@ -302,6 +302,14 @@
         "judged_laws": {
           "type": "integer",
           "minimum": 0
+        },
+        "judged": {
+          "description": "The IDs of the laws the writing run judged, sorted (§6.7). A file without it was written before protocol 0.5.0.",
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/lawId"
+          }
         },
         "regressions": {
           "type": "array",
