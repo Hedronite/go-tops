@@ -159,7 +159,7 @@ jobs:
       #   - summary.outcome is `pass` and summary.enforced is true;
       #   - hygiene, tests, coverage and crap are `pass`;
       #   - mutation is `pass` or `vacuous` (never `skip`);
-      #   - laws.judged is 16, laws.required_not_evaluated is 0, and the laws layer passes;
+      #   - laws.judged is 17, laws.required_not_evaluated is 0, and the laws layer passes;
       #   - every enabled layer in range ran.
       # To plant a failure locally, change .go-tops/report.json and run this step's
       # script from the repository root.
@@ -186,8 +186,8 @@ jobs:
                 | layer($id) as $l
                 | select($l == null or ($l.outcome != "pass" and $l.outcome != "vacuous"))
                 | "\($id): outcome \($l.outcome // "absent"), want pass or vacuous" ),
-              ( select((.laws.judged // 0) != 16)
-                | "laws: judged \(.laws.judged // 0), want 16 in release G3" ),
+              ( select((.laws.judged // 0) != 17)
+                | "laws: judged \(.laws.judged // 0), want 17 in release G3" ),
               ( select(.laws.required_not_evaluated != 0)
                 | "laws: required_not_evaluated \(.laws.required_not_evaluated), want 0 (G3)" ),
               ( (.laws.results // [])[] as $r
