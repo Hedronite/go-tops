@@ -8,3 +8,4 @@
 /.go-tops/                       {OWNER}
 /tools/                          {OWNER}
 /.github/workflows/go-tops.yml   {OWNER}
+/.github/workflows/go-tops-deep.yml {OWNER}

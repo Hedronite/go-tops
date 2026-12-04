@@ -20,6 +20,7 @@ var templateFiles = []struct{ path, template string }{
 	{"go-tops.yaml", "go-tops.yaml"},
 	{".go-tops/golangci.yml", "golangci.yml"},
 	{".github/workflows/go-tops.yml", "workflow.yml"},
+	{".github/workflows/go-tops-deep.yml", "deep.yml"},
 	{".github/CODEOWNERS", "codeowners"},
 	{"justfile", "justfile"},
 	{"GO-TOPS.md", "go-tops-record.md"},
@@ -91,10 +92,11 @@ func renderFiles(in *inputs) ([]file, error) {
 	), nil
 }
 
-// layersYAML writes the class layers init leaves off: they run at tier 2, which
-// lands at M6, so each is off with that reason (§3.3).
+// layersYAML writes the class layers init leaves off: the repository declares
+// their inputs and turns each on once it is green (§7), so each is off with
+// that reason (§3.3).
 func (in *inputs) layersYAML() string {
-	const reason = "tier 2 layers land at M6"
+	const reason = "off until its inputs are declared and it is green"
 	var b strings.Builder
 	b.WriteString("  fuzz:   { enabled: false, reason: \"" + reason + "\", targets: [] }\n")
 	b.WriteString("  stress: { enabled: false, reason: \"" + reason + "\" }\n")
