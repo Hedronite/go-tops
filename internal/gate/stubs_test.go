@@ -60,9 +60,9 @@ func TestDisabledStubsAreSkipWithReason(t *testing.T) {
 		"mutation": {Enabled: false, Reason: "lands at M4", Expires: "2027-06-01"},
 		"fuzz":     {Enabled: false, Reason: "binary-cli has no fuzz targets yet"},
 		"stress":   {Enabled: false, Reason: "binary-cli does not stress"},
+		"allocs":   {Enabled: false, Reason: "no allocation budgets declared"},
 		"bench":    {Enabled: false, Reason: "binary-cli does not gate benchmarks"},
 	}
-	// allocs follows bench: no key of its own (§7)
 	r := mustRun(t, c, Options{MaxTier: 2}, deps(nil))
 	for _, l := range r.Report.Layers {
 		switch l.ID {

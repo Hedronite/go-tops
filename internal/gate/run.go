@@ -178,14 +178,27 @@ func runLayers(ctx context.Context, env *Env, plan []planned, opts Options) ([]r
 	return out, stopped, vulnDB
 }
 
-// layerResult is what a layer in range gets: a skip when it is switched off, not-run
+// skip says whether the runner skips a layer, and why: the layer is switched
+// off, or it says it may not run here.
+func (p planned) skip(env *Env) (reason string, skipped bool) {
+	if !p.enabled() {
+		return p.skipReason(), true
+	}
+	if s, ok := p.layer.(Skipper); ok {
+		reason = s.SkipHere(env)
+	}
+	return reason, reason != ""
+}
+
+// layerResult is what a layer in range gets: a skip when it is switched off or may not run here, not-run
 // when it has no command, not-reached when --fail-fast stopped the run or a layer
 // it needs did not pass, and otherwise its own judged result.
 func layerResult(ctx context.Context, env *Env, p planned, outcome map[string]Outcome, stopped bool) Result {
 	l := p.layer
+	if reason, skipped := p.skip(env); skipped {
+		return Result{Outcome: Skip, Reason: reason}
+	}
 	switch {
-	case !p.enabled():
-		return Result{Outcome: Skip, Reason: p.skipReason()}
 	case !hasCommand(l):
 		// Before the needs rule and --fail-fast: not-run is "no command
 		// mapped", not-reached is "has a command, but a layer it needs did

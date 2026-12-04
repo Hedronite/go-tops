@@ -95,6 +95,7 @@ func TestPlantedConfigsFail(t *testing.T) {
 		{name: "crap off with blank reason", mut: offCrap(doc{"reason": "   ", "expires": "2027-03-01"}), want: want{rule: "reason", pointer: ptr("/gates/crap/reason")}},
 		{name: "bench off without reason", mut: set("layers.bench", doc{"enabled": false}), want: want{rule: "schema", pointer: ptr("/layers/bench")}},
 		{name: "fuzz off with blank reason", mut: set("layers.fuzz", doc{"enabled": false, "reason": " "}), want: want{rule: "reason", pointer: ptr("/layers/fuzz/reason")}},
+		{name: "allocs off with blank reason", mut: set("layers.allocs", doc{"enabled": false, "reason": " "}), want: want{rule: "reason", pointer: ptr("/layers/allocs/reason")}},
 
 		// A disabled crap or mutation needs an expires that has not passed.
 		{name: "crap off without expires", mut: offCrap(doc{"reason": "lands at M2"}), want: want{rule: "schema", pointer: ptr("/gates/crap")}},

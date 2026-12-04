@@ -165,7 +165,7 @@ func TestFewerRanThanEnabledFails(t *testing.T) {
 
 // §3.2: a layer above --max-tier is not run, not counted and not listed.
 func TestMaxTierRange(t *testing.T) {
-	ls := append(gateLayers(nil, nil), &fakeLayer{id: "fuzz", tier: 2, res: Result{Outcome: Fail}})
+	ls := append(gateLayers(nil, nil), &fakeLayer{id: "fuzz", tier: 2, res: Failf("a crasher")})
 	c := cfg()
 	c.RequiredLaws = nil
 	r := mustRun(t, c, opts(), deps(ls))

@@ -221,6 +221,7 @@ func (c *checker) switches() error {
 		{"/gates/mutation", g.Mutation.Enabled, g.Mutation.Reason, g.Mutation.Expires, true},
 		{"/layers/fuzz", l.Fuzz.Enabled, l.Fuzz.Reason, "", false},
 		{"/layers/stress", l.Stress.Enabled, l.Stress.Reason, "", false},
+		{"/layers/allocs", l.Allocs.Enabled, l.Allocs.Reason, "", false},
 		{"/layers/bench", l.Bench.Enabled, l.Bench.Reason, "", false},
 	} {
 		off := s.enabled != nil && !*s.enabled
