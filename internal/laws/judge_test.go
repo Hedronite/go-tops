@@ -30,7 +30,7 @@ func TestJudgeToolLawsNeedLintPass(t *testing.T) {
 	if len(rs) != 19 {
 		t.Fatalf("%d results, want the 19 laws that apply to binary-cli", len(rs))
 	}
-	analyzer := map[string]bool{"G-08": true, "G-17": true, "G-19": true, "G-25": true, "G-26": true, "G-33": true, "G-38": true}
+	analyzer := map[string]bool{"G-08": true, "G-17": true, "G-19": true, "G-25": true, "G-26": true, "G-33": true, "G-38": true, "G-42": true}
 	for _, r := range rs {
 		want := NoReader
 		if lawpass.IsToolLaw(r.ID) || analyzer[r.ID] || r.ID == "G-34" || r.ID == "G-40" {

@@ -20,5 +20,6 @@ rationale: >
   A goroutine that a package starts and never ends outlives its tests, hides deadlocks and grows a long-running process. The check runs in TestMain after the package's tests, so it sees what they started. goleak reports every goroutine still running. The goroutineleak profile reports only goroutines blocked on a primitive nothing can reach: it misses one blocked on a package-level channel, a long sleeper and a busy loop.
 fix: >
   Add func TestMain(m *testing.M) { goleak.VerifyTestMain(m) } to the package's tests (go.uber.org/goleak v1.3.0). On Go 1.27 and later the profile form also passes: after m.Run, write pprof.Lookup("goroutineleak") with WriteTo and only then read Count() to set the exit code. goleak.VerifyNone takes a testing.TB, which TestMain does not have, and does not satisfy the law.
+v01: true
 analyzer: gotops/g-42
-fixture: testdata/laws/pending/G-42
+fixture: internal/analyzers/g42/testdata/src

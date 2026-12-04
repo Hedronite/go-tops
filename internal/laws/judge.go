@@ -29,7 +29,7 @@ type Result struct {
 
 var analyzerLaws = map[string]bool{
 	"G-08": true, "G-17": true, "G-19": true, "G-25": true,
-	"G-26": true, "G-33": true, "G-38": true,
+	"G-26": true, "G-33": true, "G-38": true, "G-42": true,
 }
 
 // Judge applies all v0.1 readers: analyzers and facts, delegated lint, hygiene.

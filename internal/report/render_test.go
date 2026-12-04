@@ -107,7 +107,7 @@ func TestRenderTextShowsEveryLayerAndTheVerdict(t *testing.T) {
 			t.Errorf("text lacks layer %s %s:\n%s", l.ID, l.Outcome, text)
 		}
 	}
-	for _, want := range []string{r.Module, "failed: crap", "FAIL (exit 1)", "16 of 43 judged"} {
+	for _, want := range []string{r.Module, "failed: crap", "FAIL (exit 1)", "17 of 43 judged"} {
 		if !strings.Contains(text, want) {
 			t.Errorf("text lacks %q:\n%s", want, text)
 		}

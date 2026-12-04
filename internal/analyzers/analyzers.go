@@ -6,6 +6,7 @@ import (
 
 	"github.com/Hedronite/go-tops/internal/analyzers/ctxroot"
 	"github.com/Hedronite/go-tops/internal/analyzers/errmatch"
+	"github.com/Hedronite/go-tops/internal/analyzers/g42"
 	"github.com/Hedronite/go-tops/internal/analyzers/httptimeout"
 	"github.com/Hedronite/go-tops/internal/analyzers/sqlparam"
 	"github.com/Hedronite/go-tops/internal/analyzers/synctest"
@@ -20,6 +21,7 @@ var LawID = map[string]string{
 	"httptimeout": "G-19",
 	"unsafeuse":   "G-25",
 	"sqlparam":    "G-38",
+	"g42":         "G-42",
 }
 
 // All is every custom analyzer, in stable order.
@@ -31,6 +33,7 @@ func All() []*analysis.Analyzer {
 		httptimeout.Analyzer,
 		unsafeuse.Analyzer,
 		sqlparam.Analyzer,
+		g42.Analyzer,
 	}
 }
 
