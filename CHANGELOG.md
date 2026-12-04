@@ -4,6 +4,16 @@ All notable changes to this project are listed here. The protocol version and th
 
 ## [Unreleased]
 
+### Package (M6b): augur, the third adopter
+
+- **`Hedronite/augur` is gated by Go-TOPS.** [#19](https://github.com/Hedronite/augur/pull/19) merged `05aa5af` as `65d9099` on 2026-12-04 UTC, onto `e36ab1a`, as `binary-service` under `ratchet` with a Go 1.26 floor. With `vigil` and `simplex` that is 3 of 3 Hedronite repositories, which meets §19's M6 adopter bar. M6 is not done: M6c (leak and time laws, tier 2) is next. The 1.0 criterion also asks for CRAP caps recalibrated from the adopters' data, which is not done.
+  - **The drop-in set:** `go-tops.yaml`, `go-tops.lock`, `tools/go.mod` and `tools/go.sum` (pinned to `v0.0.0-20261130121019-18bbfb18c54f`, kit `18bbfb1`), `AGENTS.md`, `GO-TOPS.md`, `.go-tops/golangci.yml`, the `.gitignore` block, `.github/workflows/go-tops.yml`, `.github/CODEOWNERS`, `justfile` and the first ledger: 12 files, +897. #19 changes no augur Go, `go.mod`, `go.sum`, `.golangci.yml`, `Makefile`, `scripts/`, `testdata/`, `docs/` or existing workflow.
+  - **The ledger** is the `go-tops-baseline` artifact of the pull request's own ubuntu ledger leg, committed unchanged: build `linux/amd64` with cgo on, `judged_laws: 16`, 22 functions over the cap, one package under the floor (`cmd/augur`, 0%) and 58 law instances over 23 (law, file) rows. `gate (ubuntu)` reads it under `ratchet` (`pass`, exit 0), `gate (macos)` passes with the ratchet skipped for its build, and `gate (floor)` builds and tests on Go 1.26.
+  - **The probe** measured the tree first: 22 CRAP functions over the cap, `cmd/augur` at 0% against the 75% floor, and five laws `held` (G-11, G-12, G-17, G-19, G-37). No value moved between runs on the unchanged tree.
+  - **The plant** (on a throwaway clone of the pull request head, not in the tree): a new file with one G-17 instance gives `refuse` and exit 1.
+  - **Fixed in augur on the way:** the adoption pull request's `FuzzPolicySchema` job failed on an older augur bug that also failed on `main`. Its harness showed the schema a rewritten form of `expires_at`, and the schema's pattern also accepted a leap second that the parser refused. [#20](https://github.com/Hedronite/augur/pull/20) fixed both separately and merged as `e36ab1a` before #19.
+  - **Carried (kit):** the gate's tests layer always runs with `-race`, so a test that skips under the race detector never runs under the gate. In augur that is `TestSoak`, which augur's own CI runs without `-race`. The two text gaps listed for `init` and `baseline --init` under M6a showed up again.
+
 ### Package (M6a): simplex, the second adopter
 
 - **`Hedronite/simplex` is gated by Go-TOPS.** [#51](https://github.com/Hedronite/simplex/pull/51) merged `8bbfb0e` as `236d927` on 2026-11-30, off `91d60f1`: the drop-in set from `gotops init --class binary-service --owner @VirtualMachinist`, the tools pin and the first ledger. Two of the three Hedronite repositories §19 names are gated; M6b (`augur`) and M6c (leak and time laws, tier 2) are next.
