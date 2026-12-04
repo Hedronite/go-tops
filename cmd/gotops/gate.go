@@ -1,6 +1,7 @@
 package main
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -74,6 +75,7 @@ func toGateConfig(e *config.Config) (gate.Config, error) {
 		Enforce:      e.Enforce,
 		Base:         e.Gates.Mutation.Base,
 		ReportPath:   e.Report.Path,
+		BaselinePath: cmp.Or(e.Baseline, defaultLedgerRel),
 		RequiredLaws: e.Laws.Required,
 		AckLedger:    e.Laws.AckLedger,
 		Layers:       layerSwitches(e.Gates, e.Layers),

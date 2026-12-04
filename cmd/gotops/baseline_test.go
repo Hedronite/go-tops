@@ -593,7 +593,7 @@ func TestUsageErrorsExitTwo(t *testing.T) {
 		"stray argument":      {"extra"},
 		"reason without mode": {"--reason", "three words here"},
 		"owner without mode":  {"--owner", "maintainer"},
-		"survivors kind":      {"--init", "--kind", "survivors"},
+		"unknown kind":        {"--init", "--kind", "laws"},
 	} {
 		if code, _, stderr := baselineIn(t, dir, args...); code != 2 || stderr == "" {
 			t.Errorf("%s: exit %d, stderr %q", name, code, stderr)
@@ -1110,14 +1110,6 @@ func TestDescribeSumsFindingsAcrossLintersAndFiles(t *testing.T) {
 		if !strings.Contains(got, want) {
 			t.Errorf("describe = %q, want %q", got, want)
 		}
-	}
-}
-
-func TestBaselineKindSurvivorsRefusalNamesM6(t *testing.T) {
-	dir := t.TempDir()
-	code, _, stderr := baselineIn(t, dir, "--init", "--kind", "survivors")
-	if code != 2 || !strings.Contains(stderr, "M6") {
-		t.Fatalf("exit %d, stderr %q, want 2 naming M6", code, stderr)
 	}
 }
 
