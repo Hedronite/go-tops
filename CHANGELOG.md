@@ -4,6 +4,18 @@ All notable changes to this project are listed here. The protocol version and th
 
 ## [Unreleased]
 
+### Package (M6c G4): tier 2 mutation and the deep job
+
+- **Tier 2 mutation** (GO_TOPS.md §6.4): at `--max-tier 2` the mutation layer runs every production line of the module, with tier 1's mutators, statuses and keys. The engine now interleaves packages in its queue at both tiers.
+  - `gotops mutation-shard --shard i/n` runs one shard and writes its result. The assignment depends only on the tree and `n`.
+  - `gate --max-tier 2 --mutation-shards <dir>` reads the results. It fails on a missing or doubled shard, another `HEAD` or build, a file in two shards or none, or a missing mutant.
+- **The `survivors` kind** (§6.7): `baseline --init --kind survivors` records it, `--kind survivors` lowers it and `--accept-regression` raises it, on the ledger build only. A tier 2 run holds each file to its entry; `--first-record survivors` checks a provisional record for equality, allowing only its recorded timed-out keys.
+  - `gate` fails a raised or added entry, a changed `survivors_timed_out` list without the write's record, and a removed kind, under `hard` as under `ratchet`.
+  - `baseline --status` reports `survivors-due`.
+- **The deep job:** `init` writes `.github/workflows/go-tops-deep.yml` and owns it in CODEOWNERS. The gate workflow proceeds while only the survivors record is due. The kit has its own deep workflow, which records the kit's first survivors on a `protocol-change` pull request.
+- **`init`** pins `benchstat`, and its class layers are off with a reason that no longer names a milestone.
+- **Smaller fixes:** `--dry-run` shows a layer that would skip itself here, such as `bench` off the named host; a `stress` run that hits `-timeout` says so.
+
 ### Package (M6c G3): the class layers run
 
 - **`fuzz`, `stress`, `allocs` and `bench` replace their stubs** (GO_TOPS.md §7). A layer that is on with nothing to run is `not-run`; one that is off, or may not run here, is `skip` with the reason. The gate report types each layer's details.
