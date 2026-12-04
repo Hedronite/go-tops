@@ -119,6 +119,14 @@ func TestABenchmarkTheRunDoesNotReportFails(t *testing.T) {
 	}
 }
 
+// The shortest line that states a count is name, number and unit.
+func TestAThreeFieldResultLineIsRead(t *testing.T) {
+	got := run(printing("BenchmarkP 3 allocs/op\n"), budget("./p:BenchmarkP", 3))
+	if got.Outcome != gate.Pass || rows(t, got, "budgets")[0]["measured"] != 3 {
+		t.Errorf("result %+v", got)
+	}
+}
+
 func TestTheHighestReportedCountIsJudged(t *testing.T) {
 	stdout := line("BenchmarkP", "2") + line("BenchmarkP-16", "9") + line("BenchmarkP-16", "4")
 	got := run(printing(stdout), budget("./...:BenchmarkP", 8))

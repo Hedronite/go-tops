@@ -6,7 +6,6 @@
 package fuzz
 
 import (
-	"bufio"
 	"bytes"
 	"cmp"
 	"context"
@@ -178,11 +177,9 @@ var fuzzNameRE = regexp.MustCompile(`^(Fuzz[\p{L}\p{Nd}_]*)\n$`)
 // listedFuncs reads the fuzz function names of a `go test -json -list` stream.
 func listedFuncs(stdout []byte) []target {
 	var out []target
-	sc := bufio.NewScanner(bytes.NewReader(stdout))
-	sc.Buffer(make([]byte, 64*1024), 16*1024*1024)
-	for sc.Scan() {
+	for line := range bytes.SplitSeq(stdout, []byte("\n")) {
 		var e struct{ Action, Package, Output string }
-		if json.Unmarshal(sc.Bytes(), &e) != nil || e.Action != "output" {
+		if json.Unmarshal(line, &e) != nil || e.Action != "output" {
 			continue
 		}
 		if m := fuzzNameRE.FindStringSubmatch(e.Output); m != nil {

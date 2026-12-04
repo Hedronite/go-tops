@@ -238,6 +238,15 @@ func TestOnlyTimePerOpIsJudged(t *testing.T) {
 	}
 }
 
+// A header record of two fields names a file; only a third field of "CI" makes
+// it a unit.
+func TestATwoFieldHeaderNamesAFile(t *testing.T) {
+	rows, err := parse([]byte(",base.txt\n,sec/op,CI\nA-8,1,1%\n"), "base.txt")
+	if err != nil || len(rows) != 1 || !rows[0].inBase || rows[0].inRun {
+		t.Errorf("rows %+v, %v", rows, err)
+	}
+}
+
 func TestOutputBenchstatDoesNotPrintFails(t *testing.T) {
 	for name, csv := range map[string]string{
 		"three files": ",a,,b,,c,\n,sec/op,CI,sec/op,CI,sec/op,CI\nA-8,1,1%,1,1%,1,1%\n",
