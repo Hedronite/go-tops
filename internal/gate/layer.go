@@ -38,6 +38,14 @@ func hasCommand(l Layer) bool {
 	return !ok || c.HasCommand()
 }
 
+// Skipper is implemented by a layer that can find that it may not run here,
+// such as the benchmark gate on a host that is not the named one (§7). The
+// runner, which alone decides a skip, asks before it runs the layer. An empty
+// reason means the layer runs.
+type Skipper interface {
+	SkipHere(env *Env) string
+}
+
 // Preflighter is implemented by a layer that can find, before any layer runs,
 // that the run cannot start: a lock mismatch (*LockError, exit 2) or an
 // environment fault such as a missing C compiler (*EnvError, exit 3).

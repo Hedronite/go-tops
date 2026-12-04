@@ -49,8 +49,8 @@ func TestAdoptionRecordsLawRows(t *testing.T) {
 	if led.Ledger.Laws["G-17"]["laws.go"] != 1 {
 		t.Fatalf("the first ledger has laws %v, want G-17 laws.go 1", led.Ledger.Laws)
 	}
-	if led.JudgedLaws != 16 {
-		t.Fatalf("judged_laws %d, want 16", led.JudgedLaws)
+	if led.JudgedLaws != 17 {
+		t.Fatalf("judged_laws %d, want 17", led.JudgedLaws)
 	}
 
 	// 2. Commit, and the first gate passes on the held law with no source edit.
@@ -97,7 +97,7 @@ func TestAdoptionRecordsLawRows(t *testing.T) {
 	adAssertJudged(t, dir, code, "after the law row is recorded")
 
 	// 5. A law pass that produces no output refuses the write (M5-R9 R2): with
-	// .go-tops/lint-laws.json made unwritable the law pass judges 9 of 16, and
+	// .go-tops/lint-laws.json made unwritable the law pass judges 10 of 17, and
 	// the write stops instead of recording debt it never measured.
 	before := lawLedgerBytes(t, dir)
 	blocked := filepath.Join(dir, ".go-tops", "lint-laws.json")

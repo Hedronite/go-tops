@@ -37,6 +37,37 @@ type Config struct {
 	Coverage CoverageConfig
 	Crap     CrapConfig
 	Mutation MutationConfig
+
+	Fuzz   FuzzConfig
+	Stress StressConfig
+	// Allocs are layers.allocs.budgets.
+	Allocs []AllocBudget
+	Bench  BenchConfig
+}
+
+// FuzzConfig is layers.fuzz (§7).
+type FuzzConfig struct {
+	Targets  []string // "<go list package pattern>:<function-name glob>"
+	Duration string   // the -fuzztime of each target
+}
+
+// StressConfig is layers.stress (§7).
+type StressConfig struct {
+	Count   int
+	Timeout string // the -timeout of the run
+}
+
+// AllocBudget is a ceiling on one benchmark's allocs/op (§7).
+type AllocBudget struct {
+	Benchmark   string // "<package>:<name>", a sub-benchmark included
+	AllocsPerOp int
+}
+
+// BenchConfig is layers.bench (§7).
+type BenchConfig struct {
+	Host          string // the label GOTOPS_BENCH_HOST must equal
+	Baseline      string // the benchmark output the run is compared with
+	RegressionPct *float64
 }
 
 // HygieneConfig is gates.hygiene.
@@ -71,16 +102,9 @@ type CrapConfig struct {
 }
 
 // layer returns the switch for a layer, enabled when the config says nothing.
-// The allocation-budget layer (§7) has no key of its own: it follows
-// layers.bench, so a profile that does not gate benchmarks skips it too.
 func (c Config) layer(id string) LayerConfig {
 	if lc, ok := c.Layers[id]; ok {
 		return lc
-	}
-	if id == "allocs" {
-		if lc, ok := c.Layers["bench"]; ok {
-			return lc
-		}
 	}
 	return LayerConfig{Enabled: true}
 }

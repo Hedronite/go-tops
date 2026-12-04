@@ -94,7 +94,7 @@ func TestEveryGateKeyResolves(t *testing.T) {
 				t.Errorf("%s: %s is absent after Effective", class, key)
 			}
 		}
-		// a launch class has the 16 laws of its profile; any other class has none of its own
+		// a launch class has the 17 laws of its profile; any other class has none of its own
 		if has, want := len(e.Laws.Required), slices.Contains(launch, class); (has > 0) != want {
 			t.Errorf("%s: %d required laws", class, has)
 		}

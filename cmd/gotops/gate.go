@@ -82,6 +82,10 @@ func toGateConfig(e *config.Config) (gate.Config, error) {
 		Crap:         crapOf(e.Gates.Crap),
 		Mutation:     mutationOf(e.Gates.Mutation),
 		Exemptions:   exemptionsOf(e.Exemptions),
+		Fuzz:         gate.FuzzConfig{Targets: e.Layers.Fuzz.Targets, Duration: e.Layers.Fuzz.Timed.Duration},
+		Stress:       gate.StressConfig{Count: intOr0(e.Layers.Stress.Count), Timeout: e.Layers.Stress.Timeout},
+		Allocs:       allocBudgets(e.Layers.Allocs.Budgets),
+		Bench:        gate.BenchConfig{Host: e.Layers.Bench.Host, Baseline: e.Layers.Bench.Baseline, RegressionPct: e.Layers.Bench.RegressionPct},
 	}
 	if e.Advisory != nil {
 		c.AdvisoryExpires = e.Advisory.Expires
@@ -101,6 +105,40 @@ func requireEffective(e *config.Config) error {
 	return nil
 }
 
+// intOr0 is a number of go-tops.yaml, 0 when the key is absent.
+func intOr0(p *int) int {
+	if p == nil {
+		return 0
+	}
+	return *p
+}
+
+// allocBudgets are layers.allocs.budgets. check requires both keys of a budget,
+// and an absent number reads as the strictest, 0.
+func allocBudgets(in []config.AllocBudget) []gate.AllocBudget {
+	var out []gate.AllocBudget
+	for _, b := range in {
+		out = append(out, gate.AllocBudget{Benchmark: b.Benchmark, AllocsPerOp: intOr0(b.AllocsPerOp)})
+	}
+	return out
+}
+
+// noBudgets is why the allocation layer is skipped in a repository that
+// declares none (§7).
+const noBudgets = "no allocation budgets declared"
+
+// allocsSwitch is the switch of the allocation layer, which is its own and
+// never layers.bench's (§7).
+func allocsSwitch(enabled *bool, reason string, budgets []config.AllocBudget) gate.LayerConfig {
+	switch {
+	case enabled != nil && !*enabled:
+		return gate.LayerConfig{Reason: reason}
+	case enabled == nil && len(budgets) == 0:
+		return gate.LayerConfig{Reason: noBudgets}
+	}
+	return gate.LayerConfig{Enabled: true}
+}
+
 // layerSwitches is the switch of each layer that has one in go-tops.yaml.
 func layerSwitches(g config.Gates, l config.Layers) map[string]gate.LayerConfig {
 	return map[string]gate.LayerConfig{
@@ -108,6 +146,7 @@ func layerSwitches(g config.Gates, l config.Layers) map[string]gate.LayerConfig 
 		"mutation": {Enabled: *g.Mutation.Enabled, Reason: g.Mutation.Reason, Expires: g.Mutation.Expires},
 		"fuzz":     {Enabled: *l.Fuzz.Enabled, Reason: l.Fuzz.Reason},
 		"stress":   {Enabled: *l.Stress.Enabled, Reason: l.Stress.Reason},
+		"allocs":   allocsSwitch(l.Allocs.Enabled, l.Allocs.Reason, l.Allocs.Budgets),
 		"bench":    {Enabled: *l.Bench.Enabled, Reason: l.Bench.Reason},
 	}
 }

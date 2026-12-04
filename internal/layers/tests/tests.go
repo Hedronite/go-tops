@@ -108,6 +108,21 @@ func (Tests) Run(ctx context.Context, env *gate.Env) gate.Result {
 // race, at least one test ran, and the shuffle seed recorded. Each rule is a
 // check of its own; the fallbacks speak only when no specific rule did.
 func judge(r *Result, out gate.Output) gate.Result {
+	problems := append(Problems(r, out), notShuffled(r, out)...)
+	if len(problems) == 0 {
+		return gate.Result{Outcome: gate.Pass, Details: figures(r)}
+	}
+	msg := strings.Join(problems, "; ")
+	if r.HasSeed {
+		return gate.Result{Outcome: gate.Fail, Reason: msg, Details: figures(r)}
+	}
+	return gate.Result{Outcome: gate.Fail, Reason: msg, Details: map[string]any{"error": msg}}
+}
+
+// Problems are the rules a parsed test run breaks, the shuffle rule apart: all
+// tests pass, no race, and at least one test ran. The stress layer (§7) judges
+// its run by them too.
+func Problems(r *Result, out gate.Output) []string {
 	var problems []string
 	for _, check := range specificChecks {
 		problems = append(problems, check(r, out)...)
@@ -117,15 +132,7 @@ func judge(r *Result, out gate.Output) gate.Result {
 			problems = append(problems, check(r, out)...)
 		}
 	}
-	problems = append(problems, notShuffled(r, out)...)
-	if len(problems) == 0 {
-		return gate.Result{Outcome: gate.Pass, Details: figures(r)}
-	}
-	msg := strings.Join(problems, "; ")
-	if r.HasSeed {
-		return gate.Result{Outcome: gate.Fail, Reason: msg, Details: figures(r)}
-	}
-	return gate.Result{Outcome: gate.Fail, Reason: msg, Details: map[string]any{"error": msg}}
+	return problems
 }
 
 // check is one rule of gate 2: the problems it finds in a run, none if it passes.

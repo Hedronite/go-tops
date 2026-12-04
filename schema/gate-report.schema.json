@@ -689,7 +689,11 @@
                   "tests",
                   "coverage",
                   "crap",
-                  "mutation"
+                  "mutation",
+                  "allocs",
+                  "fuzz",
+                  "stress",
+                  "bench"
                 ]
               },
               "details": {
@@ -745,6 +749,210 @@
             "properties": {
               "id": {
                 "const": "hygiene"
+              },
+              "outcome": {
+                "enum": [
+                  "pass",
+                  "fail",
+                  "vacuous"
+                ]
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "details"
+            ]
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "id"
+            ],
+            "properties": {
+              "id": {
+                "const": "allocs"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "details": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/allocsDetails"
+                  },
+                  {
+                    "$ref": "#/$defs/errorDetails"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "id",
+              "outcome"
+            ],
+            "properties": {
+              "id": {
+                "const": "allocs"
+              },
+              "outcome": {
+                "enum": [
+                  "pass",
+                  "fail",
+                  "vacuous"
+                ]
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "details"
+            ]
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "id"
+            ],
+            "properties": {
+              "id": {
+                "const": "fuzz"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "details": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/fuzzDetails"
+                  },
+                  {
+                    "$ref": "#/$defs/errorDetails"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "id",
+              "outcome"
+            ],
+            "properties": {
+              "id": {
+                "const": "fuzz"
+              },
+              "outcome": {
+                "enum": [
+                  "pass",
+                  "fail",
+                  "vacuous"
+                ]
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "details"
+            ]
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "id"
+            ],
+            "properties": {
+              "id": {
+                "const": "stress"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "details": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/stressDetails"
+                  },
+                  {
+                    "$ref": "#/$defs/errorDetails"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "id",
+              "outcome"
+            ],
+            "properties": {
+              "id": {
+                "const": "stress"
+              },
+              "outcome": {
+                "enum": [
+                  "pass",
+                  "fail",
+                  "vacuous"
+                ]
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "details"
+            ]
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "id"
+            ],
+            "properties": {
+              "id": {
+                "const": "bench"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "details": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/benchDetails"
+                  },
+                  {
+                    "$ref": "#/$defs/errorDetails"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "id",
+              "outcome"
+            ],
+            "properties": {
+              "id": {
+                "const": "bench"
               },
               "outcome": {
                 "enum": [
@@ -1133,7 +1341,7 @@
       }
     },
     "errorDetails": {
-      "description": "What a failed tests, coverage, CRAP or mutation layer carries when its tool output was empty or did not parse, so nothing was measured (section 3.4, rule 5).",
+      "description": "What a failed layer carries when its tool output was empty or did not parse, or its command could not run, so nothing was measured (section 3.4, rule 5).",
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -1144,6 +1352,219 @@
           "type": "string",
           "minLength": 1,
           "pattern": "\\S"
+        }
+      }
+    },
+    "fuzzDetails": {
+      "description": "The fuzz layer (section 7): one row per fuzz function run, with the inputs a crasher saved.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "duration",
+        "targets"
+      ],
+      "properties": {
+        "duration": {
+          "type": "string",
+          "minLength": 1
+        },
+        "targets": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "package",
+              "name",
+              "outcome",
+              "execs"
+            ],
+            "properties": {
+              "package": {
+                "type": "string",
+                "minLength": 1
+              },
+              "name": {
+                "type": "string",
+                "pattern": "^Fuzz"
+              },
+              "outcome": {
+                "enum": [
+                  "pass",
+                  "fail"
+                ]
+              },
+              "execs": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "crashers": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "string",
+                  "pattern": "^\\.go-tops/fuzz/"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "stressDetails": {
+      "description": "The stress layer (section 7): the suite under -race, count times.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "count",
+        "timeout",
+        "race",
+        "packages",
+        "tests",
+        "skipped",
+        "failed"
+      ],
+      "properties": {
+        "count": {
+          "type": "integer",
+          "minimum": 2
+        },
+        "timeout": {
+          "type": "string",
+          "minLength": 1
+        },
+        "race": {
+          "const": true
+        },
+        "packages": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "tests": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "skipped": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "failed": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "allocsDetails": {
+      "description": "The allocs layer (section 7): one row per budget; measured is absent when the run reported no such benchmark.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "budgets"
+      ],
+      "properties": {
+        "budgets": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "benchmark",
+              "allocs_per_op",
+              "outcome"
+            ],
+            "properties": {
+              "benchmark": {
+                "type": "string",
+                "minLength": 1
+              },
+              "allocs_per_op": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "measured": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "outcome": {
+                "enum": [
+                  "pass",
+                  "fail"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "benchDetails": {
+      "description": "The bench layer (section 7): time per op against the baseline; delta_pct is null when the difference is not significant. host is the label of layers.bench.host.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "host",
+        "baseline",
+        "regression_pct",
+        "count",
+        "regressions",
+        "compared"
+      ],
+      "properties": {
+        "host": {
+          "type": "string",
+          "minLength": 1
+        },
+        "baseline": {
+          "type": "string",
+          "minLength": 1
+        },
+        "regression_pct": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "count": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "regressions": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "compared": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "package",
+              "benchmark",
+              "samples",
+              "delta_pct"
+            ],
+            "properties": {
+              "package": {
+                "type": "string"
+              },
+              "benchmark": {
+                "type": "string",
+                "minLength": 1
+              },
+              "samples": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "delta_pct": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              }
+            }
+          }
         }
       }
     },

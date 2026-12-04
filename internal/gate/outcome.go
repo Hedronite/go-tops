@@ -78,6 +78,19 @@ func NoCommand(layer string) Result {
 	return Result{Outcome: NotRun, Reason: fmt.Sprintf("the %s layer has no command mapped yet", layer)}
 }
 
+// Failf is a failed layer that has no figures: the message as its reason and in
+// details.error, the form the report schema gives such a layer.
+func Failf(format string, a ...any) Result {
+	msg := fmt.Sprintf(format, a...)
+	return Result{Outcome: Fail, Reason: msg, Details: map[string]any{"error": msg}}
+}
+
+// NoInput is the result of a class layer that is on and has nothing to run
+// (§7): not-run, which fails the gate, with what it lacks.
+func NoInput(reason string) Result {
+	return Result{Outcome: NotRun, Reason: reason}
+}
+
 // MissingTool is the result of a layer whose mapped tool could not be found
 // (§3.3, §12.2): tool-missing, which fails the gate with exit 1.
 func MissingTool(name string, err error) Result {
