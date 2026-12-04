@@ -162,6 +162,12 @@ func SurvivorsCustody(base, cur *File, withRaises bool) []string {
 	case !withRaises:
 		return nil
 	}
+	return unrecordedRaises(base, cur)
+}
+
+// unrecordedRaises are the changes of the survivors kind that need a record
+// and have none.
+func unrecordedRaises(base, cur *File) []string {
 	var out []string
 	for _, c := range Raised(*base, *cur) {
 		if c.Kind != kindSurvivors && c.Kind != kindTimedOut {

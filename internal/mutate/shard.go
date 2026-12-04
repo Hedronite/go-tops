@@ -248,15 +248,11 @@ func sameRun(shards []Shard, head string, build gobuild.Build) error {
 	n := shards[0].Count
 	seen := map[int]bool{}
 	for _, s := range shards {
-		switch {
-		case s.Count != n:
-			return fmt.Errorf("shards of two runs: one of %d and one of %d", n, s.Count)
-		case s.Index < 1 || s.Index > n || seen[s.Index]:
+		if err := s.partOf(n, head, build); err != nil {
+			return err
+		}
+		if seen[s.Index] {
 			return fmt.Errorf("shard %d of %d is doubled or out of range", s.Index, n)
-		case s.Head != head:
-			return fmt.Errorf("shard %d was run at %s, not at HEAD %s", s.Index, s.Head, head)
-		case !s.Build.Equal(build):
-			return fmt.Errorf("shard %d was run under another build than this run's", s.Index)
 		}
 		seen[s.Index] = true
 	}
@@ -264,6 +260,21 @@ func sameRun(shards []Shard, head string, build gobuild.Build) error {
 		if !seen[i] {
 			return errors.New("shard " + strconv.Itoa(i) + " of " + strconv.Itoa(n) + " is missing")
 		}
+	}
+	return nil
+}
+
+// partOf checks that one shard is a shard of a run of n shards of this tree.
+func (s Shard) partOf(n int, head string, build gobuild.Build) error {
+	switch {
+	case s.Count != n:
+		return fmt.Errorf("shards of two runs: one of %d and one of %d", n, s.Count)
+	case s.Index < 1 || s.Index > n:
+		return fmt.Errorf("shard %d of %d is doubled or out of range", s.Index, n)
+	case s.Head != head:
+		return fmt.Errorf("shard %d was run at %s, not at HEAD %s", s.Index, s.Head, head)
+	case !s.Build.Equal(build):
+		return fmt.Errorf("shard %d was run under another build than this run's", s.Index)
 	}
 	return nil
 }
