@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"errors"
 	"strings"
+	"sync"
 	"testing"
 
 	"github.com/Hedronite/go-tops/internal/cli"
@@ -169,9 +170,15 @@ func TestLostStdoutDoesNotHideACommandFailure(t *testing.T) {
 	}
 }
 
+// registerProbe adds the probe to the default registry once per process: the
+// registry is global, and a repeated run (-count) must find it already there.
+var registerProbe = sync.OnceFunc(func() {
+	cli.Register(cli.Command{Name: "default-registry-probe", Summary: "s", Run: echo(4)})
+})
+
 func TestDefaultRegistryIsTheOneMainUses(t *testing.T) {
 	var out, errb bytes.Buffer
-	cli.Register(cli.Command{Name: "default-registry-probe", Summary: "s", Run: echo(4)})
+	registerProbe()
 	if got := cli.Main([]string{"default-registry-probe"}, &out, &errb); got != 4 {
 		t.Errorf("Main exit = %d, want 4 from the command registered through Register", got)
 	}
