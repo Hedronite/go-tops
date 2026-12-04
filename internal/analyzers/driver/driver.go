@@ -15,6 +15,7 @@ import (
 
 	"github.com/Hedronite/go-tops/internal/analyzers"
 	"github.com/Hedronite/go-tops/internal/analyzers/ctxroot"
+	"github.com/Hedronite/go-tops/internal/analyzers/load"
 )
 
 // Result holds per-law diagnostic counts from one analyzer run.
@@ -36,7 +37,7 @@ func Run(_ context.Context, dir string) (Result, error) {
 		Fset:  fset,
 		Tests: true,
 	}
-	pkgs, err := packages.Load(cfg, "./...")
+	pkgs, err := load.Packages(cfg, "./...")
 	if err != nil {
 		return Result{}, err
 	}

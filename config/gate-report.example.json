@@ -65,9 +65,9 @@
     }
   ],
   "laws": {
-    "catalog": 43, "judged": 16, "not_evaluated": 26,
-    "applicable": 19, "applicable_judged": 16, "required": 16, "required_not_evaluated": 0,
-    "not_evaluated_by_reason": { "no_reader": 3, "config_off": 0, "input_missing": 0 },
+    "catalog": 43, "judged": 17, "not_evaluated": 25,
+    "applicable": 19, "applicable_judged": 17, "required": 17, "required_not_evaluated": 0,
+    "not_evaluated_by_reason": { "no_reader": 2, "config_off": 0, "input_missing": 0 },
     "out_of_range": [],
     "results": [
       { "id": "G-02", "verdict": "allow", "reader": "tool" },
@@ -87,7 +87,7 @@
       { "id": "G-38", "verdict": "allow", "reader": "analyzer" },
       { "id": "G-40", "verdict": "allow", "reader": "tool" },
       { "id": "G-41", "verdict": "not-evaluated", "reason": "no_reader", "reader": "attested" },
-      { "id": "G-42", "verdict": "not-evaluated", "reason": "no_reader", "reader": "analyzer" },
+      { "id": "G-42", "verdict": "allow", "reader": "analyzer" },
       { "id": "G-43", "verdict": "not-evaluated", "reason": "no_reader", "reader": "analyzer" }
     ]
   },

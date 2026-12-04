@@ -4,7 +4,7 @@
 
 > **Changes from 0.4.7 to 0.5.0:** Leak law and deep layers (M6c). G-42 states its two forms,
 > its counting unit and what the profile form misses (§7, §8.2), and joins the required set of
-> the three launch profiles with its reader. Allocation budgets are ceilings
+> the three launch profiles with its reader: 17 of 43 laws. Allocation budgets are ceilings
 > with a switch of their own, `layers.allocs`; `stress` takes a timeout; `bench` runs only on a
 > host that matches a label, never a host name. The `deep` job is defined, with whole-module
 > mutation sharded by package, by file only for a package over a shard's share, and never sampled
@@ -432,10 +432,10 @@ validated by the same schema, `schema/go-tops.schema.json` (§18); it omits `mod
 validates the file against the schema.
 
 A profile does not list which laws apply: that is the `classes` list of each law file (§8.3). It
-lists in `laws.required` the laws whose `not-evaluated` fails the gate (§3.3): the sixteen laws
-with a live reader in this release, the ✓ rows of §8.2. A law with no reader yet (G-41 is
-attested, G-42 and G-43 have no analyzer) applies to the class and is reported, and joins the
-required set when its reader lands: G-42 joins it with its reader, which M6c ships. The CRAP caps and floors are those of §5.2. A repo declares
+lists in `laws.required` the laws whose `not-evaluated` fails the gate (§3.3): the seventeen
+laws with a live reader in this release, the ✓ rows of §8.2. A law with no reader yet (G-41 is
+attested, G-43 has no analyzer) applies to the class and is reported, and joins the required set
+when its reader lands. The CRAP caps and floors are those of §5.2. A repo declares
 its own fuzz globs in `layers.fuzz.targets`, which G-43 reads.
 
 <!-- go-tops:example path=profiles/binary-cli.yaml schema=schema/go-tops.schema.json -->
@@ -451,7 +451,7 @@ layers:
   fuzz: { targets: [] }               # arg and flag parsers: the repo declares the globs (G-43)
   bench: { enabled: false, reason: "binary-cli does not gate benchmarks" }
 laws:
-  required: [G-02, G-07, G-08, G-11, G-12, G-16, G-17, G-18, G-19, G-25, G-26, G-33, G-34, G-37, G-38, G-40]
+  required: [G-02, G-07, G-08, G-11, G-12, G-16, G-17, G-18, G-19, G-25, G-26, G-33, G-34, G-37, G-38, G-40, G-42]
 ```
 
 <!-- go-tops:example path=profiles/binary-service.yaml schema=schema/go-tops.schema.json -->
@@ -467,7 +467,7 @@ layers:
   fuzz: { targets: [] }               # request decoders: the repo declares the globs (G-43)
   bench: { regression_pct: 5 }
 laws:
-  required: [G-02, G-07, G-08, G-11, G-12, G-16, G-17, G-18, G-19, G-25, G-26, G-33, G-34, G-37, G-38, G-40]
+  required: [G-02, G-07, G-08, G-11, G-12, G-16, G-17, G-18, G-19, G-25, G-26, G-33, G-34, G-37, G-38, G-40, G-42]
 ```
 
 <!-- go-tops:example path=profiles/library-core.yaml schema=schema/go-tops.schema.json -->
@@ -483,7 +483,7 @@ layers:
   fuzz: { targets: [] }               # exported decoders: the repo declares the globs (G-43)
   bench: { regression_pct: 5 }
 laws:
-  required: [G-02, G-07, G-08, G-11, G-12, G-16, G-17, G-18, G-19, G-25, G-26, G-33, G-34, G-37, G-38, G-40]
+  required: [G-02, G-07, G-08, G-11, G-12, G-16, G-17, G-18, G-19, G-25, G-26, G-33, G-34, G-37, G-38, G-40, G-42]
 ```
 
 ---
@@ -1350,7 +1350,7 @@ counts in the catalog but is neither active nor v0.1.
 | G-08 | Tests never call `time.Sleep` to wait for concurrency; use `synctest` | R | an | ✓ |
 | G-09 | Fire-and-forget work from a request uses `context.WithoutCancel`, a bound, and a shutdown path | A | an (heuristic) | |
 | G-10 | (`tui-app`) The Bubble Tea model is mutated only inside `Update`; no model writes from goroutines or `tea.Cmd` closures | R | an | |
-| G-42 | A package with a `go` statement in non-test code has a leak check in `TestMain`: a call to `goleak.VerifyTestMain(m)`, on any Go release, or, only where the module's `go` line is 1.27 or later, the `goroutineleak` profile: after `m.Run`, `pprof.Lookup("goroutineleak")` is written with `WriteTo`, and only then is its `Count()` read, which decides the exit code. `goleak.VerifyNone` does not satisfy it. A `TestMain` in the package or in its external test package counts. One finding per non-test `go` statement. The predicate is syntactic: goroutines that a called library starts are not seen | R | an | |
+| G-42 | A package with a `go` statement in non-test code has a leak check in `TestMain`: a call to `goleak.VerifyTestMain(m)`, on any Go release, or, only where the module's `go` line is 1.27 or later, the `goroutineleak` profile: after `m.Run`, `pprof.Lookup("goroutineleak")` is written with `WriteTo`, and only then is its `Count()` read, which decides the exit code. `goleak.VerifyNone` does not satisfy it. A `TestMain` in the package or in its external test package counts. One finding per non-test `go` statement. The predicate is syntactic: goroutines that a called library starts are not seen | R | an | ✓ |
 
 **Errors**
 
@@ -1429,10 +1429,10 @@ counts in the catalog but is neither active nor v0.1.
 |---|---|---|---|---|
 | G-41 | (`binary-cli`) Exit codes are documented and stable; `--json` output matches a versioned schema | A | at | |
 
-**v0.1 target:** judge 16 laws mechanically (the ✓ rows: 16 active v0.1 laws; G-03 is retired
+**v0.1 target:** judge 17 laws mechanically (the ✓ rows: 17 active v0.1 laws; G-03 is retired
 into G-33, and G-10 waits for the `tui-app` profile), mirroring Rust-TOPS's approach of shipping
 a minority of laws with real readers and reporting the rest honestly as `not-evaluated`. The
-report states the count, e.g., "16 of 43 laws judged": 16 active v0.1 laws out of 43 catalog
+report states the count, e.g., "17 of 43 laws judged": 17 active v0.1 laws out of 43 catalog
 rows, retired rows included.
 
 ### 8.3 Law metadata
@@ -1923,9 +1923,9 @@ CI keeps the block identical to the file and validates the file against the sche
     }
   ],
   "laws": {
-    "catalog": 43, "judged": 16, "not_evaluated": 26,
-    "applicable": 19, "applicable_judged": 16, "required": 16, "required_not_evaluated": 0,
-    "not_evaluated_by_reason": { "no_reader": 3, "config_off": 0, "input_missing": 0 },
+    "catalog": 43, "judged": 17, "not_evaluated": 25,
+    "applicable": 19, "applicable_judged": 17, "required": 17, "required_not_evaluated": 0,
+    "not_evaluated_by_reason": { "no_reader": 2, "config_off": 0, "input_missing": 0 },
     "out_of_range": [],
     "results": [
       { "id": "G-02", "verdict": "allow", "reader": "tool" },
@@ -1945,7 +1945,7 @@ CI keeps the block identical to the file and validates the file against the sche
       { "id": "G-38", "verdict": "allow", "reader": "analyzer" },
       { "id": "G-40", "verdict": "allow", "reader": "tool" },
       { "id": "G-41", "verdict": "not-evaluated", "reason": "no_reader", "reader": "attested" },
-      { "id": "G-42", "verdict": "not-evaluated", "reason": "no_reader", "reader": "analyzer" },
+      { "id": "G-42", "verdict": "allow", "reader": "analyzer" },
       { "id": "G-43", "verdict": "not-evaluated", "reason": "no_reader", "reader": "analyzer" }
     ]
   },
@@ -1962,7 +1962,7 @@ Report rules:
 - A law result carries a `verdict`, and a `not-evaluated` law carries its reason code. The laws
   counts are of two kinds. `catalog`, `judged` and `not_evaluated` describe the release and are
   the same for every class: the catalog rows, the active laws with a live reader, and the active
-  laws without one, which is the "16 of 43 laws judged" of §8.2. `applicable` (§8.3),
+  laws without one, which is the "17 of 43 laws judged" of §8.2. `applicable` (§8.3),
   `applicable_judged`, `required`, `required_not_evaluated`, `not_evaluated_by_reason` and
   `out_of_range` describe this run for the class: the laws that apply, the ones among them with
   a verdict other than `not-evaluated`, the ones the profile requires, the required ones that
@@ -2163,7 +2163,7 @@ wrong; the config wins.
 38. **Mutation, measured before it was built (M4):** `gotops` configures the engine by flags alone and ignores its files and variables; six mutators are on; the kit's own diff, from the diff base to the working tree, decides which mutants count; a survivor key has one text form and the report lists every survivor; mutants in files a build does not compile are counted apart; an expired survivor entry fails at tier 0; `survivors list`, `explain` and `expire` are defined; the engine's per-package meaning of `NOT COVERED` is stated; the tier 2 ledger kind is M6. (§6.4, §6.7, §9, §11, §12.1, §12.3) *New in 0.4.5.*
 39. **The native mutation engine:** `overlay` is the only engine, and the external one and its pin are gone; `vet` is off in every mutant run, so only a test kills; a mutant that does not compile is `NOT VIABLE`; a `case` expression and code after a function literal take their statement's coverage, and a package-level declaration is always run; one package's test binaries run one at a time, and its unmutated binary must pass before and after them; a test's run-time reads see unmutated files. (§2, §4.1, §6.4, §9, §10) *New in 0.4.6.*
 40. **Laws v0.1 protocol (M5 G1e):** in-process custom analyzers (D10 a); law-pass `issues` uncap; `//tops:ack` and `acks.yaml` semantics with R laws never ackable; `gotops laws` subcommands; `law.schema.json`; CRAP `functions` in the report (F18); C9 retires when `laws.judged` equals `laws.required` and `laws.required_not_evaluated` is `0`, with the verdict read from `.laws` and `summary.failed`. (§3.3, §8.1, §11, §12.1, §12.3, §18) *New in 0.4.7.*
-41. **Leak law and deep layers (M6c):** G-42 accepts `goleak.VerifyTestMain` on any release, or the `goroutineleak` profile on Go 1.27 and later with `WriteTo` before `Count()`, and counts one finding per non-test `go` statement; allocation budgets are ceilings with their own switch; `stress` has a timeout; `bench` matches a host label, never a host name; whole-module mutation is sharded by package, by file only for a package over a shard's share, and never sampled; the first `survivors` record is provisional until the first `deep` run on the default branch applies the first-ledger check; the `deep` matrix tests on native runners and compiles the rest; a recorded `survivors` kind stays in the baseline when empty, is read under `hard` too and obeys the raise rule; G-42 joins `laws.required` in the three launch profiles with its reader; the ledger leg writes due law rows, scoped to the newly judged laws, and a due survivors ledger on a `protocol-change` pull request. (§6.4, §6.7, §7, §9, §11, §12.1) *New in 0.5.0.*
+41. **Leak law and deep layers (M6c):** G-42 accepts `goleak.VerifyTestMain` on any release, or the `goroutineleak` profile on Go 1.27 and later with `WriteTo` before `Count()`, and counts one finding per non-test `go` statement; allocation budgets are ceilings with their own switch; `stress` has a timeout; `bench` matches a host label, never a host name; whole-module mutation is sharded by package, by file only for a package over a shard's share, and never sampled; the first `survivors` record is provisional until the first `deep` run on the default branch applies the first-ledger check; the `deep` matrix tests on native runners and compiles the rest; a recorded `survivors` kind stays in the baseline when empty, is read under `hard` too and obeys the raise rule; G-42 joins `laws.required` in the three launch profiles with its reader (17 of 43 laws judged); the ledger leg writes due law rows, scoped to the newly judged laws, and a due survivors ledger on a `protocol-change` pull request. (§6.4, §6.7, §7, §9, §11, §12.1) *New in 0.5.0.*
 
 ---
 
@@ -2272,7 +2272,7 @@ The plan of record. Each milestone is a set of slices, one branch and one pull r
 | **M2** native CRAP and the ratchet | Complexity and CRAP, guard-neutral coverage, the baseline ledger, exemptions | The gate fails a complex uncovered function and passes a legacy repo under `ratchet` |
 | **M3** first adopter | `vigil` gated under `ratchet`; adopt, gate and review skills | One real repo gated |
 | **M4** mutation | An external-engine adapter, the survivor ledger, diff outcomes, a spike on an overlay runner | The gate fails a deliberately weak test |
-| **M5** laws v0.1 | 16 laws judged by analyzers and the kit's law lint pass; the law ratchet and the ack ledger; the kit switches its own gate from `advisory` to `hard` (§6.7) | The report says "16 of 43 laws judged" truthfully for each class; `vigil` runs laws under `ratchet`; Go-TOPS runs `hard` on itself |
+| **M5** laws v0.1 | Analyzers and the kit's law lint pass for the ✓ laws of §8.2; the law ratchet and the ack ledger; the kit switches its own gate from `advisory` to `hard` (§6.7) | The report states the judged count truthfully for each class; `vigil` runs laws under `ratchet`; Go-TOPS runs `hard` on itself |
 | **M6** deep layers, second and third adopters | Leak and time laws, tier 2 layers; `simplex` adopts as `binary-service` and `augur` adopts | Three Hedronite repos gated |
 | **M7** release tier and 1.0 | Tier 3, distribution through `go tool`, SARIF and JUnit; law IDs frozen | Protocol 1.0 declared on the criterion below. The release is tagged by a human: an act, not a further criterion |
 

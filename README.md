@@ -35,7 +35,7 @@ A written spec, a JSON Schema, per-class profiles, and a thin orchestrator (`got
 
 Go-TOPS (Go Testing and Optimization Protocol Suite) is a protocol: a written spec, a JSON Schema, per-class profiles, and the `gotops` CLI that runs the Go tools you already use. This repository is the public kit for that protocol.
 
-It is for authors of Go libraries and binaries, and for the people who own their CI, who want one gate order: hygiene, tests, coverage, CRAP and mutation on the changed lines, then the **laws** layer (16 of 43 laws at tier 1 today), then the deeper layers M6 will widen. A legacy repository can adopt it under `ratchet`, where a debt ledger holds the line and counts only fall.
+It is for authors of Go libraries and binaries, and for the people who own their CI, who want one gate order: hygiene, tests, coverage, CRAP and mutation on the changed lines, then the **laws** layer (17 of 43 laws at tier 1 today), then the deeper layers M6 will widen. A legacy repository can adopt it under `ratchet`, where a debt ledger holds the line and counts only fall.
 
 The package is unreleased (`0.0.0-dev`). There is no git tag and no module version to install. Run `gotops` from this tree. Three public repositories, [`vigil`](https://github.com/Hedronite/vigil), [`simplex`](https://github.com/Hedronite/simplex) and [`augur`](https://github.com/Hedronite/augur), run the gate beside their own CI under `ratchet`; the kit is not yet a release you can pin.
 
@@ -72,7 +72,7 @@ To adopt it in another module, `gotops init --class` accepts `binary-cli`, `bina
 | Orchestrator | You sequence the commands | `gotops` `version`, `check`, `init`, `gate`, `report`, `lock`, `doctor`, `baseline`, `survivors`, `laws` |
 | CRAP | A separate tool, if any | Native CRAP on every production function: complexity, guard-neutral coverage, exemptions |
 | Mutation | A separate tool, if any | Mutants on the lines a change touches, run by `gotops` itself over `go test -overlay`, with a survivor ledger whose entries expire |
-| Laws | Ad hoc `go vet` / linter rules | 16 of 43 laws at tier 1, in-process in `gotops`; kit gates itself under **`enforce: hard`** |
+| Laws | Ad hoc `go vet` / linter rules | 17 of 43 laws at tier 1, in-process in `gotops`; kit gates itself under **`enforce: hard`** |
 | Legacy code | All or nothing | `ratchet`: a debt ledger records only what is over the line, and counts only fall |
 | CI on this repo | — | `gate` (Linux, macOS, language floor), `skills`, `bootstrap`, `mutation`, `law-diff`, `laws-fixtures`, `cheat-suite`, weekly `adoption`, and docs CI |
 
@@ -82,7 +82,7 @@ To adopt it in another module, `gotops init --class` accepts `binary-cli`, `bina
 | --- | --- |
 | A released module or tag | The package is `0.0.0-dev`. Nothing is published |
 | Whole-module mutation | The gate mutates the changed lines only. The whole-module run is a deep layer (M6) |
-| Deep law tiers | Tier 1 judges **16 of 43 laws** now. The rest of the catalog and tier-2 whole-module runs are M6+ |
+| Deep law tiers | Tier 1 judges **17 of 43 laws** now. The rest of the catalog and tier-2 whole-module runs are M6+ |
 | A test framework | `gotops` runs `go test` and the pinned tools; it does not replace them |
 
 ## How it works
@@ -109,7 +109,7 @@ Write the oracle from the contract, then the smallest production code that meets
 
 Draft. Protocol **0.5.0**. Package **0.0.0-dev**. No tag.
 
-**M5 is done, and `augur` is the third adopter (M6b).** Kit `main` judges hygiene, tests, coverage, CRAP, mutation and **16 of 43 laws** at tier 1, and this repository gates itself **`hard`** with no exemptions. `vigil` (#42, merged as `3aa33f2`), `simplex` (#51, merged as `236d927`) and `augur` (#19, merged as `65d9099`) run the gate as `binary-service` under **`ratchet`** with `judged_laws: 16`. That is 3 of 3 Hedronite repositories, which meets §19's M6 adopter bar. M6 is not done: M6c (leak and time laws, tier 2) is next. The 1.0 criterion in §19 also asks for CRAP caps recalibrated from the adopters' data, which is not done.
+**M5 is done, and `augur` is the third adopter (M6b).** Kit `main` judges hygiene, tests, coverage, CRAP, mutation and **17 of 43 laws** at tier 1, and this repository gates itself **`hard`** with no exemptions. `vigil` (#42, merged as `3aa33f2`), `simplex` (#51, merged as `236d927`) and `augur` (#19, merged as `65d9099`) run the gate as `binary-service` under **`ratchet`** with `judged_laws: 16`, on pins older than G-42. That is 3 of 3 Hedronite repositories, which meets §19's M6 adopter bar. M6 is not done: M6c (leak and time laws, tier 2) is next. The 1.0 criterion in §19 also asks for CRAP caps recalibrated from the adopters' data, which is not done.
 
 | Milestone | Contents |
 | --- | --- |
@@ -118,7 +118,7 @@ Draft. Protocol **0.5.0**. Package **0.0.0-dev**. No tag.
 | **M2** CRAP and ratchet (done) | Native CRAP: complexity, guard-neutral coverage, exemptions; `baseline` and the ratchet judge; Go-TOPS gates itself with CRAP on |
 | **M3** first adopter (done) | `vigil` gated under `ratchet`; the first ledger written on the pull request; the adopt, gate and review skills |
 | **M4** mutation (done) | An external-engine adapter judged on gotops' own diff, the survivor ledger, mutation on in this repository and in `vigil` |
-| **M5** laws and custody (done) | Protocol 0.4.7 and errata 1–3; 16 of 43 laws at tier 1; `gotops laws`; the law ratchet and acks; the `held` verdict; `/laws/` custody in CI; the kit under `enforce: hard`; `vigil` adopting as #42 (`3aa33f2`) |
+| **M5** laws and custody (done) | Protocol 0.4.7 and errata 1–3; the ✓ laws of 0.4.7 at tier 1; `gotops laws`; the law ratchet and acks; the `held` verdict; `/laws/` custody in CI; the kit under `enforce: hard`; `vigil` adopting as #42 (`3aa33f2`) |
 | **M6** (in progress) | M6a and M6b done: `simplex` and `augur` gated as `binary-service` under `ratchet`, so 3 of 3 Hedronite repos are gated and the M6 adopter bar is met. Next M6c (leak and time laws, tier 2) |
 | **M7** | Release tier: tier 3, distribution through `go tool`, SARIF and JUnit; law IDs frozen, protocol 1.0 declared |
 

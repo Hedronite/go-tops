@@ -6,5 +6,5 @@ import (
 )
 
 func TestSleep(t *testing.T) {
-	time.Sleep(time.Millisecond) // want "time.Sleep in tests"
+	time.Sleep(time.Millisecond) // want `synctest.Wait, or wait on a channel`
 }
