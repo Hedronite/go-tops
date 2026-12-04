@@ -3,7 +3,7 @@
 # The kit self-hosts under enforce: hard (M5 G6). CI reads .go-tops/report.json
 # and fails unless every enabled layer passes, all 16 v0.1 laws are judged with
 # none required_not_evaluated, and summary.enforced is true (§6.7, §17).
-protocol: "0.4.7"
+protocol: "0.5.0"
 version: "0.1.0"
 module: github.com/Hedronite/go-tops
 class: binary-cli

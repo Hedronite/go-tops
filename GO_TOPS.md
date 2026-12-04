@@ -1,7 +1,21 @@
 # Go-TOPS: Go Testing and Optimization Protocol Suite
 
-**Spec status:** 0.4.7 (0.4.6 was the previous revision) · **Date:** 2026-11-27 · **Owner:** Hedronite
+**Spec status:** 0.5.0 (0.4.7 was the previous revision) · **Date:** 2026-12-04 · **Owner:** Hedronite
 
+> **Changes from 0.4.7 to 0.5.0:** Leak law and deep layers (M6c). G-42 states its two forms,
+> its counting unit and what the profile form misses (§7, §8.2), and joins the required set of
+> the three launch profiles with its reader. Allocation budgets are ceilings
+> with a switch of their own, `layers.allocs`; `stress` takes a timeout; `bench` runs only on a
+> host that matches a label, never a host name. The `deep` job is defined, with whole-module
+> mutation sharded by package, by file only for a package over a shard's share, and never sampled
+> (§6.4, §11). The first `survivors` record is provisional until a `deep` run on the default
+> branch has checked it. A recorded `survivors` kind stays in
+> the baseline when it is empty, is read under `hard` too, and obeys the raise rule of every
+> entry. `baseline --status` reports a due
+> law-row raise and a due survivors ledger, which the ledger leg writes on a `protocol-change`
+> pull request; the raise is scoped to the newly judged laws (§6.7, §11). Protocol version
+> bumped.
+>
 > **Changes from 0.4.6 to 0.4.7:** Laws v0.1 protocol locks (M5 G1e): custom
 > `go/analysis` analyzers run in-process in `gotops`, with an optional standalone
 > `cmd/gotops-laws` multichecker (`go vet -vettool`); the law lint pass embeds an
@@ -87,7 +101,7 @@ Plus a practice layer (human and agent working rules, §13 and `AGENTS.md`) and 
 
 | Item | Value |
 |---|---|
-| Protocol version | **0.4.7** (0.4.6 was the previous revision; 1.0.0 is set by the criterion in §19) |
+| Protocol version | **0.5.0** (0.4.7 was the previous revision; 1.0.0 is set by the criterion in §19) |
 | Package version | 0.0.0 (unreleased) |
 | Language floor ("MSRV" analogue) | Go **1.26**, the oldest Go release still supported upstream (a policy: the floor moves when upstream drops support). The floor is a language version, compared in Go's own order (`go/version.Lang`), so a `go 1.26` and a `go 1.26.4` directive both meet it. Matrix tests floor and current (current: Go 1.27) |
 | Toolchain pin | The exact Go release in `go-tops.lock` (§10). `GOTOOLCHAIN=local` makes the `go` command use the toolchain it ships with and never reads the `toolchain` line, so a runner with another patch release would pass silently: the gate therefore checks that `go env GOVERSION` equals the pin (§3.1, G-33). A `toolchain` line is optional: with or without one, and whether the `go` line names a language version (`go 1.26`) or a patch release (`go 1.27.4`), the pin is the release in the lock |
@@ -95,9 +109,9 @@ Plus a practice layer (human and agent working rules, §13 and `AGENTS.md`) and 
 | golangci-lint | **v2.15.0** (exact; latest on 2026-11-17, released 2026-10-16; Go 1.27 support since v2.13.0) |
 | `gotestsum` | **v1.13.0** (exact; optional display wrapper over `go test -json`) |
 | `govulncheck` | **v1.9.0** (exact) |
-| `benchstat` | `golang.org/x/perf/cmd/benchstat` has no release tags, so a pseudo-version is pinned in `tools/go.mod` at adoption (§10); it runs at tier 2 only, on a named host (§3.1) |
+| `benchstat` | `golang.org/x/perf/cmd/benchstat` has no release tags, so a pseudo-version is pinned in `tools/go.mod` at adoption (§10); it runs at tier 2 only, on a host that matches `layers.bench.host` (§7) |
 | Mutation engine | `overlay`, built into `gotops`, over `go test -overlay`. No separate tool, so no pin of its own; its mutator set and accounting are §6.4 |
-| `goleak` | `go.uber.org/goleak` **v1.3.0** (exact; the leak check on Go 1.26; on 1.27 and later the `goroutineleak` profile in `runtime/pprof` is the stdlib alternative, and G5 states which layer uses which) |
+| `goleak` | `go.uber.org/goleak` **v1.3.0** (exact; `goleak.VerifyTestMain` satisfies G-42 on every Go release; on 1.27 and later the `goroutineleak` profile in `runtime/pprof` is the standard-library alternative, with the limits §7 states) |
 
 Tool versions were read from upstream release tags on 2026-11-17.
 
@@ -122,7 +136,7 @@ Gates run in this order. How a run proceeds past a failing gate, and which gates
 | 3 | **Coverage** | the profile of that run, merged with integration data (`go build -cover`, `GOCOVERDIR`, `go tool covdata`); then **`test -s`** on the merged profile | Profile exists and is non-empty; class floors met, in statements (§6.1) |
 | 4 | **CRAP** | native CRAP over the same profile + cyclomatic complexity (§6.2) | No production function above its cap (§6.2, §6.7) |
 | 5 | **Mutation (diff)** | mutation engine restricted to lines changed against the merge base of `origin/main` (§6.4) | No unexplained survivor (`unexplained_survivors_max` is 0, §6.4) |
-| 6 | **Class layers** | the layers that run a command (§7): timed fuzzing, stress, benchmark regression, allocation budgets, sanitizer legs for cgo classes, as the class requires. Allocation counts (`allocs/op`) are exact and gate at tier 1; time per op gates only at tier 2, on a named host, with `benchstat` significance. Leak checks, seed replay and `synctest` tests run inside the test run of gate 2 and are not layers | Per-class (§5) |
+| 6 | **Class layers** | the layers that run a command (§7): timed fuzzing, stress, benchmark regression, allocation budgets, sanitizer legs for cgo classes, as the class requires. Allocation budgets are ceilings on `allocs/op` and gate at tier 1; time per op gates only at tier 2, on a host that matches `layers.bench.host`, with `benchstat` significance. Leak checks, seed replay and `synctest` tests run inside the test run of gate 2 and are not layers | Per-class (§5) |
 | ★ | **Laws** | Go-TOPS analyzers (§8) | No `refuse`; no required law is `not-evaluated` (§3.3) |
 
 ★ The laws layer defines the floor and **executes last**, matching Rust-TOPS, where the laws layer
@@ -379,7 +393,7 @@ All numbers are **proposed** defaults. Tune on real repositories before 1.0.
 | CRAP cap | 8 (provisional) | 10 | 8 (provisional) | 10 | 8 (provisional) |
 | `unexplained_survivors_max` | **0** | **0** | **0** | **0** | **0** |
 | Race detector | required | required | required | required | required (+ stress) |
-| Leak detection (law G-42, §8.2; `goroutineleak` profile on Go 1.27, `goleak` on 1.26) | G-42 applies | G-42 applies | G-42 applies | G-42 applies | G-42 applies |
+| Leak detection (law G-42, §8.2; `goleak` on any release, or the `goroutineleak` profile on Go 1.27 and later) | G-42 applies | G-42 applies | G-42 applies | G-42 applies | G-42 applies |
 | `synctest` for time/concurrency | in the test run; G-08 forbids `time.Sleep` as a wait | in the test run; G-08 | in the test run; G-08 | in the test run; G-08 | in the test run; G-08 |
 | Fuzz targets (law G-43, on `layers.fuzz.targets`) | exported decoders | flag/arg parsers | input parsing | request decoders | queue/codec boundaries |
 | Benchmark regression gate | tier 2 | no | no | tier 2 | tier 2 |
@@ -421,14 +435,14 @@ A profile does not list which laws apply: that is the `classes` list of each law
 lists in `laws.required` the laws whose `not-evaluated` fails the gate (§3.3): the sixteen laws
 with a live reader in this release, the ✓ rows of §8.2. A law with no reader yet (G-41 is
 attested, G-42 and G-43 have no analyzer) applies to the class and is reported, and joins the
-required set when its reader lands. The CRAP caps and floors are those of §5.2. A repo declares
+required set when its reader lands: G-42 joins it with its reader, which M6c ships. The CRAP caps and floors are those of §5.2. A repo declares
 its own fuzz globs in `layers.fuzz.targets`, which G-43 reads.
 
 <!-- go-tops:example path=profiles/binary-cli.yaml schema=schema/go-tops.schema.json -->
 ```yaml
 # profiles/binary-cli.yaml
 class: binary-cli
-protocol: "0.4.7"
+protocol: "0.5.0"
 gates:
   coverage: { statements_floor: 70 }
   crap: { cap: 10, complexity: { err_guard_discount: true, wrap_functions: [] } }
@@ -444,7 +458,7 @@ laws:
 ```yaml
 # profiles/binary-service.yaml
 class: binary-service
-protocol: "0.4.7"
+protocol: "0.5.0"
 gates:
   coverage: { statements_floor: 75 }
   crap: { cap: 10, complexity: { err_guard_discount: true, wrap_functions: [] } }
@@ -460,7 +474,7 @@ laws:
 ```yaml
 # profiles/library-core.yaml
 class: library-core
-protocol: "0.4.7"
+protocol: "0.5.0"
 gates:
   coverage: { statements_floor: 85 }
   crap: { cap: 8, complexity: { err_guard_discount: true, wrap_functions: [] } }   # provisional (§5.2)
@@ -798,13 +812,32 @@ Keep the key explicit in every config so scores are comparable across repos.
 - **Allowance:** `unexplained_survivors_max` is **`0` in every class**. Any unexplained survivor
   fails the layer. The key stays in `go-tops.yaml` so the report states the limit; `0` is its only
   valid value.
-- Tier 2 runs the whole module on a schedule, with the same statuses and key; its run time can
-  reach hours on large modules. The unexplained survivors of that run are held by the `survivors`
-  ledger kind of §6.7: one count per file, and a count above the ledger's value fails. A legacy
-  survivor is debt that may only fall; a new survivor, or one in a file the ledger does not list,
-  fails (an absent entry means 0). The diff-scoped run at tier 1 has no such allowance:
-  `unexplained_survivors_max` stays 0. The tier 2 run and its ledger kind arrive with the deep
-  layers (M6, §19).
+- At `--max-tier 2` the mutation layer runs the whole module in place of the diff, with the same
+  mutators, statuses and key; on a schedule (§11) its run time can reach hours on large modules.
+  A mutant is judged by its own package's tests, as at tier 1. The engine interleaves packages
+  in its queue, so the test binaries of several packages run at once while one package's still
+  run one at a time. **Mutants are never sampled:** a per-file
+  count that may only fall needs the same mutant set on every run.
+- **Shards.** A run too long for one job is split. `gotops mutation-shard --shard <i>/<n>` runs
+  the tier 2 mutation over shard `i`'s files and writes `.go-tops/mutation-shard-<i>-of-<n>.json`,
+  which holds no verdict. **The assignment is a function of the tree and `n` alone.** The
+  planned mutants of each file are counted without running any, and the share of a shard is the
+  total divided by `n`, rounded up. A package whose planned count is over the share is split into
+  its files; every other package stays whole. These pieces are taken largest first, ties by path,
+  and each goes to the shard with the smallest planned count so far, ties to the lowest `i`. So
+  shards are cut by package, a package over the share by file, and the `n` shards partition the
+  module's production files. An estimate of wall time may choose `n`, never the assignment.
+  `gate --max-tier 2 --mutation-shards <dir>` takes the mutation layer's results from those files
+  instead of running the engine, and fails when a shard is missing, a file is in two shards or in
+  none, or a shard was run at another `HEAD`. The verdict is taken on the per-file counts of all
+  shards.
+- The unexplained survivors of a tier 2 run are held by the `survivors` ledger kind of §6.7: one
+  count per file, and a count above the ledger's value fails. A legacy survivor is debt that may
+  only fall; a new survivor, or one in a file the ledger does not list, fails (an absent entry
+  means 0). A timed-out mutant counts as killed at both tiers, so a mutant that times out in one
+  run and lives in another moves its file's count; the report's `timed_out_keys` names them. The
+  diff-scoped run at tier 1 has no such allowance: `unexplained_survivors_max` stays 0. The kit
+  ships the tier 2 run and its ledger kind in M6c (§19); until then `baseline` refuses the kind.
 
 ### 6.5 Law verdicts
 
@@ -839,9 +872,16 @@ profile that requires laws fails while no reader judges them (§3.3), so the kit
 
 | Mode | What fails |
 |---|---|
-| `hard` | A production function above the CRAP cap; a package below its coverage floor; any lint finding; any law verdict `refuse`; an unexplained mutation survivor |
+| `hard` | A production function above the CRAP cap; a package below its coverage floor; any lint finding; any law verdict `refuse`; an unexplained mutation survivor (in a tier 2 run, one above its `survivors` entry, below) |
 | `ratchet` | The `hard` rules, except where the ledger below holds an entry for the thing that failed: that entry's limit applies instead. Two further limits exist only here: suppression counts and the exemption count |
 | `advisory` | Nothing. Needs the `advisory` key (§9); the report prints the run as not enforced. The baseline cannot be written |
+
+**One kind under `hard`.** The `survivors` kind (below) is tier 2 debt, which no tier 1 rule
+judges, so it is read under `hard` as well as under `ratchet`. A `hard` repository's baseline
+holds that kind alone, beside the `build` and `judged_laws` every baseline records, and its tier 1
+rules are unchanged. A legacy survivor that an entry holds is therefore ledger debt under `hard`,
+not a failure, and the custody rules of this section, the raise rule included, bind that kind as
+under `ratchet`.
 
 **Under `advisory`.** `gotops gate` exits 0 for any run that starts, whatever its layers and laws
 found. Codes 2, 3 and 4 still apply, because they are decided before any layer runs (§12.2), and
@@ -917,12 +957,24 @@ build equals the recorded one is the **ledger leg**.
   what was **measured**, not what **passed**. It writes when the tests are green and every
   feeding layer produced non-empty output (a non-empty coverage profile, a CRAP report with at
   least one production function, saved lint output). Red thresholds do not stop it; red tests or
-  an empty output do. It records what was measured and the build it measured under. It refuses when a ledger exists and under `advisory`. A repo with nothing
+  an empty output do. It records what was measured and the build it measured under. It refuses when a ledger exists and under `advisory` (`--init --kind survivors`, below, adds a kind to an existing baseline). A repo with nothing
   over the line gets a valid file with an empty ledger.
-- A ledger kind fed only by tier 2 (`survivors`) is recorded the same way, from a tier 2 run:
-  `baseline --init --kind survivors`. Until it is recorded, that kind is absent and holds at its
-  `hard` form. The tier 2 run and this kind arrive with the deep layers (M6, §19); until then
-  `baseline` refuses the kind.
+- A ledger kind fed only by tier 2 (`survivors`) is recorded the same way, from a tier 2 run on
+  the ledger leg: `baseline --init --kind survivors` (with `--mutation-shards <dir>` for a
+  sharded run, §6.4). It adds that kind to the baseline, writing the file where there is none, changes nothing else, and refuses when the kind is already recorded. Until it is recorded, the kind
+  is absent and holds at its `hard` form. **Once recorded it stays in the file**, as
+  `ledger.survivors`, even when it is empty, so that a run which found no survivor is not read as
+  a run that never happened; a plain write keeps the key. The kit ships the run and the kind in
+  M6c; until then `baseline` refuses it.
+- **Newly judged laws.** Under `ratchet`, a kit release can judge a law its predecessor did not. The baseline
+  records `judged`, the sorted IDs of the laws its writing run judged; a baseline without the key
+  was written before 0.5.0 and holds the laws 0.4.x judged for the class: those of G-02, G-07,
+  G-08, G-11, G-12, G-16, G-17, G-18, G-19, G-25, G-26, G-33, G-34, G-37, G-38 and G-40 that
+  apply to it. `baseline --accept-regression --new-laws --reason <text> --owner <handle>` records
+  the rows of the laws the run judges and `judged` does not hold, adds those IDs and raises
+  `judged_laws`; every row it adds has a `regressions` record. **It changes nothing else:** no
+  other entry is added, raised or lowered. It writes even when the new laws have no instance.
+  Without `--new-laws`, `--accept-regression` keeps its meaning: every raised or added entry.
 - Every later write only lowers. It lowers a value, removes an entry that is no longer over
   the line, and raises `judged_laws`. It never adds an entry and never raises one.
 - **A function the ledger leg does not compile** (§6.2) gets no `functions` entry, from `--init`
@@ -940,6 +992,16 @@ build equals the recorded one is the **ledger leg**.
   compares the file with its copy at the diff base (§6.4) and fails a raised or added entry, or
   a lowered `judged_laws`, that has no matching `regressions` record. A record is removed by the
   write that pays the entry back to its earlier value.
+- **The `survivors` kind moves like every other.** Once the diff base holds the kind, `gate` on
+  the ledger leg fails a raised or added `survivors` entry that has no matching `regressions`
+  record, at tier 1 as at tier 2 and under `hard` as under `ratchet`: it compares the file with
+  its copy at the diff base and needs no tier 2 run. The pull request that first records the kind
+  is its first ledger, whose entries need no record; the first `deep` run on the default branch
+  checks them (below). The kind is measured by tier 2, so every later write of it takes a tier 2
+  run on the ledger leg (§11): `baseline --kind survivors` lowers entries and removes paid ones,
+  and with `--accept-regression --reason <text> --owner <handle>`, on a `protocol-change` pull
+  request, raises or adds them with their records. Neither changes another kind, and a plain
+  `baseline` without `--kind` leaves every `survivors` value as it is.
 - **First ledger.** When the diff base has no `.go-tops/baseline.json`, the file is a first
   ledger, and there is no copy to compare it with. `gate` accepts it without `regressions`
   records only if every entry equals what this run measures (a `functions` value within 0.01;
@@ -951,7 +1013,18 @@ build equals the recorded one is the **ledger leg**.
   function the ledger leg cannot measure. Any entry
   above its measured value fails, so a hand-written ledger cannot carry extra allowance. A kind
   that the base copy lacks (the tier 2 `survivors` kind, recorded later) is a first ledger for
-  that kind and is checked the same way against the run that recorded it.
+  that kind. A tier 1 run measures no survivors, so it applies no first-ledger check to it; the
+  raise rule above, which only compares two files, still applies.
+- **The first `survivors` record is provisional.** The run that records the kind does not check
+  it: its own output equals its measurement by construction. The check is applied by the first
+  `deep` run on the default branch after the record lands: every entry must equal what that run
+  measures, and a file with a survivor and no entry fails. The one allowance is for the keys in
+  the recording run's `timed_out_keys`, which the write keeps in the baseline as
+  `survivors_timed_out`: a survivor with one of those keys may be counted or not. Until a `deep`
+  run has passed this check the record is provisional, and the check applies to each `deep` run
+  (§11). A check that fails is repaired by a `--kind survivors` write (§11), which replaces
+  `survivors_timed_out` with its own run's keys; the record stays provisional and the next `deep`
+  run checks it. From then on the count may only fall.
 - Under `ratchet` a missing baseline fails; deleting the file is not a reset.
 - Legacy findings stay in the ledger. They are not wrapped in `//nolint` or `//tops:ack` to zero
   the count: the `suppressions` limit holds that route shut.
@@ -1003,9 +1076,10 @@ measuring run is `baseline --init` itself, so no step is a red gate.
 8. A PR deletes tested code. In a package at or over its floor the PR passes while the package
    stays at or over it. In a package the ledger lists as under its floor, the percentage may
    fall but the uncovered-statement count does not rise, so the package does not fail.
-9. From M6, before the nightly tier 2 job is enabled, one tier 2 run records the legacy survivors:
-   `gotops baseline --init --kind survivors`. The nightly then fails only on a survivor
-   that is new or in a file whose count rose.
+9. Before the `deep` schedule is enabled, one tier 2 run records the legacy survivors:
+   `gotops baseline --init --kind survivors`, on the ledger leg of a `protocol-change` pull
+   request (§11). The `deep` job then fails only on a survivor that is new or in a file whose
+   count rose.
 10. CI runs `gotops gate` (§11) on the adoption PR. The base still has no baseline, so the
     first-ledger rule applies again and the run is green on step 5's commit.
 
@@ -1100,14 +1174,14 @@ inside the single test run of gate 2 is part of that run, not a layer.
 
 | Rust-TOPS layer | Go-TOPS layer | Command | Tier |
 |---|---|---|---|
-| Fuzz | Timed fuzzing, one run per target | `go test -run='^$' -fuzz='^FuzzName$' -fuzztime=…` | 2 |
-| Miri / sanitizers (UB detection) | Stress repetition; sanitizer legs for cgo classes | `go test -race -count=N`; `go test -msan` / `-asan` | 2 |
+| Fuzz | Timed fuzzing, one run per target | `go test -run='^$' -fuzz='^Name$' -fuzztime=<layers.fuzz.timed.duration>`, in the target's package | 2 |
+| Miri / sanitizers (UB detection) | Stress repetition; sanitizer legs for cgo classes | `go test -race -count=<layers.stress.count> -timeout=<layers.stress.timeout> ./...`; `go test -msan` / `-asan` | 2 |
 | Kani (formal) | *No Go equivalent.* Not a Go-TOPS layer, so it does not appear in config or the report | n/a | n/a |
-| Callgrind (perf) | Allocation budgets: allocation counts are exact, so they gate on any runner | `go test -run='^$' -bench=. -benchmem -benchtime=1x`, `allocs/op` against the budget; a `testing.AllocsPerRun` assertion runs inside the test run | 1 |
-| Callgrind (perf) | Benchmark regression vs baseline: time per op varies with the host, so it gates only on a named host with `benchstat` significance | `go test -run='^$' -bench=. -count=N`, `benchstat` | 2 |
+| Callgrind (perf) | Allocation budgets: a ceiling on `allocs/op` per named benchmark, which gates on any runner | `go test -run='^$' -bench=<name> -benchmem -benchtime=1x`, `allocs/op` at most the budget; a `testing.AllocsPerRun` assertion runs inside the test run | 1 |
+| Callgrind (perf) | Benchmark regression vs baseline: time per op varies with the host, so it gates only on a host that matches `layers.bench.host`, with `benchstat` significance | `go test -run='^$' -bench=. -count=10`, `benchstat` | 2 |
 | `cargo deny` | Dependency policy and vulnerabilities | `govulncheck ./...`, `golangci-lint run` (`depguard`), `go mod verify` | 1 |
 | MSRV job | Language-floor job: build and test on the `go` floor | `go test ./...` on the floor toolchain (CI matrix, §11) | 1 |
-| Feature matrix | Build-tag × `CGO_ENABLED` × OS/arch matrix | `go test ./...` per leg (CI matrix, §11) | 2 |
+| Feature matrix | Build-tag × `CGO_ENABLED` × OS/arch matrix | `go test ./...` on native runners, compile only elsewhere (CI matrix, §11) | 2 |
 
 **What is not a layer, and where it went.**
 
@@ -1120,12 +1194,38 @@ inside the single test run of gate 2 is part of that run, not a layer.
 | Fuzz targets, "for flag/arg parsers", "for request decoders" | Law **G-43** (§8.2): a fuzz target exists for each function matching a declared `layers.fuzz.targets` glob |
 | Race detection | A flag on the test run: `-race` |
 
-**Leak checks by Go version.** On Go 1.27 and later the `goroutineleak` profile in
-`runtime/pprof` is the standard-library leak check: it needs no dependency and reports goroutines
-that can never run again, but it can miss a leak that a global still reaches. On Go 1.26, the
-floor, the profile is not available and the check is `goleak.VerifyTestMain`
-(`go.uber.org/goleak`). G-42 names both forms (§8.2) and accepts the profile only where the
-module's `go` directive is 1.27 or later.
+**Leak checks.** `goleak.VerifyTestMain(m)` (`go.uber.org/goleak`) is a leak check on every Go
+release. On a module whose `go` line is 1.27 or later the `goroutineleak` profile in
+`runtime/pprof` is also accepted: `TestMain` calls `m.Run`, writes the profile with `WriteTo`,
+and only then reads `Count()`, which stays 0 until a write has run a detection cycle. The profile
+needs no dependency, but it reports only goroutines blocked on a primitive that nothing can
+reach: it misses one blocked on a package-level channel, one in a long sleep and one spinning,
+all of which `goleak` reports. G-42 (§8.2) states both forms.
+
+**What each of the four layers needs.** Each one that is on and has no input is `not-run`; each
+one that is off, or may not run here, is `skip` with the reason.
+
+- **`fuzz` (tier 2).** `layers.fuzz.targets` names the targets. One run per matched function, for
+  `layers.fuzz.timed.duration` (default `30s`). A crasher fails the layer, and its input is saved
+  under `.go-tops/fuzz/<package>/<Name>/`, beside the report. A layer that is on and matches no
+  function is `not-run`.
+- **`stress` (tier 2).** `layers.stress.count` (default 10) and `layers.stress.timeout` (default
+  `60m`), which is passed as `-timeout`: `go test`'s own limit of ten minutes per package is
+  shorter than a repeated run of a slow package. Any failed test or race fails. A class that does
+  not require the layer (§5.2) may turn it off with a reason that names what fails under it.
+- **`allocs` (tier 1).** `layers.allocs.budgets` lists `benchmark` (`<package>:<name>`, a
+  sub-benchmark included) and `allocs_per_op`. A run passes when each measured `allocs/op` is at
+  most its budget. **A budget is a ceiling, not an expected value:** counts differ between runs
+  of one tree, so a budget carries headroom. A budget whose benchmark the run does not report
+  fails. Without `layers.allocs` the layer is `skip`, "no allocation budgets declared". The layer
+  has its own switch: `layers.bench` does not switch it.
+- **`bench` (tier 2).** `layers.bench.host` is a label, never a machine's name, and a layer that
+  is on must set it. The layer runs only where the environment variable `GOTOPS_BENCH_HOST`
+  equals the label; anywhere else it is `skip`, "not the named benchmark host", and never
+  `pass`. It compares `-count=10` results with `layers.bench.baseline` through `benchstat` and
+  fails on a significant regression above `layers.bench.regression_pct`.
+
+The kit ships the four layers in M6c (§19); until then each is a stub: `not-run` when on.
 
 **An enabled layer with no command is `not-run` and fails the gate**, and **a mapped tool that
 is missing is `tool-missing` and fails the gate** (§3.3). A layer drops out of a run only when
@@ -1250,7 +1350,7 @@ counts in the catalog but is neither active nor v0.1.
 | G-08 | Tests never call `time.Sleep` to wait for concurrency; use `synctest` | R | an | ✓ |
 | G-09 | Fire-and-forget work from a request uses `context.WithoutCancel`, a bound, and a shutdown path | A | an (heuristic) | |
 | G-10 | (`tui-app`) The Bubble Tea model is mutated only inside `Update`; no model writes from goroutines or `tea.Cmd` closures | R | an | |
-| G-42 | A package with a `go` statement in non-test code has a leak check in `TestMain`. On a module whose `go` directive is below 1.27 that is a call to `goleak.VerifyTestMain(m)` in the package's `TestMain`; `goleak.VerifyNone` takes a `testing.TB`, which `TestMain` does not have, so it does not satisfy the law. On 1.27 or later it is that call, or a call to `pprof.Lookup("goroutineleak")` after the call to `m.Run`, whose profile's `Count()` decides the exit code. The predicate is syntactic: goroutines that a called library starts are not seen | R | an | |
+| G-42 | A package with a `go` statement in non-test code has a leak check in `TestMain`: a call to `goleak.VerifyTestMain(m)`, on any Go release, or, only where the module's `go` line is 1.27 or later, the `goroutineleak` profile: after `m.Run`, `pprof.Lookup("goroutineleak")` is written with `WriteTo`, and only then is its `Count()` read, which decides the exit code. `goleak.VerifyNone` does not satisfy it. A `TestMain` in the package or in its external test package counts. One finding per non-test `go` statement. The predicate is syntactic: goroutines that a called library starts are not seen | R | an | |
 
 **Errors**
 
@@ -1383,7 +1483,7 @@ depth fails.
 
 <!-- go-tops:example path=config/go-tops.example.yaml schema=schema/go-tops.schema.json -->
 ```yaml
-protocol: "0.4.7"            # must match the schema's protocol constant
+protocol: "0.5.0"            # must match the schema's protocol constant
 version: "0.1.0"             # this config's version (non-empty)
 module: github.com/acme/myapp
 class: binary-cli            # one of the schema's classes
@@ -1420,7 +1520,8 @@ gates:
 
 layers:
   fuzz:   { targets: ["./internal/spec:Parse*"], timed: { duration: 5m } }
-  stress: { count: 20 }
+  stress: { count: 20, timeout: 60m }
+  allocs: { budgets: [{ benchmark: "./internal/spec:BenchmarkParse", allocs_per_op: 12 }] }
   bench:  { enabled: false, reason: "binary-cli does not gate benchmarks" }
 
 laws:
@@ -1446,10 +1547,13 @@ it.
 |---|---|---|
 | `advisory.reason`, `advisory.owner`, `advisory.expires` | text, handle, date | Required when `enforce: advisory`, invalid otherwise. `check` fails once `expires` has passed (§6.7) |
 | `laws.required` | list of law IDs | Each law is in the catalog, applies to the class (§8.3), has an `analyzer` or `tool` reader and is at tier 1 or below. `go-tops.yaml` may add IDs and may not remove or override the profile's (§3.3) |
-| `enabled`, `reason`, `expires` | boolean, text, date | `enabled: false` is the only way to turn a layer off and requires a non-empty `reason`, printed with the `skip` (§3.3). A run must measure something: `gates.hygiene`, `gates.tests` and `gates.coverage` have no `enabled` key and cannot be off. `gates.crap` and `gates.mutation` may be `enabled: false` only with a `reason` and a dated `expires`; every disabled gate is listed in the report with both, and `check` fails once `expires` has passed. The class layers of §7 (`layers.fuzz`, `layers.stress`, `layers.bench`) may be off with a `reason` alone |
+| `enabled`, `reason`, `expires` | boolean, text, date | `enabled: false` is the only way to turn a layer off and requires a non-empty `reason`, printed with the `skip` (§3.3). A run must measure something: `gates.hygiene`, `gates.tests` and `gates.coverage` have no `enabled` key and cannot be off. `gates.crap` and `gates.mutation` may be `enabled: false` only with a `reason` and a dated `expires`; every disabled gate is listed in the report with both, and `check` fails once `expires` has passed. The class layers of §7 (`layers.fuzz`, `layers.stress`, `layers.allocs`, `layers.bench`) may be off with a `reason` alone |
 | `layers.fuzz.targets` | list of globs | `<go list package pattern>:<function-name glob>`, read by G-43 (§8.2) |
-| `layers.fuzz.timed.duration` | duration | The `-fuzztime` of the tier 2 fuzz layer (§7) |
-| `layers.stress.count` | integer ≥ 2 | The `-count` of the tier 2 stress run (§7) |
+| `layers.fuzz.timed.duration` | duration | The `-fuzztime` of each target of the tier 2 fuzz layer; default `30s` (§7) |
+| `layers.stress.count` | integer ≥ 2 | The `-count` of the tier 2 stress run; default 10 (§7) |
+| `layers.stress.timeout` | duration | The `-timeout` of the stress run; default `60m` (§7) |
+| `layers.allocs.budgets` | list of `benchmark`, `allocs_per_op` | Ceilings on `allocs/op` for the tier 1 allocation layer (§7) |
+| `layers.bench.host` | label | The label `GOTOPS_BENCH_HOST` must equal for the benchmark gate to run; required when the layer is on. Never a machine's name (§7) |
 | `layers.bench.baseline`, `layers.bench.regression_pct` | path, number | The tier 2 benchmark gate (§7) |
 | `gates.coverage.statements_floor` | number, 0 to 100 | The floor on statement coverage (§5.2, §6.1). Renamed from `lines_floor`; the report's `lines_pct` is `statements_pct` |
 | `gates.crap.cap` | number ≥ 1 | One cap per class (§5.2) |
@@ -1531,7 +1635,7 @@ identical to the file and validates the file against the schema.
 
 <!-- go-tops:example path=config/go-tops.example.lock schema=schema/lock.schema.json -->
 ```yaml
-protocol: "0.4.7"               # must match the schema protocol constant
+protocol: "0.5.0"               # must match the schema protocol constant
 toolchain: go1.27.4             # go env GOVERSION must equal this
 
 trust:
@@ -1593,8 +1697,36 @@ runs tools one by one can be green while the gate is red.
 | Job | Trigger | Content |
 |---|---|---|
 | `gate` | pull request, push to `main` | Checkout with `fetch-depth: 0` (the mutation diff needs history, §6.4); the pinned toolchain; `go tool -modfile=tools/go.mod gotops gate` (tier ≤ 1); upload `.go-tops/` (`report.json` and the saved lint and coverage output, without the downloaded binaries and without `baseline.json`) with `if: always()`. Legs: `ubuntu-latest` at `{GO_CURRENT}` (the full gate); `macos-latest` at `{GO_CURRENT}` (the full gate); `ubuntu-latest` with `GOTOOLCHAIN` set to the release the module's `go` line names (`{GO_FLOOR}`, kept whole: `go 1.27.0` runs the release 1.27.0, and `go 1.26` runs the latest 1.26 patch release; when `{GO_FLOOR}` names a release, `go_current` names the pinned release, because Go orders the release 1.27.0 above the language version 1.27), running `go build ./...` and `CGO_ENABLED=1 go test -race -shuffle=on -count=1 ./...` in place of the gate (the language-floor leg, below) |
-| `deep` | schedule | `gotops gate --max-tier 2`: timed fuzzing, full-module mutation, long `-race -count=N` stress, benchmark time per op on a named host with `benchstat` significance, and the build-tag × `CGO_ENABLED=0/1` × GOOS/GOARCH matrix |
+| `deep` | schedule, `workflow_dispatch` | `gotops gate --max-tier 2`, in `.github/workflows/go-tops-deep.yml` (below) |
 | `release` | tag | `gotops gate --max-tier 3`: reproducible-build verification, binary `govulncheck`, SBOM and signature check |
+
+**The `deep` job.** The drop-in's second workflow, `.github/workflows/go-tops-deep.yml`, runs on
+a schedule and by hand, on `ubuntu-latest` at `{GO_CURRENT}`, with `fetch-depth: 0`,
+`permissions:` of `contents: read` and `actions: read`, actions pinned by commit SHA and the same
+pinned linter. It runs `gotops gate --max-tier 2`: timed fuzzing, whole-module mutation,
+`stress`, allocation budgets and `bench`, which skips on a hosted runner (§7). Every job states
+its `timeout-minutes`, and no hosted job exceeds the runner's six hours, so a module whose
+mutation run does not fit runs it as a matrix of shard jobs (`gotops mutation-shard`, §6.4)
+followed by the gate job with `--mutation-shards`; a failed or missing shard fails the run. Every
+job uploads its report.
+
+- **The matrix.** Tests run only on native runners: `CGO_ENABLED=0 go test ./...` on
+  `ubuntu-latest` (`linux/amd64`) and on `macos-latest` (`darwin/arm64`). `linux/arm64` and
+  `darwin/amd64` are compiled only, with `go build ./...` and `go test -c -o /dev/null ./...`,
+  which run nothing. A repo adds a build-tag entry by a CODEOWNERS-reviewed edit.
+- **Not before the record.** The job's first step reads `gotops baseline --status`. While it says
+  `survivors-due`, the run does no tier 2 work, and says that the kind is recorded on a
+  `protocol-change` pull request. So the schedule takes effect only once the record is on the
+  default branch.
+- **The first run after the record.** The job asks whether an earlier run of itself on the default
+  branch has passed at a commit that holds the `survivors` kind. While none has, the record is
+  provisional and the gate runs with `--first-record survivors`, which applies the check of §6.7.
+- **Writing the kind later.** A dispatch of this workflow on a pull request's branch, with the
+  input `survivors` set to `lower` or `raise` (and for `raise` a reason, an owner and the
+  pull request's `protocol-change` label), runs the
+  tier 2 mutation on the ledger leg, then `baseline --kind survivors`, with
+  `--accept-regression` for `raise`, and uploads `.go-tops/baseline.json` as `go-tops-baseline`
+  to be committed to that branch unchanged.
 
 CI rules (carried from Rust-TOPS's lessons):
 
@@ -1627,21 +1759,46 @@ CI rules (carried from Rust-TOPS's lessons):
   says a first ledger is due: the leg runs `baseline --init` on its own build, uploads
   `.go-tops/baseline.json` as the `go-tops-baseline` artifact and fails the run until that file is
   committed, unchanged. Exit 1 with `present`, `deleted` or `not-ratchet` runs the gate and its judge
-  as usual. Any other pair, a missing or unknown state included, fails the run. The macOS leg asks
+  as usual. Any other pair, apart from the two later due states below, a missing or unknown state included, fails the run. The macOS leg asks
   the same and, while a first ledger is due, runs no gate: it has no ledger to read. The ledger
   travels only in the `go-tops-baseline` artifact. The manual run (`workflow_dispatch`, `init` or `refresh`) stays for a
   repository whose workflow is on the default branch.
+- **Law rows and survivors ride a `protocol-change` pull request.** A new kit release can judge a
+  new law, and a repository's first tier 2 record has no entry to extend; the ledger leg's build
+  writes both on the pull request. `baseline --status` reports them, with exit 0 like every due
+  write: `law-rows-due`, under `ratchet` only, when the baseline exists and the release judges a
+  law for the class that its `judged` does not hold (§6.7), naming the IDs in `laws`;
+  `survivors-due` when no law rows are due, the mutation gate is on and the baseline records no
+  `survivors` kind, under `ratchet` or `hard`. The writes happen only on a `pull_request` labeled
+  `protocol-change`:
+  - **Law rows:** the ubuntu leg runs `baseline --accept-regression --new-laws`. The reason comes
+    from the pull request in an environment variable, never spliced into the script, and the
+    owner from CODEOWNERS.
+  - **Survivors:** a whole-module run does not fit the `gate` job's `timeout-minutes: 30`, so the
+    write runs in jobs of its own in the same workflow, on the ledger leg's runner and toolchain,
+    in the shard form: shard jobs (`gotops mutation-shard`, §6.4), then a write job that runs
+    `baseline --init --kind survivors --mutation-shards`; each states `timeout-minutes: 360`. It
+    keeps the run's `timed_out_keys` in the baseline (§6.7) and uploads the mutation results.
+
+  Either write uploads `.go-tops/baseline.json` as `go-tops-baseline` and fails the run until that
+  file is committed unchanged. **Without the label the run fails and names the label.** While law
+  rows are due the macOS leg runs no gate; while only the `survivors` kind is due the gate legs
+  run as usual and the write job holds the run red.
+- **Labeling starts a run.** The drop-in's `pull_request` trigger lists `opened`, `synchronize`,
+  `reopened`, `labeled` and `unlabeled`: without the label events a label added after the push
+  starts nothing, and a rerun replays the old event with the old labels.
 - **No `law-diff` job in the adopter drop-in.** An adopter has no law files to diff. The risk on
   the adopter's side is an edit to the files that set the gate, so the drop-in ships a CODEOWNERS
-  fragment covering `go-tops.yaml`, `.go-tops/`, `go-tops.lock`, `tools/` and
-  `.github/workflows/go-tops.yml`. The Go-TOPS repo keeps its own `law-diff` check, which fails
+  fragment covering `go-tops.yaml`, `.go-tops/`, `go-tops.lock`, `tools/`,
+  `.github/workflows/go-tops.yml` and `.github/workflows/go-tops-deep.yml`. The Go-TOPS repo keeps its own `law-diff` check, which fails
   PRs that weaken or remove a law without a protocol-change label.
-- **The first tier 2 run checks the `survivors` ledger kind.** That kind is fed only by the
-  whole-module mutation run, so the first-ledger check of §6.7 cannot run for it at tier 1: the
-  first `deep` run that records it applies the check, and it passes only when each entry equals
-  what that run measured. Until then the kind is absent and holds at its `hard` form, so the
-  `deep` schedule is enabled after `gotops baseline --init --kind survivors` has run once. Both
-  arrive with the deep layers (M6, §19).
+- **The first `deep` run on the default branch checks the `survivors` record.** That kind is fed
+  only by the whole-module mutation run, so no tier 1 run can check it, and the pull request that
+  records it commits what its own run wrote. The record is provisional until a `deep` run has
+  passed the first-ledger check of §6.7. From the pull request on, the raise rule binds the kind
+  as it binds every other: `gate` fails a raised or added `survivors` entry with no matching
+  `regressions` record. Until the kind is recorded it is absent and holds at its `hard` form. The
+  kit ships the `deep` job and these writes in M6c.
 - A layer the class requires runs in these jobs; none ships as a commented-out job. A layer is
   off only by `enabled: false` with a reason, and for `crap` and `mutation` also a dated `expires`
   (§3.3, §7).
@@ -1658,8 +1815,9 @@ CI rules (carried from Rust-TOPS's lessons):
 |---|---|
 | `init --class <c>` | Writes `go-tops.yaml`, `go-tops.lock`, `tools/go.mod` with its pins (added to the file, without removing a line, where one exists), `.go-tops/golangci.yml` (the kit's style rules; the adopter's own `.golangci.yml` is never written or changed), the workflow, the CODEOWNERS fragment, `justfile`, the `.gitignore` block and the adoption record `GO-TOPS.md`. It writes no laws config: the kit embeds it. Where `AGENTS.md` exists it writes only between `<!-- go-tops:begin -->` and `<!-- go-tops:end -->`, replacing the block on a re-run and appending the pair when absent; one marker without the other is a configuration error. Where `AGENTS.md` is absent it creates the file with the block. A CODEOWNERS owner taken from the module path, not from `--owner`, is flagged in a note, because a bare organisation is not a valid owner (a user or `@org/team` is): `init` warns and does not refuse. Refuses to overwrite any other existing file without `--force`. |
 | `check` | Validates `go-tops.yaml` against the **JSON Schema** (full validation, an improvement over Rust-TOPS's partial checks), plus semantic checks: protocol id, non-empty version, module name, language floor ≤ current, `gates.crap.cap` not above the class column of §5.2 and `gates.coverage.statements_floor` not below it (a class with no column takes the cap 8 and the floor 90% of §5.2), an `enabled: false` without a `reason`, a disabled `gates.crap` or `gates.mutation` without an `expires` that has not passed, an `enabled` key on `gates.hygiene`, `gates.tests` or `gates.coverage`, every `laws.required` ID in the catalog, applying to the class, with a reader and at tier 1 or below, every exemption well formed and unexpired (§6.8), every entry of `.go-tops/survivors.yaml` valid against `survivorEntry`, with an `expires` that is a real day after today (UTC), and every entry of `.go-tops/acks.yaml` valid against `ackEntry` in `schema/core.schema.json` (§6.4, §3.3), `go-tops.lock` valid against `schema/lock.schema.json` (§10), `enforce: advisory` carrying the `advisory` key (reason, owner, an `expires` that has not passed), and under `ratchet` the baseline file exists and is clean against `HEAD`. |
-| `baseline` | Writes `.go-tops/baseline.json` (§6.7), the only command that does. `--init` measures and writes the first ledger, with the build it ran under, when the tests are green and every feeding layer produced non-empty output (thresholds may be red); `--init --kind survivors` records the tier 2 survivor counts the same way, from M6; until then the kind is refused. A plain `baseline` only lowers entries and removes paid ones. `--accept-regression --reason <text> --owner <handle>` is the one way to raise an entry or lower `judged_laws` (the PR carries the `protocol-change` label). `--rename <old-key> <new-key>` moves one key. Refused under `advisory`, and `--init` is refused when a ledger exists. Every write after `--init` runs on the ledger leg, the run whose build equals the `build` the file records (§6.7); on any other leg it exits 1 and names the ledger build. `--init` is run on the build of the leg the repo names as its ledger leg. `--status [--base <ref>]` writes nothing and prints one JSON line whose `state` is `first-ledger-due` (exit 0: `enforce` is `ratchet` and neither the base ref's tree nor the working tree has a ledger), `present`, `deleted` or `not-ratchet` (exit 1; `deleted` is a ledger the diff base or `HEAD` has and the tree lacks, which `--init` refuses too; `not-ratchet` is `enforce: advisory` or `hard`, which keep no first ledger), or `error` (exit 2: it cannot tell, which a caller treats as a failure). |
-| `gate` | Runs every enabled layer at or below `--max-tier` (default 1), in order, each judged (§3.5), laws last. Options: `--max-tier N`, `--fail-fast`, `--dry-run` (refused in CI), `--base <ref>`, `--json`, `--only <layer>` (a range that leaves a required law out ends `partial` and is refused in CI). A mapped tool that is missing is `tool-missing` and exits 1. Under `ratchet` the judgment against the ledger is made on the ledger leg only and is `skip` elsewhere (§6.7). Exit codes: §12.2. |
+| `baseline` | Writes `.go-tops/baseline.json` (§6.7), the only command that does. `--init` measures and writes the first ledger, with the build it ran under, when the tests are green and every feeding layer produced non-empty output (thresholds may be red); `--init --kind survivors [--mutation-shards <dir>]` records the tier 2 survivor counts the same way, under `ratchet` or `hard`; `--kind survivors` lowers that kind from a tier 2 run and, with `--accept-regression`, raises or adds its entries (§6.7); the recording write keeps the run's `timed_out_keys` as `survivors_timed_out`. Without `--kind`, no write changes a `survivors` value. The kit ships these in M6c and refuses the kind until then. A plain `baseline` only lowers entries and removes paid ones. `--accept-regression --reason <text> --owner <handle>` is the one way to raise an entry or lower `judged_laws` (the PR carries the `protocol-change` label); with `--new-laws` it records only the rows of newly judged laws and changes nothing else (§6.7). `--rename <old-key> <new-key>` moves one key. Refused under `advisory`, and `--init` is refused when a ledger exists (`--init --kind survivors` only when that kind is recorded). Every write after `--init` runs on the ledger leg, the run whose build equals the `build` the file records (§6.7); on any other leg it exits 1 and names the ledger build. `--init` is run on the build of the leg the repo names as its ledger leg. `--status [--base <ref>]` writes nothing and prints one JSON line whose `state` is, with exit 0 for a due write, `first-ledger-due` (`enforce` is `ratchet` and neither the base ref's tree nor the working tree has a ledger), `law-rows-due` or `survivors-due` (§11); or `present`, `deleted` or `not-ratchet` (exit 1; `deleted` is a ledger the diff base or `HEAD` has and the tree lacks, which `--init` refuses too; `not-ratchet` is `enforce: advisory`, or `hard` with no `survivors` write due), or `error` (exit 2: it cannot tell, which a caller treats as a failure). |
+| `gate` | Runs every enabled layer at or below `--max-tier` (default 1), in order, each judged (§3.5), laws last. Options: `--max-tier N`, `--fail-fast`, `--dry-run` (refused in CI), `--base <ref>`, `--json`, `--only <layer>` (a range that leaves a required law out ends `partial` and is refused in CI), `--mutation-shards <dir>` (with `--max-tier 2`: the mutation layer reads shard results, §6.4), `--first-record survivors` (with `--max-tier 2`: the check of §6.7 for a provisional record). A mapped tool that is missing is `tool-missing` and exits 1. Under `ratchet` the judgment against the ledger is made on the ledger leg only and is `skip` elsewhere (§6.7). Exit codes: §12.2. |
+| `mutation-shard --shard <i>/<n>` | Runs the tier 2 mutation over shard `i`'s files and writes `.go-tops/mutation-shard-<i>-of-<n>.json`; it gives no verdict (§6.4). Exit `0` when the shard ran, `1` when it could not, `2` on bad arguments or configuration, `3` on an environment error. |
 | `laws list` | Prints every catalog row: id, title, severity, reader, status, whether it is v0.1, and whether a reader is live in this release. Writes nothing. Exit `0`; exit `2` on a malformed catalog. |
 | `laws explain G-NN` | Prints one law's metadata (`laws/G-NN.yaml`, §8.3): rationale, fix, `allow_paths`, reader, analyzer or tool name, and fixture path. Exit `0`; exit `1` when the id is absent from the catalog; exit `2` on bad arguments or malformed catalog. |
 | `laws run` | Runs the laws layer alone at the gate's `--max-tier` (default 1), honors `--only laws` semantics, and writes `.go-tops/report.json` when a layer runs. Exit `0` when every law in range is `allow`, `ack` (within the ratchet limit, §3.3) or `not-evaluated` and not required; exit `1` on `refuse`, a required `not-evaluated`, or an layer error; exit `2` on configuration errors; exit `3` on environment errors, as `gate` (§12.2). |
@@ -1699,7 +1857,7 @@ CI keeps the block identical to the file and validates the file against the sche
 <!-- go-tops:example path=config/gate-report.example.json schema=schema/gate-report.schema.json -->
 ```json
 {
-  "protocol": "0.4.7",
+  "protocol": "0.5.0",
   "tool_version": "0.0.0",
   "module": "github.com/acme/myapp",
   "class": "binary-cli",
@@ -1915,7 +2073,7 @@ wrong; the config wins.
 | CRAP | external `cargo crap --lcov` | **Native** implementation | Control of formula and counting rule; no mature single Go tool |
 | Mutation | `cargo mutants --in-diff` | A native diff-scoped runner over `go test -overlay` | No second tool to pin or configure, and no copy of the module |
 | Deps/supply chain | `cargo deny check` | `govulncheck` + `depguard` + license scan + `go mod verify` | Go splits these concerns |
-| Deep layers | fuzz, Miri, Kani, loom, sanitizers, Callgrind (mostly unmapped) | fuzz, race, goleak, synctest, benchstat, pprof budgets (**mapped**) | Go's tools are in the stdlib/ecosystem and cheap to run |
+| Deep layers | fuzz, Miri, Kani, loom, sanitizers, Callgrind (mostly unmapped) | fuzz, race, goleak, synctest, benchstat, allocation budgets (**mapped**) | Go's tools are in the stdlib/ecosystem and cheap to run |
 | Laws engine | Bend2 `LAWS.bend` (53 laws, 15 judged) | Native `go/analysis` multichecker (43 laws); no Bend or Lean layer | Analyzers judge the code itself; a proof over a fact table judges the table |
 | CRAP caps | Human and agent caps | One cap per class | A cap the author can select by marking is not a cap |
 | Unmapped layer | `NotRun`; fails the gate | `not-run`; fails the gate | Same rule: an enabled layer that ran nothing proves nothing |
@@ -1963,7 +2121,7 @@ wrong; the config wins.
 
 ---
 
-## 16. Decisions (resolved for v0.4.7; remaining calibration items noted)
+## 16. Decisions (resolved for v0.5.0; remaining calibration items noted)
 
 1. **Complexity rule (`err_guard_discount`):** **true** in every class, for guards that only return the error (wrapped or not). errcheck `check-blank` and `check-type-assertions` are required, so discarding the error is not cheaper than handling it. Explicit in every profile. (§6.3) *Changed in 0.3.0; 0.2.0 turned it off for `library-core` and `concurrency-runtime`.*
 2. **Authorship marking:** None. One CRAP cap per class for every author. (§5.2, §6.2) *Changed in 0.3.0; 0.2.0 used an `Authored-By: agent` trailer that raised the cap.*
@@ -2005,6 +2163,7 @@ wrong; the config wins.
 38. **Mutation, measured before it was built (M4):** `gotops` configures the engine by flags alone and ignores its files and variables; six mutators are on; the kit's own diff, from the diff base to the working tree, decides which mutants count; a survivor key has one text form and the report lists every survivor; mutants in files a build does not compile are counted apart; an expired survivor entry fails at tier 0; `survivors list`, `explain` and `expire` are defined; the engine's per-package meaning of `NOT COVERED` is stated; the tier 2 ledger kind is M6. (§6.4, §6.7, §9, §11, §12.1, §12.3) *New in 0.4.5.*
 39. **The native mutation engine:** `overlay` is the only engine, and the external one and its pin are gone; `vet` is off in every mutant run, so only a test kills; a mutant that does not compile is `NOT VIABLE`; a `case` expression and code after a function literal take their statement's coverage, and a package-level declaration is always run; one package's test binaries run one at a time, and its unmutated binary must pass before and after them; a test's run-time reads see unmutated files. (§2, §4.1, §6.4, §9, §10) *New in 0.4.6.*
 40. **Laws v0.1 protocol (M5 G1e):** in-process custom analyzers (D10 a); law-pass `issues` uncap; `//tops:ack` and `acks.yaml` semantics with R laws never ackable; `gotops laws` subcommands; `law.schema.json`; CRAP `functions` in the report (F18); C9 retires when `laws.judged` equals `laws.required` and `laws.required_not_evaluated` is `0`, with the verdict read from `.laws` and `summary.failed`. (§3.3, §8.1, §11, §12.1, §12.3, §18) *New in 0.4.7.*
+41. **Leak law and deep layers (M6c):** G-42 accepts `goleak.VerifyTestMain` on any release, or the `goroutineleak` profile on Go 1.27 and later with `WriteTo` before `Count()`, and counts one finding per non-test `go` statement; allocation budgets are ceilings with their own switch; `stress` has a timeout; `bench` matches a host label, never a host name; whole-module mutation is sharded by package, by file only for a package over a shard's share, and never sampled; the first `survivors` record is provisional until the first `deep` run on the default branch applies the first-ledger check; the `deep` matrix tests on native runners and compiles the rest; a recorded `survivors` kind stays in the baseline when empty, is read under `hard` too and obeys the raise rule; G-42 joins `laws.required` in the three launch profiles with its reader; the ledger leg writes due law rows, scoped to the newly judged laws, and a due survivors ledger on a `protocol-change` pull request. (§6.4, §6.7, §7, §9, §11, §12.1) *New in 0.5.0.*
 
 ---
 
@@ -2085,11 +2244,11 @@ The schemas are files in `schema/`, JSON Schema 2020-12:
 
 | File | What it validates |
 |---|---|
-| `schema/go-tops.schema.json` | `go-tops.yaml` and the class profiles in `profiles/`: one shape for both. `additionalProperties: false` at every object, so an unknown key at any depth fails. Its `protocol` is the constant `0.4.7` |
+| `schema/go-tops.schema.json` | `go-tops.yaml` and the class profiles in `profiles/`: one shape for both. `additionalProperties: false` at every object, so an unknown key at any depth fails. Its `protocol` is the constant `0.5.0` |
 | `schema/gate-report.schema.json` | `.go-tops/report.json` (§12.3): every layer with its tier and outcome, every law with its verdict and reason code, the laws counts, the vulnerability database timestamp and the shuffle seed |
 | `schema/core.schema.json` | The definitions the configuration and report schemas share: layer outcomes, law verdicts, reason codes, run outcomes, enforcement modes, law IDs, the baseline ledger and the exemption record. Both `$ref` it and define none of these again. It is a local copy: the TOPS shared core will replace it by a checked sync |
 | `schema/law.schema.json` | Each `laws/G-NN.yaml` (§8.3): id, title, severity, status, classes, reader, analyzer or tool name, fixture, allow_paths, rationale, fix. `additionalProperties: false` |
-| `schema/lock.schema.json` | `go-tops.lock` (§10): the toolchain, the trust mode and the downloaded binaries, each with an exact version, a URL template and a SHA-256 for each of four platforms. `additionalProperties: false` at every object. Its `protocol` is the constant `0.4.7` |
+| `schema/lock.schema.json` | `go-tops.lock` (§10): the toolchain, the trust mode and the downloaded binaries, each with an exact version, a URL template and a SHA-256 for each of four platforms. `additionalProperties: false` at every object. Its `protocol` is the constant `0.5.0` |
 
 `schema/core.schema.json` also defines the entries of the two ledger files that `check`
 validates: `survivorEntry` for `.go-tops/survivors.yaml` (§6.4) and `ackEntry` for
@@ -2144,7 +2303,7 @@ tier 1 (merge gate)
   3 coverage  → read from that run's profile · floors
   4 crap      → native CRAP over the same profile · one cap per class · ratchet vs baseline
   5 mutation  → diff-scoped · unexplained survivors 0 · vacuous on an empty diff
-  6 class     → layers that run a command · allocation counts at tier 1
+  6 class     → layers that run a command · allocation budgets at tier 1
   ★ laws      → analyzer laws (tier 0) and tool laws (tier 1), judged last
                 refuse fails · a required law not-evaluated fails
 tier 2 (nightly)    timed fuzz · full mutation · race stress · bench regression · full matrix

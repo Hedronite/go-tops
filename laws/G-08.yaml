@@ -17,9 +17,9 @@ classes:
 - workspace-root
 reader: analyzer
 rationale: >
-  time.Sleep in tests hides races and flakes CI; the synctest analyzer replaces wall-clock waits.
+  time.Sleep in tests hides races and flakes CI; synctest replaces wall-clock waits. The analyzer flags every time.Sleep call in a _test.go file, one inside a synctest bubble included, where Sleep runs on the bubble's fake clock.
 fix: >
-  Use synctest.Test or channels with a clear happens-before; delete time.Sleep used only to wait for goroutines.
+  On a module whose go line is 1.27 or later, run the test in synctest.Test and wait with synctest.Wait or synctest.Sleep. Below 1.27, run it in synctest.Test and wait with synctest.Wait, or wait on a channel. Delete time.Sleep used to wait for goroutines.
 v01: true
 analyzer: gotops/synctest
 fixture: internal/analyzers/synctest/testdata/src

@@ -161,6 +161,13 @@ All notable changes to this project are listed here. The protocol version and th
 
 ### Changed
 
+- **Protocol 0.5.0** (`GO_TOPS.md`, `schema/`, `profiles/`, `config/`, `laws/G-08.yaml`, `laws/G-42.yaml`). Leak law and deep layers (M6c). The text lands first; the analyzer, the four layers, the tier 2 run and the ledger writes follow in M6c.
+  - **G-42:** `goleak.VerifyTestMain` on any Go release, or on Go 1.27 and later the `goroutineleak` profile written with `WriteTo` before `Count()` is read (read alone, `Count()` stays 0 for a real leak). The profile form's blind spots are stated. One finding per non-test `go` statement, and a `TestMain` in the external test package counts (§7, §8.2). G-42 joins `laws.required` of the three launch profiles with its reader.
+  - **G-08:** the fix text depends on the module's `go` line and names `synctest.Sleep` for 1.27; the law's verdicts are unchanged, a sleep inside a bubble included.
+  - **Allocation budgets** are ceilings, not exact counts, with their own switch and keys (`layers.allocs`). `layers.stress.timeout` is new. `layers.bench.host` is a label matched with `GOTOPS_BENCH_HOST`, never a host name (§7, §9).
+  - **Tier 2:** the `deep` job (`go-tops-deep.yml`); whole-module mutation sharded with `mutation-shard` and `gate --mutation-shards`, by package and by file only for a package over a shard's share, never sampled; the `deep` matrix tests on `ubuntu-latest` and `macos-latest` and compiles `linux/arm64` and `darwin/amd64` (§6.4, §11).
+  - **Ledger:** a recorded `survivors` kind stays when empty, is read under `hard` too, and a raised or added entry without a `regressions` record fails `gate`; `baseline --kind survivors` lowers it and, with `--accept-regression`, raises it, from a dispatch of the `deep` workflow; the first record is provisional until the first `deep` run on the default branch applies the first-ledger check, with `survivors_timed_out` as its only allowance; the baseline records `judged`; `baseline --accept-regression --new-laws` changes only newly judged laws' rows; `baseline --status` adds `law-rows-due` and `survivors-due`, written by the ledger leg on a `protocol-change` pull request, whose label events start the run (§6.7, §11, §12.1).
+
 - **Protocol 0.4.7** (`GO_TOPS.md`, `schema/`, `profiles/`, `config/`, `init`, skills drop-in). Laws v0.1 protocol locks (M5 G1e), text only until G1–G3 implement readers.
   - D10 (a): custom `go/analysis` laws run in-process in `gotops`; optional `cmd/gotops-laws` multichecker for `go vet -vettool` (§8.1).
   - Law lint pass: embedded `laws.golangci.yml` must set `issues.max-issues-per-linter: 0`, `max-same-issues: 0`, `uniq-by-line: false` (§8.1).
