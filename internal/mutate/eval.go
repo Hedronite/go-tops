@@ -48,6 +48,42 @@ type MutantOutcome struct {
 	Column int    `json:"column"`
 }
 
+// FileOutcome is one mutant of one production file and what became of it.
+type FileOutcome struct {
+	File string `json:"file"`
+	MutantOutcome
+}
+
+// Evaluate turns the outcomes of a run made elsewhere, such as the shards of a
+// tier 2 run, into the evaluation the engine would have returned.
+func Evaluate(cfg gate.MutationConfig, exemptions []report.Exemption, diff DiffResult, dir string, today time.Time, outcomes []FileOutcome) (Evaluation, error) {
+	ev, ec, err := prepareEvaluation(cfg, exemptions, diff, dir, today)
+	if err != nil {
+		return Evaluation{}, err
+	}
+	return record(ev, ec, dir, outcomes)
+}
+
+// record adds the outcomes to the evaluation, reading each file's source once.
+func record(ev Evaluation, ec evalContext, dir string, outcomes []FileOutcome) (Evaluation, error) {
+	sources := map[string][]byte{}
+	for _, o := range outcomes {
+		src, ok := sources[o.File]
+		if !ok {
+			var err error
+			if src, err = os.ReadFile(filepath.Join(dir, filepath.FromSlash(o.File))); err != nil {
+				return Evaluation{}, fmt.Errorf("read mutated file %s: %w", o.File, err)
+			}
+			sources[o.File] = src
+		}
+		if err := recordMutant(&ev, o.File, o.MutantOutcome, src, ec.idx, ec.exRes, ec.ledger); err != nil {
+			return Evaluation{}, err
+		}
+	}
+	sortEvaluation(&ev)
+	return ev, nil
+}
+
 // Evaluation holds the protocol-mapped mutation outcome, counts, and survivor rows.
 type Evaluation struct {
 	Mutants             int
