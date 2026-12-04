@@ -15,6 +15,7 @@ All notable changes to this project are listed here. The protocol version and th
 - **The deep job:** `init` writes `.github/workflows/go-tops-deep.yml` and owns it in CODEOWNERS. The gate workflow proceeds while only the survivors record is due. The kit has its own deep workflow, which records the kit's first survivors on a `protocol-change` pull request.
 - **`init`** pins `benchstat`, and its class layers are off with a reason that no longer names a milestone.
 - **Smaller fixes:** `--dry-run` shows a layer that would skip itself here, such as `bench` off the named host; a `stress` run that hits `-timeout` says so.
+- **Killing a step:** a step that times out or is cancelled has its process group signalled again until nothing is left in it. A process being started as the first signal was sent could survive it and hold the step's output.
 
 ### Package (M6c G3): the class layers run
 
