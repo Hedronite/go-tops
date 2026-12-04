@@ -17,11 +17,16 @@ const LawsLayer = "laws"
 
 // Options are the flags of `gotops gate` (§12.1).
 type Options struct {
-	MaxTier  int
-	FailFast bool
-	DryRun   bool
-	Only     string
-	Base     string
+	MaxTier int
+	// MutationShards is the directory of shard results a tier 2 run reads
+	// instead of running the mutation engine (§6.4).
+	MutationShards string
+	// FirstRecord applies the check of a provisional survivors record (§6.7).
+	FirstRecord bool
+	FailFast    bool
+	DryRun      bool
+	Only        string
+	Base        string
 }
 
 // Deps are the run's collaborators. Zero values take the real ones.
@@ -44,6 +49,9 @@ type Deps struct {
 	// Ratchet judges the run against the debt ledger under enforce: ratchet
 	// (§6.7); default DefaultRatchet. See ratchet.go.
 	Ratchet RatchetJudge
+	// Custody judges the survivors kind under hard and ratchet (§6.7); default
+	// DefaultCustody. See custody.go.
+	Custody CustodyJudge
 }
 
 // BinaryVerifier builds the verify hook of the default ToolResolver for a

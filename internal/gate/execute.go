@@ -57,7 +57,10 @@ func lawRangePartial(results []laws.Result) bool {
 }
 
 func executeRun(ctx context.Context, cfg Config, opts Options, d Deps, base string, plan []planned) (*Run, error) {
-	env := &Env{Dir: d.Dir, Config: cfg, Base: base, Exec: d.Exec, Tools: d.Tools}
+	env := &Env{
+		Dir: d.Dir, Config: cfg, Base: base, Exec: d.Exec, Tools: d.Tools,
+		MaxTier: opts.MaxTier, MutationShards: opts.MutationShards, FirstRecord: opts.FirstRecord,
+	}
 	if err := preflightLayers(ctx, env, plan); err != nil {
 		return nil, err
 	}
@@ -79,10 +82,11 @@ func executeRun(ctx context.Context, cfg Config, opts Options, d Deps, base stri
 	env.RatchetLaws = report.Laws{ApplicableJudged: applicableJudged(results)}
 	verdict, layers := d.ratchetStage(ctx, cfg, env, layers, stopped)
 	results = applyRatchetHeldIfReady(cfg, stopped, d.Dir, results, ev.Refusals)
-	rep := assemble(cfg, opts, git, started, d.Now(), d.ToolVersion, vulnDB, layers, results, verdict)
+	custody := d.custodyStage(ctx, cfg, env, stopped)
+	rep := assemble(cfg, opts, git, started, d.Now(), d.ToolVersion, vulnDB, layers, results, verdict, custody)
 	return &Run{
 		Report: rep, ExitCode: rep.Summary.ExitCode,
-		Text:        verdict.text(report.RenderText(rep)),
+		Text:        verdict.text(report.RenderText(rep)) + custodyText(custody),
 		LawRefusals: laws.FileCounts(env.RatchetLawRefusals),
 		LawFindings: env.RatchetLawFindings,
 	}, nil

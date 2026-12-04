@@ -60,6 +60,11 @@ type Env struct {
 	Base   string
 	Exec   Executor
 	Tools  Resolver
+	// MaxTier is the run's range; MutationShards and FirstRecord are its tier 2
+	// options (Options).
+	MaxTier        int
+	MutationShards string
+	FirstRecord    bool
 	// RatchetLaws holds ApplicableJudged for baseline/ratchet parity (§6.7, M5 G2).
 	RatchetLaws report.Laws
 	// RatchetLawRefusals holds per-file law refusal counts for the ledger (M5 G5).

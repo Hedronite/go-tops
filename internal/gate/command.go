@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"flag"
+	"fmt"
 	"io"
 	"os"
 	"path/filepath"
@@ -33,9 +34,15 @@ type CommandDeps struct {
 
 // Usage is the text of `gotops gate --help`.
 const Usage = `usage: gotops gate [--max-tier N] [--fail-fast] [--dry-run] [--base REF] [--json] [--only LAYER]
+                   [--mutation-shards DIR] [--first-record survivors]
 
 Runs every enabled layer at or below --max-tier (default 1), in order, each
-judged, laws last. Writes .go-tops/report.json. Exit codes:
+judged, laws last. Writes .go-tops/report.json. At --max-tier 2:
+  --mutation-shards DIR      the mutation layer reads the results of
+                             gotops mutation-shard under DIR
+  --first-record survivors   check that the provisional survivors record
+                             equals what this run measures
+Exit codes:
   0  every layer in range is pass, skip or vacuous and no law fails (or the
      run is partial, or enforce is advisory)
   1  a layer failed, did not run, was not reached or lacks a tool; a law is
@@ -97,6 +104,8 @@ func parseOptions(args []string, stdout, stderr Printer) (o Options, asJSON bool
 	fs.StringVar(&o.Base, "base", "", "")
 	fs.BoolVar(&asJSON, "json", false, "")
 	fs.StringVar(&o.Only, "only", "", "")
+	fs.StringVar(&o.MutationShards, "mutation-shards", "", "")
+	first := fs.String("first-record", "", "")
 	err := fs.Parse(args)
 	switch {
 	case errors.Is(err, flag.ErrHelp):
@@ -112,7 +121,24 @@ func parseOptions(args []string, stdout, stderr Printer) (o Options, asJSON bool
 		stderr.Printf("gotops gate: --max-tier %d: tiers are 0 to 3\n", o.MaxTier)
 		return o, false, ExitConfig, false
 	}
+	if why := tierTwoOptions(&o, *first); why != "" {
+		stderr.Printf("gotops gate: %s\n", why)
+		return o, false, ExitConfig, false
+	}
 	return o, asJSON, ExitOK, true
+}
+
+// tierTwoOptions reads --first-record and says why the tier 2 options cannot be
+// used, or "".
+func tierTwoOptions(o *Options, first string) string {
+	switch {
+	case first != "" && first != "survivors":
+		return fmt.Sprintf("--first-record %s: only the survivors kind has a first record to check", first)
+	case o.MaxTier < 2 && (first != "" || o.MutationShards != ""):
+		return "--mutation-shards and --first-record belong to --max-tier 2"
+	}
+	o.FirstRecord = first != ""
+	return ""
 }
 
 // loadConfig loads the configuration the run judges. ok is false when it cannot

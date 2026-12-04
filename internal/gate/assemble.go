@@ -8,7 +8,7 @@ import (
 )
 
 // assemble builds the report and the verdict of the run (§3.3, §12.3).
-func assemble(cfg Config, opts Options, git report.Git, started, ended time.Time, toolVersion, vulnDB string, layers []report.Layer, results []laws.Result, rv *RatchetVerdict) report.Report {
+func assemble(cfg Config, opts Options, git report.Git, started, ended time.Time, toolVersion, vulnDB string, layers []report.Layer, results []laws.Result, rv *RatchetVerdict, custody []string) report.Report {
 	rep := report.Report{
 		Protocol: report.Protocol, ToolVersion: toolVersion, Module: cfg.Module, Class: cfg.Class, Enforce: cfg.Enforce,
 		Git: git, MaxTier: opts.MaxTier,
@@ -26,6 +26,9 @@ func assemble(cfg Config, opts Options, git report.Git, started, ended time.Time
 		failed = append(failed, LawsLayer)
 	}
 	failed = rv.mark(&rep, failed)
+	if len(custody) > 0 {
+		failed = append(failed, SurvivorsCustody)
+	}
 	applySummary(&rep, cfg, failed, partial)
 	return rep
 }
