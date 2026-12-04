@@ -176,3 +176,10 @@ func TestDefaultRegistryIsTheOneMainUses(t *testing.T) {
 		t.Errorf("Main exit = %d, want 4 from the command registered through Register", got)
 	}
 }
+
+// A repeated run of the package (-count=2, as the stress layer does) must not
+// register the probe twice: Register panics on a duplicate name.
+func TestDefaultRegistryProbeSurvivesARepeatedRun(t *testing.T) {
+	t.Run("first", TestDefaultRegistryIsTheOneMainUses)
+	t.Run("second", TestDefaultRegistryIsTheOneMainUses)
+}
