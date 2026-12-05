@@ -10,6 +10,7 @@ import (
 
 	"github.com/Hedronite/go-tops/internal/cli"
 	"github.com/Hedronite/go-tops/internal/gate"
+	"github.com/Hedronite/go-tops/internal/layers/mutation"
 	"github.com/Hedronite/go-tops/internal/mutate"
 )
 
@@ -26,9 +27,10 @@ const mutationShardUsage = `usage: gotops mutation-shard --shard I/N
 Runs the tier 2 whole-module mutation over the files of shard I of N and writes
 .go-tops/mutation-shard-I-of-N.json, which holds no verdict. The assignment is a
 function of the tree and N (GO_TOPS.md §6.4). gate --max-tier 2
---mutation-shards DIR reads the results.
+--mutation-shards DIR reads the results. With the mutation gate off it runs no
+mutant, writes no result and says why.
 Exit codes:
-  0  the shard ran
+  0  the shard ran, or the mutation gate is off
   1  it could not
   2  usage error or invalid configuration
   3  environment error
@@ -72,6 +74,10 @@ func runMutationShard(env cli.Env, args []string) int {
 			return cli.ExitEnvironment
 		}
 		return cli.ExitUsage
+	}
+	if sw, ok := cfg.Layers[mutation.ID]; ok && !sw.Enabled {
+		env.Stdout.Printf("shard %d of %d skipped: the mutation gate is off: %s\n", i, n, sw.Reason)
+		return 0
 	}
 	build, err := runBuild(ctx, dir)
 	if err != nil {
