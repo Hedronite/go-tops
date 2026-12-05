@@ -43,7 +43,7 @@ go tool -modfile=tools/go.mod gotops gate --only crap          # the adopters
 go test -tags calibration -count=1 -run '^TestCalibrate$' ./calibration/2026-12-m6/
 ```
 
-GitHub keeps the artifacts until 2027-03-05. After that `results.json` is the record of what they held, and the survivors and the local cross-check are still reproducible from the commits. `ARTIFACTS=<dir>` reads artifacts already downloaded. Two runs gave byte-identical files.
+GitHub keeps the artifacts until 2027-03-05. After that `results.json` is the record of what they held, and the survivors and the local cross-check are still reproducible from the commits. `ARTIFACTS=<dir>` reads artifacts already downloaded. Reruns give a byte-identical `results.json`; `tables.md` can differ only in the local cross-check's coverage, as below.
 
 ## Results
 
@@ -57,9 +57,9 @@ The full tables are in [`tables.md`](tables.md).
 | vigil | 589 | 16 (2.7%) | 8 (1.4%) | 8 | 6 / 22 | 93.69% | 79.5% | 69 |
 
 - In every tree the functions over cap 10 are exactly as many as the ledger holds.
-- The deep run (linux/amd64) and the local gate run (darwin/arm64) agree on every count and on coverage to two decimals.
+- In the committed tables the deep run (linux/amd64) and the local gate run (darwin/arm64) agree on every count and on coverage to two decimals.
 - The whole-module mutation runs killed 90.8% (go-tops), 70.3% (simplex), 76.0% (augur) and 95.2% (vigil) of the mutants that ran. go-tops measured 277 survivors against the 278 its ledger records, which the ratchet allows.
-- The coverage of one simplex function varies between runs, so a rerun of the local cross-check can differ from these figures in simplex's coverage.
+- The coverage of one simplex function varies between runs, so a rerun of the local cross-check can differ from these figures in simplex's total coverage (88.07% and 88.18% have both been seen).
 
 ## Against the 2026-11 records
 

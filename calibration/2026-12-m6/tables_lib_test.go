@@ -9,13 +9,6 @@ import (
 	"strings"
 )
 
-// caps are the CRAP caps the tables count, the 2026-11 records' own list, and
-// floors the statement coverage floors the package counts are read against.
-var (
-	caps   = []float64{4, 5, 6, 8, 10, 15, 30}
-	floors = []float64{70, 75, 80, 85, 90}
-)
-
 // fn is one production function of a gate report's CRAP layer. Cov and CRAP
 // are nil for a function the run's build does not compile.
 type fn struct {
@@ -186,10 +179,6 @@ func table(header []string, rows [][]string) string {
 	return b.String()
 }
 
-func num(n int) string { return strconv.Itoa(n) }
-
 func one(x float64) string { return strconv.FormatFloat(x, 'f', 1, 64) }
-
-func two(x float64) string { return strconv.FormatFloat(x, 'f', 2, 64) }
 
 func share(part, whole int) string { return fmt.Sprintf("%d (%s%%)", part, one(percent(part, whole))) }

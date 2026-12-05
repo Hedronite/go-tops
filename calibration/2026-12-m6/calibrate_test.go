@@ -43,6 +43,17 @@ func TestCalibrate(t *testing.T) {
 	write(t, filepath.Join(out, "tables.md"), render(t, work, env(t, "CALIBRATION_OLD"), trees))
 }
 
+// caps are the CRAP caps the tables count, the 2026-11 records' own list, and
+// floors the statement coverage floors the package counts are read against.
+var (
+	caps   = []float64{4, 5, 6, 8, 10, 15, 30}
+	floors = []float64{70, 75, 80, 85, 90}
+)
+
+func num(n int) string { return strconv.Itoa(n) }
+
+func two(x float64) string { return strconv.FormatFloat(x, 'f', 2, 64) }
+
 type mutation struct {
 	Mutants  int `json:"mutants"`
 	Killed   int `json:"killed"`
