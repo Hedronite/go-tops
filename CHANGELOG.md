@@ -4,6 +4,17 @@ All notable changes to this project are listed here. The protocol version and th
 
 ## [Unreleased]
 
+### Package (M6c G5): the adopter ledger route
+
+- **Two writes ride a `protocol-change` pull request** (GO_TOPS.md §11). Each runs on the ledger leg's build, uploads `go-tops-baseline` and fails the run until the file is committed unchanged. Without the label the run fails and names it.
+  - **Law rows:** `baseline --status` reports `law-rows-due` under `ratchet` and names the laws. The `ubuntu` leg of `go-tops.yml` runs `baseline --accept-regression --new-laws`, with the pull request's title as the reason and the CODEOWNERS owner of `/.go-tops/`. The write records the rows of the newly judged laws, their `//tops:ack` rows included, adds the laws to `judged` and changes nothing else.
+  - **Survivors:** the drop-in `go-tops-deep.yml` now runs on pull requests too, and records the kind from its shard jobs while `survivors-due`.
+- **`judged`:** `baseline --init` records the IDs of the laws it judged. A baseline without the key holds the laws 0.4.x judged, so under `ratchet` an earlier ledger reports `law-rows-due` for G-42 once the pin moves.
+- **Re-recording `survivors`,** under `hard` as under `ratchet`: dispatch `go-tops-deep` on a pull request's branch with `raise` when a count rose, which writes what the run measures, or `lower` when none did. Deleting the baseline fails the gate. The drop-in's provisional lookup checks a record again after a write that raises it, and counts only scheduled and dispatched runs of the default branch.
+- **`mutation-shard`** with the mutation gate off runs no mutant, writes no result and says why; the drop-in's shard job then uploads none.
+- **Re-pinning:** run `init --force`, because both workflows change. An earlier drop-in stops on `law-rows-due`.
+- **M6c pin candidate:** the `main` commit that merges this entry. Adopters pin it by commit; it has no git tag.
+
 ### Package (M6c G4): tier 2 mutation and the deep job
 
 - **Tier 2 mutation** (GO_TOPS.md §6.4): at `--max-tier 2` the mutation layer runs every production line of the module, with tier 1's mutators, statuses and keys. The engine now interleaves packages in its queue at both tiers.
