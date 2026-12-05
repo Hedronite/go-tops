@@ -65,7 +65,7 @@ func TestFirstLedgerStepsFollowTheStatus(t *testing.T) {
 	}
 	steps := workflowSteps(t, dir)
 	const (
-		status, tell, write, upload, notCommitted = "baseline --status)", "could not tell", "write the first ledger", "upload the first ledger", "written, not committed"
+		status, tell, write, upload, notCommitted = "baseline --status)", "could not tell", "write the first ledger", "upload the first ledger", "the first ledger is written, not committed"
 		judge, notice                             = "judge the gate", "the ubuntu leg writes it"
 	)
 	names := []string{status, tell, write, upload, notCommitted, notice, judge}
@@ -125,6 +125,8 @@ func TestStatusStepActsOnACodeAndAStateThatAgree(t *testing.T) {
 		action string
 	}{
 		{0, `{"state":"first-ledger-due","tree":false,"base":false}`, "first-ledger-due", "due"},
+		{0, `{"state":"law-rows-due","tree":true,"base":null,"laws":["G-42"]}`, "law-rows-due", "laws"},
+		{1, `{"state":"law-rows-due"}`, "law-rows-due", "stop"},
 		{1, `{"state":"present","tree":true,"base":null}`, "present", "proceed"},
 		{1, `{"state":"deleted","tree":false,"base":true}`, "deleted", "proceed"},
 		{1, `{"state":"not-ratchet","tree":false,"base":null}`, "not-ratchet", "proceed"},
@@ -175,7 +177,7 @@ func TestFirstLedgerStepsFailTheRunUntilTheLedgerIsCommitted(t *testing.T) {
 	}
 	steps := workflowSteps(t, dir)
 	for _, c := range []struct{ name, text, env, want string }{
-		{"not committed", "written, not committed", "", "go-tops-baseline"},
+		{"not committed", "the first ledger is written, not committed", "", "go-tops-baseline"},
 		{"cannot tell", "could not tell", "STATUS_CODE=2", "exited '2'"},
 	} {
 		s := stepNamed(t, steps, c.text)

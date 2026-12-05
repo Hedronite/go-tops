@@ -71,8 +71,12 @@ type workflowRun struct {
 
 var exprRe = regexp.MustCompile(`\$\{\{\s*([a-z_.]+)\s*\}\}`)
 
+// labelsExpr is the one expression with a function that the workflow reads.
+const labelsExpr = "${{ toJson(github.event.pull_request.labels.*.name) }}"
+
 // resolve replaces each ${{ name }} of a value with its value in the run.
 func (w *workflowRun) resolve(v string) string {
+	v = strings.ReplaceAll(v, labelsExpr, w.ctx[labelsExpr])
 	return exprRe.ReplaceAllStringFunc(v, func(m string) string {
 		name := exprRe.FindStringSubmatch(m)[1]
 		if out, ok := strings.CutPrefix(name, "steps."); ok {
@@ -208,8 +212,15 @@ func (w *workflowRun) did(name string) bool {
 	return false
 }
 
-// pullRequestRun runs the ubuntu leg's steps of the job for a pull_request.
+// pullRequestRun runs the ubuntu leg's steps of the job for an unlabeled
+// pull_request.
 func pullRequestRun(t *testing.T, dir, shim, temp string, skip map[string]bool) *workflowRun {
+	t.Helper()
+	return labeledRun(t, dir, shim, temp, skip, "[]", "adopt the gate")
+}
+
+// labeledRun is pullRequestRun for a pull request with these labels and title.
+func labeledRun(t *testing.T, dir, shim, temp string, skip map[string]bool, labels, title string) *workflowRun {
 	t.Helper()
 	platform := "linux-amd64"
 	if runtime.GOOS == "darwin" {
@@ -220,6 +231,7 @@ func pullRequestRun(t *testing.T, dir, shim, temp string, skip map[string]bool) 
 		ctx: map[string]string{
 			"matrix.leg": "ubuntu", "github.event_name": "pull_request", "matrix.lint_platform": platform,
 			"matrix.go": strings.TrimPrefix(toolchain, "go"), "github.base_ref": "main",
+			"github.event.pull_request.title": title, labelsExpr: labels,
 		},
 		outputs:  map[string]map[string]string{},
 		artifact: map[string]string{},

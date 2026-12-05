@@ -94,6 +94,9 @@ type File struct {
 	Ledger      Ledger
 	JudgedLaws  int
 	Regressions []Regression
+	// Judged are the IDs of the laws the writing run judged, sorted. Nil is a
+	// file written before protocol 0.5.0 (§6.7).
+	Judged []string
 	// SurvivorsTimedOut are the timed_out_keys of the run that last wrote the
 	// survivors kind: the one allowance of the check its provisional record gets.
 	SurvivorsTimedOut []string
@@ -116,6 +119,7 @@ type wire struct {
 	Ledger      *wireLedger  `json:"ledger"`
 	Regressions []wireRecord `json:"regressions"`
 
+	Judged            []string `json:"judged"`
 	SurvivorsTimedOut []string `json:"survivors_timed_out"`
 }
 
@@ -208,6 +212,7 @@ func (w wire) file() File {
 		Ledger:      w.Ledger.ledger(),
 		Regressions: recordsOf(w.Regressions),
 
+		Judged:            w.Judged,
 		SurvivorsTimedOut: nonEmptyList(w.SurvivorsTimedOut),
 	}
 }
@@ -400,6 +405,7 @@ func Marshal(f File) []byte {
 		tags = append(tags, quote(tag))
 	}
 	b.WriteString("    \"tags\": [" + strings.Join(tags, ", ") + "]\n  },\n")
+	b.WriteString(judgedBlock(f.Judged))
 	b.WriteString("  \"judged_laws\": " + strconv.Itoa(f.JudgedLaws) + ",\n  \"ledger\": ")
 	emit(&b, "  ", ledgerNode(f.Ledger))
 	if recs := sortedRecords(f.Regressions); len(recs) > 0 {
@@ -421,6 +427,22 @@ func Marshal(f File) []byte {
 	b.WriteString(timedOutBlock(f.SurvivorsTimedOut))
 	b.WriteString("\n}\n")
 	return b.Bytes()
+}
+
+// judgedBlock is the judged member, one ID per line; nothing for a file that
+// has none, and an empty array for a run that judged no law.
+func judgedBlock(ids []string) string {
+	switch {
+	case ids == nil:
+		return ""
+	case len(ids) == 0:
+		return "  \"judged\": [],\n"
+	}
+	var quoted []string
+	for _, id := range sortedUnique(ids) {
+		quoted = append(quoted, "    "+quote(id))
+	}
+	return "  \"judged\": [\n" + strings.Join(quoted, ",\n") + "\n  ],\n"
 }
 
 func sortedRecords(in []Regression) []Regression {

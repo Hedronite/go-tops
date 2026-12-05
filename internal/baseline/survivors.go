@@ -35,13 +35,15 @@ func listDigest(keys []string) string {
 	return "sha256:" + hex.EncodeToString(sum[:])
 }
 
-// keepSurvivors carries what the flat form of a ledger does not hold: that the
-// survivors kind is recorded, even when empty, and the timed-out keys.
-func keepSurvivors(dst *File, src File) {
+// carry carries what the flat form of a ledger does not hold: that the
+// survivors kind is recorded, even when empty, the timed-out keys and the IDs of
+// the judged laws.
+func carry(dst *File, src File) {
 	if src.Ledger.Survivors != nil && dst.Ledger.Survivors == nil {
 		dst.Ledger.Survivors = map[string]int{}
 	}
 	dst.SurvivorsTimedOut = slices.Clone(src.SurvivorsTimedOut)
+	dst.Judged = slices.Clone(src.Judged)
 }
 
 // InitSurvivors records the survivors kind (`baseline --init --kind
@@ -49,7 +51,7 @@ func keepSurvivors(dst *File, src File) {
 // the kind alone, beside the build and judged_laws of m. Nothing else changes,
 // and a baseline that records the kind already refuses.
 func InitSurvivors(old *File, m Measure, run Survivors) (File, error) {
-	out := File{Build: m.Build, JudgedLaws: m.JudgedLaws}
+	out := File{Build: m.Build, JudgedLaws: m.JudgedLaws, Judged: slices.Clone(m.Judged)}
 	if old != nil {
 		if old.Ledger.Survivors != nil {
 			return File{}, refuse("the baseline already records the survivors kind: a later write is `gotops baseline --kind survivors`")
@@ -137,7 +139,7 @@ func rewriteSurvivors(old File, entries map[ekey]float64, recs []Regression, tim
 	}
 	out := unflat(entries, sortedRecords(kept))
 	out.Build = old.Build
-	keepSurvivors(&out, old)
+	carry(&out, old)
 	out.SurvivorsTimedOut = keys
 	if len(out.Regressions) == 0 {
 		out.Regressions = nil

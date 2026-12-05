@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"errors"
 	"flag"
 	"io"
@@ -10,6 +11,7 @@ import (
 
 	"github.com/Hedronite/go-tops/internal/cli"
 	"github.com/Hedronite/go-tops/internal/gate"
+	"github.com/Hedronite/go-tops/internal/layers/mutation"
 	"github.com/Hedronite/go-tops/internal/mutate"
 )
 
@@ -26,9 +28,10 @@ const mutationShardUsage = `usage: gotops mutation-shard --shard I/N
 Runs the tier 2 whole-module mutation over the files of shard I of N and writes
 .go-tops/mutation-shard-I-of-N.json, which holds no verdict. The assignment is a
 function of the tree and N (GO_TOPS.md §6.4). gate --max-tier 2
---mutation-shards DIR reads the results.
+--mutation-shards DIR reads the results. With the mutation gate off it runs no
+mutant, writes no result and says why.
 Exit codes:
-  0  the shard ran
+  0  the shard ran, or the mutation gate is off
   1  it could not
   2  usage error or invalid configuration
   3  environment error
@@ -52,6 +55,21 @@ func parseShard(args []string) (i, n int, err error) {
 	return i, n, nil
 }
 
+// shardConfig is the configuration of the module in dir, or the exit code of a
+// run that cannot read it, which it has said.
+func shardConfig(ctx context.Context, env cli.Env, dir string) (gate.Config, int) {
+	cfg, err := loadGateConfig(ctx, dir)
+	if err == nil {
+		return cfg, 0
+	}
+	env.Stderr.Printf("gotops mutation-shard: %v\n", err)
+	var ee *gate.EnvError
+	if errors.As(err, &ee) {
+		return cfg, cli.ExitEnvironment
+	}
+	return cfg, cli.ExitUsage
+}
+
 func runMutationShard(env cli.Env, args []string) int {
 	i, n, err := parseShard(args)
 	if err != nil {
@@ -64,14 +82,13 @@ func runMutationShard(env cli.Env, args []string) int {
 		env.Stderr.Printf("gotops mutation-shard: %v\n", err)
 		return cli.ExitEnvironment
 	}
-	cfg, err := loadGateConfig(ctx, dir)
-	if err != nil {
-		env.Stderr.Printf("gotops mutation-shard: %v\n", err)
-		var ee *gate.EnvError
-		if errors.As(err, &ee) {
-			return cli.ExitEnvironment
-		}
-		return cli.ExitUsage
+	cfg, code := shardConfig(ctx, env, dir)
+	if code != 0 {
+		return code
+	}
+	if sw, ok := cfg.Layers[mutation.ID]; ok && !sw.Enabled {
+		env.Stdout.Printf("shard %d of %d skipped: the mutation gate is off: %s\n", i, n, sw.Reason)
+		return 0
 	}
 	build, err := runBuild(ctx, dir)
 	if err != nil {

@@ -152,7 +152,7 @@ func TestBaselineKindSurvivorsRefusals(t *testing.T) {
 
 func mustSurvivors(t *testing.T, files map[string]int) baseline.File {
 	t.Helper()
-	f, err := baseline.InitSurvivors(nil, baseline.Measure{Build: cmdBuild}, baseline.Survivors{Files: files})
+	f, err := baseline.InitSurvivors(nil, baseline.Measure{Build: cmdBuild, Judged: releaseLaws()}, baseline.Survivors{Files: files})
 	if err != nil {
 		t.Fatal(err)
 	}

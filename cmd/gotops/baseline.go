@@ -39,6 +39,7 @@ func init() {
 const baselineUsage = `usage: gotops baseline --init
        gotops baseline
        gotops baseline --accept-regression --reason TEXT --owner HANDLE
+       gotops baseline --accept-regression --new-laws --reason TEXT --owner HANDLE
        gotops baseline --rename OLD NEW
        gotops baseline --status [--base REF]
        gotops baseline --init --kind survivors [--mutation-shards DIR]
@@ -58,19 +59,27 @@ The only command that writes .go-tops/baseline.json (GO_TOPS.md §6.7).
                          ledger, and lower judged_laws, each recorded under
                          regressions with --reason (three words or more) and --owner.
                          The PR carries the protocol-change label.
+                         With --new-laws it records only the rows of the laws the
+                         run judges and the ledger's judged list does not hold,
+                         adds those IDs and raises judged_laws; nothing else
+                         changes. Only under enforce: ratchet.
   --rename OLD NEW       rewrite one function or package key and never a value. Refused
                          unless OLD has vanished from the code and NEW exists.
   --kind survivors       write the tier 2 survivors kind from a whole-module mutation
                          run on the ledger build, or from the shard results under
                          --mutation-shards: --init records it, a plain write lowers it,
                          --accept-regression raises it. No other kind changes.
-  --status               write nothing: print one JSON line saying whether a first ledger is
-                         due, which is when neither the diff base (--base, default
-                         origin/main) nor the tree has one. Exit 0 when it is due, 1 when
-                         it is not (present, deleted, or not-ratchet: only enforce: ratchet reads a
-                         ledger), 2 when the base cannot be
-                         read (a shallow clone, an unknown ref, a copy that does not
-                         parse) or the configuration is invalid.
+  --status               write nothing: print one JSON line saying whether a write is
+                         due. Its state, with exit 0, is first-ledger-due (enforce:
+                         ratchet, and neither the diff base, --base, default
+                         origin/main, nor the tree has a ledger), law-rows-due (enforce:
+                         ratchet, and the class has a judged law the ledger's judged
+                         list does not hold; "laws" names them) or survivors-due (the
+                         mutation gate is on and the ledger records no survivors kind,
+                         under ratchet or hard); or present, deleted or not-ratchet,
+                         with exit 1. Exit 2 when the base cannot be read (a shallow
+                         clone, an unknown ref, a copy that does not parse) or the
+                         configuration is invalid.
 Every write is refused under enforce: advisory.
 Exit codes:
   0  written, or nothing to change
@@ -123,7 +132,7 @@ var (
 
 type baselineArgs struct {
 	init, accept, rename bool
-	status               bool
+	status, newLaws      bool
 	reason, owner, base  string
 	oldKey, newKey       string
 	kind, shards         string
@@ -137,6 +146,7 @@ func newArgSet(a *baselineArgs) *flag.FlagSet {
 	set.BoolVar(&a.accept, "accept-regression", false, "")
 	set.BoolVar(&a.rename, "rename", false, "")
 	set.BoolVar(&a.status, "status", false, "")
+	set.BoolVar(&a.newLaws, "new-laws", false, "")
 	set.StringVar(&a.base, "base", "", "")
 	set.StringVar(&a.reason, "reason", "", "")
 	set.StringVar(&a.owner, "owner", "", "")
@@ -149,7 +159,7 @@ func newArgSet(a *baselineArgs) *flag.FlagSet {
 type argRule func(a baselineArgs, rest []string) error
 
 // argRules are the rules of the command line, in the order they are checked.
-var argRules = []argRule{ruleKind, ruleOneMode, ruleRenameKeys, ruleNoStrays, ruleAcceptFlagsOnly, ruleBaseOnly, ruleAcceptFlags}
+var argRules = []argRule{ruleKind, ruleNewLaws, ruleOneMode, ruleRenameKeys, ruleNoStrays, ruleAcceptFlagsOnly, ruleBaseOnly, ruleAcceptFlags}
 
 func ruleKind(a baselineArgs, _ []string) error {
 	switch {
@@ -159,6 +169,18 @@ func ruleKind(a baselineArgs, _ []string) error {
 		return errors.New("--kind goes with --init, --accept-regression or a plain write")
 	case a.kind == "" && a.shards != "":
 		return errors.New("--mutation-shards belongs to --kind survivors")
+	}
+	return nil
+}
+
+// ruleNewLaws: --new-laws narrows --accept-regression to the rows of laws,
+// which the survivors write does not have.
+func ruleNewLaws(a baselineArgs, _ []string) error {
+	switch {
+	case a.newLaws && !a.accept:
+		return errors.New("--new-laws goes with --accept-regression")
+	case a.newLaws && a.kind != "":
+		return errors.New("--new-laws records law rows and --kind survivors does not; give one")
 	}
 	return nil
 }
@@ -280,6 +302,12 @@ func baselineMain(ctx context.Context, env cli.Env, a baselineArgs) error {
 	if a.rename {
 		return r.renameKey()
 	}
+	var due []string
+	if a.newLaws {
+		if due, err = r.lawsToRecord(); err != nil {
+			return err
+		}
+	}
 	m, err := measure(ctx, r.dir, r.cfg, r.acks, r.build)
 	if err != nil {
 		return err
@@ -287,6 +315,8 @@ func baselineMain(ctx context.Context, env cli.Env, a baselineArgs) error {
 	switch {
 	case a.init:
 		return r.initLedger(m)
+	case a.newLaws:
+		return r.acceptNewLaws(m, due)
 	case a.accept:
 		return r.acceptRegressions(m)
 	}
@@ -419,6 +449,54 @@ func (r *baselineRun) acceptRegressions(m baseline.Measure) error {
 	r.env.Stdout.Printf("%s written: %s\n%d regression(s) recorded by this write under owner %s (%d record(s) in the file). The PR carries the protocol-change label.\n",
 		r.rel, describe(next), len(baseline.Raised(r.old, next)), r.a.owner, len(next.Regressions))
 	return nil
+}
+
+// lawsToRecord are the laws whose rows are due, as the status reports them. It
+// refuses, before the long run, a write that has nothing to record.
+func (r *baselineRun) lawsToRecord() ([]string, error) {
+	if r.cfg.Enforce != "ratchet" {
+		return nil, bfail(baselineRefused, "--new-laws records law rows, which only enforce: ratchet reads (GO_TOPS.md §6.7)")
+	}
+	due := lawsDue(r.old, r.cfg.Class)
+	if len(due) == 0 {
+		return nil, bfail(baselineRefused, "nothing to accept: %s holds every law judged for the class", r.rel)
+	}
+	return due, nil
+}
+
+func (r *baselineRun) acceptNewLaws(m baseline.Measure, due []string) error {
+	next, added, err := baseline.AcceptNewLaws(r.old, m, classLaws(r.cfg.Class), due, r.a.reason, r.a.owner)
+	if err != nil {
+		return refusal(err)
+	}
+	if err := writeLedger(r.path, baseline.Marshal(next)); err != nil {
+		return err
+	}
+	r.env.Stdout.Printf("%s written: %s\nThe rows of %s were recorded, %d regression(s) under owner %s. Commit it unchanged; the PR carries the protocol-change label.\n",
+		r.rel, describe(next), strings.Join(added, ", "), len(baseline.Raised(r.old, next)), r.a.owner)
+	return nil
+}
+
+// classLaws are the IDs of the laws that apply to the class.
+func classLaws(class string) []string {
+	var out []string
+	for _, l := range laws.Applicable(class) {
+		out = append(out, l.ID)
+	}
+	return out
+}
+
+// lawsDue are the laws this release judges for the class, at the tier the
+// ledger's feeding run judges, that the ledger does not hold. It reads the
+// catalog and the file and measures nothing.
+func lawsDue(f baseline.File, class string) []string {
+	var judged []string
+	for _, l := range laws.Applicable(class) {
+		if laws.Live(l.ID) && l.Tier <= 1 {
+			judged = append(judged, l.ID)
+		}
+	}
+	return baseline.NewLaws(f, classLaws(class), judged)
 }
 
 // lower is the plain write: it lowers and removes, and says what it left alone.
