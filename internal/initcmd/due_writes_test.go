@@ -218,7 +218,20 @@ func TestTheDeepPlanOfAPullRequest(t *testing.T) {
 func TestARaisedSurvivorsRecordIsProvisionalAgain(t *testing.T) {
 	needTools(t)
 	wf, _ := dropInDeep(t)
-	script := deepStep(t, wf, "plan", "is the survivors record provisional").Run
+	provisionalAgain(t, deepStep(t, wf, "plan", "is the survivors record provisional").Run)
+}
+
+// M6c-R19: the kit's own workflow looks the record up the same way.
+func TestTheKitChecksARaisedSurvivorsRecordAgain(t *testing.T) {
+	needTools(t)
+	wf, _ := kitDeep(t)
+	provisionalAgain(t, deepStep(t, wf, "plan", "is the survivors record provisional").Run)
+}
+
+// provisionalAgain runs a workflow's provisional step over a run that passed at
+// one record and a HEAD that holds another.
+func provisionalAgain(t *testing.T, script string) {
+	t.Helper()
 	record := func(entries, records string) string {
 		return `{"ledger": {"survivors": ` + entries + `}, "regressions": [` + records + `], "survivors_timed_out": []}`
 	}
