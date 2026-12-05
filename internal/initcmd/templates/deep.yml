@@ -176,9 +176,9 @@ jobs:
           work="$(mktemp -d)"
           holds() { git show "$1:./$BASELINE" 2>/dev/null >"$2" && jq -e '.ledger | has("survivors")' "$2" >/dev/null; }
           covers() {
-            jq -n -e --slurpfile now "$work/head.json" --slurpfile then "$work/run.json" '
+            jq -n -e --slurpfile now "$work/head.json" --slurpfile ran "$work/run.json" '
               def raises: [(.regressions // [])[] | select(.kind == "survivors") | [.key, .reason, .owner]];
-              $now[0] as $n | $then[0] as $t
+              $now[0] as $n | $ran[0] as $t
               | ($n.ledger.survivors // {} | to_entries | all(.value <= ($t.ledger.survivors[.key] // 0)))
                 and (($n | raises) - ($t | raises) | length == 0)' >/dev/null
           }
