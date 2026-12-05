@@ -4,6 +4,15 @@ All notable changes to this project are listed here. The protocol version and th
 
 ## [Unreleased]
 
+### Protocol 0.5.0 text (M6c G7): threshold review
+
+- **No cap or floor moves.** `calibration/2026-12-m6/` measures the four trees gated at the end of M6c (this repository, simplex, augur and vigil) with the gate's own CRAP, complexity, coverage and mutation figures and sets them beside the 2026-11 records. The CRAP caps stay 10, 10 and 8 and the coverage floors 70, 75 and 85 for `binary-cli`, `binary-service` and `library-core`; no tree of `library-core` was measured, so its cap stays provisional. The bench threshold of 5% holds only on a dedicated host. The profiles are unchanged, and adopters keep their pin.
+- **Corrections to `GO_TOPS.md`.** No rule changes, so the protocol version stays 0.5.0:
+  - §6.4, §6.7 and §7 no longer say that the `survivors` kind and the four deep layers are still to ship.
+  - §11 puts the `survivors` write jobs in the deep workflow, states that workflow's `pull_request` trigger, and states that a raised or re-recorded `survivors` record is checked for equality again.
+  - §7 states what the G-42 reader checks: for the `goroutineleak` form it is positional and does not follow `Count()` into the exit status; `go` statements in generated files count. The profile form stays accepted, with its blind spots stated; `goleak` is the form to prefer.
+  - §7 and §9 state that `layers.fuzz.targets` names `Fuzz*` functions. G-43's row reads the same globs over functions under test; G-43 has no reader, and the two are to be reconciled before it has one.
+
 ### Package (M6c G5): the adopter ledger route
 
 - **Two writes ride a `protocol-change` pull request** (GO_TOPS.md §11). Each runs on the ledger leg's build, uploads `go-tops-baseline` and fails the run until the file is committed unchanged. Without the label the run fails and names it.
