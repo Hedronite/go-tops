@@ -418,9 +418,11 @@ production functions at 88% statement coverage with every suite green. Under the
 cap of 6, 136 are over 8 and 90 are over 10. Of the functions over 10, 67 are over it by
 complexity alone, which no test can change. A cap of 6 would fail about one function in four in
 well-covered repos; near 10 the coverage term starts to do work (§6.2, worked examples).
-`library-core` keeps the stricter value, as it did when the caps were 4 and 6. The `library-core`
-cap is **provisional** until slice M2-5 repeats the measurement with the native implementation,
-and so are the caps of `tui-app` and `concurrency-runtime`, which take 8 because nothing has
+`library-core` keeps the stricter value, as it did when the caps were 4 and 6. Its numbers, cap 8
+and floor 85%, are **provisional** until a `library-core` tree is measured: the native repeat of
+the probe (`calibration/2026-11-crap/`) agreed with it, and the 2026-12 record of the four gated
+trees (`calibration/2026-12-m6/`), which moved no cap or floor, holds no `library-core` tree. The
+caps of `tui-app` and `concurrency-runtime` are provisional too: they take 8 because nothing has
 been measured for them. A higher number is not a weaker gate by itself: the ratchet (§6.7) and
 mutation (§6.4) carry the rest.
 
@@ -436,7 +438,8 @@ lists in `laws.required` the laws whose `not-evaluated` fails the gate (§3.3): 
 laws with a live reader in this release, the ✓ rows of §8.2. A law with no reader yet (G-41 is
 attested, G-43 has no analyzer) applies to the class and is reported, and joins the required set
 when its reader lands. The CRAP caps and floors are those of §5.2. A repo declares
-its own fuzz globs in `layers.fuzz.targets`, which the tier 2 `fuzz` layer runs (§7).
+its own fuzz globs in `layers.fuzz.targets`, which the tier 2 `fuzz` layer runs (§7) and G-43
+reads.
 
 <!-- go-tops:example path=profiles/binary-cli.yaml schema=schema/go-tops.schema.json -->
 ```yaml
@@ -1192,7 +1195,7 @@ inside the single test run of gate 2 is part of that run, not a layer.
 | Seed-corpus fuzz replay | The test run: `go test` replays committed seeds whether or not `-fuzz` is set |
 | Deterministic concurrency tests (`testing/synctest`) | The test run. G-08 forbids `time.Sleep` as a wait |
 | Leak checks, "if goroutines" | Law **G-42** (§8.2): a package with a non-test `go` statement has a leak check in `TestMain` |
-| Fuzz targets, "for flag/arg parsers", "for request decoders" | Law **G-43** (§8.2): a fuzz target exists for each function matching a declared `layers.fuzz.targets` glob. Not judged yet (see the `fuzz` layer below) |
+| Fuzz targets, "for flag/arg parsers", "for request decoders" | Law **G-43** (§8.2): every declared `layers.fuzz.targets` glob matches a `Fuzz*` function with a committed seed. Not judged yet: G-43 has no reader |
 | Race detection | A flag on the test run: `-race` |
 
 **Leak checks.** `goleak.VerifyTestMain(m)` (`go.uber.org/goleak`) is a leak check on every Go
@@ -1219,9 +1222,8 @@ one that is off, or may not run here, is `skip` with the reason.
   those packages declare (`./internal/spec:FuzzParse*`). One run per matched function, for
   `layers.fuzz.timed.duration` (default `30s`). A crasher fails the layer, and its input is saved
   under `.go-tops/fuzz/<package>/<Name>/`, beside the report. A layer that is on, with a target
-  that matches no function, is `not-run`. G-43's row (§8.2) reads the same globs over the
-  functions under test, which this layer does not do. G-43 has no reader and judges nothing; the
-  two readings are to be reconciled before it does.
+  that matches no function, is `not-run`. G-43 (§8.2) reads the same globs; it has no reader and
+  judges nothing yet.
 - **`stress` (tier 2).** `layers.stress.count` (default 10) and `layers.stress.timeout` (default
   `60m`), which is passed as `-timeout`: `go test`'s own limit of ten minutes per package is
   shorter than a repeated run of a slow package. Any failed test or race fails. A class that does
@@ -1416,7 +1418,7 @@ counts in the catalog but is neither active nor v0.1.
 | G-30 | Golden files change only via an explicit `-update` run and are reviewed | A | at | |
 | G-31 | Tests do not depend on wall clock, network, or unseeded randomness | R | an (heuristic) | |
 | G-32 | Benchmarks use `b.Loop` and report allocations | A | an | |
-| G-43 | Every function that matches a glob in `layers.fuzz.targets` has a `Fuzz*` function in its package that calls it, and a committed seed under `testdata/fuzz/`. A glob is a `go list` package pattern, a colon, and a function-name glob in `path.Match` syntax (`./internal/spec:Parse*`). G-29 is the `parser-codec` case | R | an + config | |
+| G-43 | Every glob in `layers.fuzz.targets` matches a `Fuzz*` function, and each function it matches has a committed seed under `testdata/fuzz/`. A glob is a `go list` package pattern, a colon, and a glob in `path.Match` syntax over the names of the `Fuzz*` functions in those packages (`./internal/spec:FuzzParse*`) | R | an + config | |
 
 **Build and determinism**
 
@@ -1561,7 +1563,7 @@ it.
 | `advisory.reason`, `advisory.owner`, `advisory.expires` | text, handle, date | Required when `enforce: advisory`, invalid otherwise. `check` fails once `expires` has passed (§6.7) |
 | `laws.required` | list of law IDs | Each law is in the catalog, applies to the class (§8.3), has an `analyzer` or `tool` reader and is at tier 1 or below. `go-tops.yaml` may add IDs and may not remove or override the profile's (§3.3) |
 | `enabled`, `reason`, `expires` | boolean, text, date | `enabled: false` is the only way to turn a layer off and requires a non-empty `reason`, printed with the `skip` (§3.3). A run must measure something: `gates.hygiene`, `gates.tests` and `gates.coverage` have no `enabled` key and cannot be off. `gates.crap` and `gates.mutation` may be `enabled: false` only with a `reason` and a dated `expires`; every disabled gate is listed in the report with both, and `check` fails once `expires` has passed. The class layers of §7 (`layers.fuzz`, `layers.stress`, `layers.allocs`, `layers.bench`) may be off with a `reason` alone |
-| `layers.fuzz.targets` | list of globs | `<go list package pattern>:<function-name glob>` over `Fuzz*` function names, run by the tier 2 fuzz layer (§7); G-43 (§8.2) is not judged yet |
+| `layers.fuzz.targets` | list of globs | `<go list package pattern>:<function-name glob>` over `Fuzz*` function names: the tier 2 fuzz layer runs each match (§7), and G-43 (§8.2), not judged yet, reads the same globs |
 | `layers.fuzz.timed.duration` | duration | The `-fuzztime` of each target of the tier 2 fuzz layer; default `30s` (§7) |
 | `layers.stress.count` | integer ≥ 2 | The `-count` of the tier 2 stress run; default 10 (§7) |
 | `layers.stress.timeout` | duration | The `-timeout` of the stress run; default `60m` (§7) |
