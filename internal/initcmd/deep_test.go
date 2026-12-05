@@ -63,7 +63,8 @@ func deepStep(t *testing.T, wf deepWorkflow, job, name string) step {
 	return step{}
 }
 
-// §11, R9 F3: a schedule and a dispatch and nothing else, read-only
+// §11, R9 F3 and R17 N1: a schedule, a dispatch and the pull request that records
+// the survivors kind, read-only
 // permissions, pinned actions, a stated limit on every job, the shard form,
 // tests only on native runners and the other two platforms compiled only.
 func TestTheDeepWorkflowIsTheDropInOfSection11(t *testing.T) {
@@ -73,7 +74,7 @@ func TestTheDeepWorkflowIsTheDropInOfSection11(t *testing.T) {
 		triggers = append(triggers, k)
 	}
 	slices.Sort(triggers)
-	if !slices.Equal(triggers, []string{"schedule", "workflow_dispatch"}) {
+	if !slices.Equal(triggers, []string{"pull_request", "schedule", "workflow_dispatch"}) {
 		t.Errorf("triggers %v", triggers)
 	}
 	want := map[string]string{"contents": "read", "actions": "read", "pull-requests": "read"}
@@ -179,7 +180,7 @@ func TestTheDeepModeStepRefusesAWriteItMayNotMake(t *testing.T) {
 	} {
 		dir := t.TempDir()
 		bin := fakeBin(t, map[string]string{"gh": c.gh})
-		code, text, out := bashStep(t, dir, bin, script, "INPUT_SURVIVORS="+c.mode, "INPUT_REASON="+c.reason, "INPUT_OWNER="+c.owner, "BRANCH="+c.branch)
+		code, text, out := bashStep(t, dir, bin, script, "EVENT=workflow_dispatch", "LABELS=null", "INPUT_SURVIVORS="+c.mode, "INPUT_REASON="+c.reason, "INPUT_OWNER="+c.owner, "BRANCH="+c.branch)
 		if code != c.code || out != c.out {
 			t.Errorf("%s: exit %d output %q, want %d %q\n%s", name, code, out, c.code, c.out, text)
 		}
@@ -204,6 +205,7 @@ func TestTheDeepStatusStepFailsWhileTheRecordIsDue(t *testing.T) {
 		"mutation off or hard":   {line: `{"state":"not-ratchet"}`, exit: "1", out: "path=.go-tops/baseline.json\n"},
 		"due":                    {line: `{"state":"survivors-due"}`, exit: "0", code: 1},
 		"no first ledger":        {line: `{"state":"first-ledger-due"}`, exit: "0", code: 1},
+		"law rows due":           {line: `{"state":"law-rows-due","laws":["G-42"]}`, exit: "0", code: 1},
 		"deleted":                {line: `{"state":"deleted"}`, exit: "1", code: 1},
 		"cannot tell":            {line: `{"state":"error"}`, exit: "2", code: 1},
 		"no line":                {line: "", exit: "1", code: 1},
@@ -214,8 +216,11 @@ func TestTheDeepStatusStepFailsWhileTheRecordIsDue(t *testing.T) {
 		if code != c.code || out != c.out {
 			t.Errorf("%s: exit %d output %q, want %d %q\n%s", name, code, out, c.code, c.out, text)
 		}
-		if name == "due" && !strings.Contains(text, "does no tier 2 work and fails") {
+		if name == "due" && (!strings.Contains(text, "does no tier 2 work and fails") || !strings.Contains(text, "labeled protocol-change")) {
 			t.Errorf("due: %s", text)
+		}
+		if name == "law rows due" && !strings.Contains(text, "go-tops.yml records the rows") {
+			t.Errorf("law rows due: %s", text)
 		}
 	}
 }
@@ -322,6 +327,12 @@ func TestTheDeepWriteRunsTheAskedWrite(t *testing.T) {
 	base := "tool -modfile=tools/go.mod gotops baseline --kind survivors --mutation-shards .go-tops/shards"
 	if code, got := recordedArgs(t, script, "MODE=lower", "INPUT_REASON=", "INPUT_OWNER="); code != 0 || got != base {
 		t.Errorf("lower: exit %d args %q", code, got)
+	}
+	if code, got := recordedArgs(t, script, "MODE=record", "INPUT_REASON=", "INPUT_OWNER="); code != 0 || got != base+" --init" {
+		t.Errorf("record: exit %d args %q", code, got)
+	}
+	if code, got := recordedArgs(t, script, "MODE=none", "INPUT_REASON=", "INPUT_OWNER="); code == 0 || got != "" {
+		t.Errorf("no write mode: exit %d ran %q", code, got)
 	}
 	code, got := recordedArgs(t, script, "MODE=raise", "INPUT_REASON=one two three", "INPUT_OWNER=me")
 	if want := base + " --accept-regression --reason one two three --owner me"; code != 0 || got != want {
