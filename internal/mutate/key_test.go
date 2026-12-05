@@ -3,6 +3,7 @@ package mutate
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -82,6 +83,30 @@ func TestMutatedLineHashStabilityAndColDistinction(t *testing.T) {
 	}
 	if _, err := MutatedLineHash([]byte(early), 3, 11, "UNKNOWN_MUTATOR"); err == nil {
 		t.Fatal("expected error for unknown mutator")
+	}
+}
+
+// A mutant on a file's last line has the key of the same line with code after
+// it: the end of the file ends the scan as the next line does.
+func TestSurvivorKeyOfAMutantOnTheLastLine(t *testing.T) {
+	const line = "var f = func(x int) bool { return x < 5 }"
+	const head = "package p\n\n"
+	key := func(src, mutator string) SurvivorKey {
+		t.Helper()
+		m := MutantOutcome{Type: mutator, Line: 3, Column: strings.Index(line, "<") + 1}
+		k, err := buildKey("p.go", m, []byte(src), &ModuleIndex{})
+		if err != nil {
+			t.Fatalf("buildKey(%q, %s): %v", src, mutator, err)
+		}
+		return k
+	}
+	for _, mutator := range []string{"CONDITIONALS_BOUNDARY", "CONDITIONALS_NEGATION"} {
+		want := key(head+line+"\n\nvar after = 1\n", mutator)
+		for _, src := range []string{head + line, head + line + "\n"} {
+			if got := key(src, mutator); got != want {
+				t.Errorf("%s on %q: key %+v, want %+v", mutator, src, got, want)
+			}
+		}
 	}
 }
 

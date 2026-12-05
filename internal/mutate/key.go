@@ -171,8 +171,13 @@ func scanMutatedLine(src []byte, line, col int, reps map[token.Token]token.Token
 
 func nextLineToken(fset *token.FileSet, s *scanner.Scanner, line, col int, reps map[token.Token]token.Token, mutatorName string) (string, bool, bool, error) {
 	tpos, tok, lit := s.Scan()
+	// The end of the file is its own exit: the scanner returns EOF for ever, and
+	// on a file's last line no later line ends the scan.
+	if tok == token.EOF {
+		return "", false, true, nil
+	}
 	pos := fset.PositionFor(tpos, false)
-	if tok == token.EOF || pos.Line > line {
+	if pos.Line > line {
 		return "", false, true, nil
 	}
 	if !keepLineToken(pos.Line, line, tok, lit) {
