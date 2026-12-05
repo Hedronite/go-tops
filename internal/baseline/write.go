@@ -17,6 +17,7 @@ type Measure struct {
 	Ack        Counts             // //tops:ack comments and acks.yaml entries, per law and file
 	Exemptions int                // live exemption records
 	JudgedLaws int                // laws the run judged
+	Judged     []string           // their IDs, sorted; Init records them
 	Build      Build              // the build the run measured; Init records it
 }
 
@@ -170,6 +171,7 @@ func (m Measure) asFile() File {
 func Init(m Measure) File {
 	f := m.asFile()
 	f.Build = m.Build
+	f.Judged = slices.Clone(m.Judged)
 	return f
 }
 
@@ -198,7 +200,7 @@ func Lower(old File, m Measure) File {
 	}
 	f := unflat(out, prune(old.Regressions, out))
 	f.Build = old.Build
-	keepSurvivors(&f, old)
+	carry(&f, old)
 	return f
 }
 
@@ -277,7 +279,10 @@ func Accept(old File, m Measure, reason, owner string) (File, error) {
 	}
 	out := unflat(fl, sortedRecords(recs))
 	out.Build = old.Build
-	keepSurvivors(&out, old)
+	carry(&out, old)
+	if len(m.Judged) > 0 {
+		out.Judged = withJudged(old.Judged, m.Judged)
+	}
 	return out, nil
 }
 
@@ -476,6 +481,6 @@ func recordIsOf(kind Kind, recordKind string) bool {
 func copyFile(f File) File {
 	out := unflat(flat(f), append([]Regression(nil), f.Regressions...))
 	out.Build = f.Build
-	keepSurvivors(&out, f)
+	carry(&out, f)
 	return out
 }
