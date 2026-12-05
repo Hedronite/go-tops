@@ -1,6 +1,7 @@
 package baseline_test
 
 import (
+	"errors"
 	"slices"
 	"strings"
 	"testing"
@@ -122,8 +123,9 @@ func TestAcceptNewLawsRefusals(t *testing.T) {
 		"nothing new":      {judged: []string{"G-02", "G-12"}, reason: "one two three", want: "nothing to accept"},
 	} {
 		_, _, err := baseline.AcceptNewLaws(old, baseline.Measure{Judged: c.judged}, applicable, c.due, c.reason, "me")
-		if err == nil || !strings.Contains(err.Error(), c.want) {
-			t.Errorf("%s: %v", name, err)
+		var ref *baseline.RefusalError
+		if !errors.As(err, &ref) || !strings.Contains(ref.Msg, c.want) {
+			t.Errorf("%s: %v, want a refusal saying %q", name, err, c.want)
 		}
 	}
 }
