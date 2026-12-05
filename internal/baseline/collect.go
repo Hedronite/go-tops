@@ -8,12 +8,14 @@ import (
 	"math"
 	"os"
 	"path/filepath"
+	"slices"
 	"time"
 
 	"github.com/Hedronite/go-tops/internal/cover"
 	"github.com/Hedronite/go-tops/internal/exempt"
 	"github.com/Hedronite/go-tops/internal/gate"
 	"github.com/Hedronite/go-tops/internal/lawpass"
+	"github.com/Hedronite/go-tops/internal/laws"
 	"github.com/Hedronite/go-tops/internal/layers/hygiene"
 	"github.com/Hedronite/go-tops/internal/layers/tests"
 	"github.com/Hedronite/go-tops/internal/report"
@@ -73,8 +75,22 @@ func Collect(f Feeds) (Measure, error) {
 	m.Laws = f.Laws
 	m.Exemptions = exempt.Count(f.Config.Exemptions, f.today())
 	m.JudgedLaws = f.Report.Laws.ApplicableJudged
+	m.Judged = judgedIDs(f.Report.Laws.Results)
 	m.Build = f.Build
 	return m, nil
+}
+
+// judgedIDs are the laws of a run's results that it judged, sorted: those
+// judged_laws counts.
+func judgedIDs(results []report.LawResult) []string {
+	var out []string
+	for _, r := range results {
+		if r.Verdict != string(laws.NotEvaluated) {
+			out = append(out, r.ID)
+		}
+	}
+	slices.Sort(out)
+	return out
 }
 
 // today is the day the run measures: the clock, or the real one.

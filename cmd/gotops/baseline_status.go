@@ -8,20 +8,22 @@ import (
 
 	"github.com/Hedronite/go-tops/internal/baseline"
 	"github.com/Hedronite/go-tops/internal/cli"
+	"github.com/Hedronite/go-tops/internal/gate"
 	"github.com/Hedronite/go-tops/internal/layers/mutation"
 	"github.com/Hedronite/go-tops/internal/ratchet"
 )
 
 // Exit codes of `baseline --status`: the answer to "is a write due?".
 const (
-	statusDue     = 0 // a first ledger or a survivors record is due
+	statusDue     = 0 // a first ledger, law rows or a survivors record is due
 	statusNotDue  = 1 // present, deleted or not-ratchet
 	statusUnknown = 2 // the base cannot be read, or the configuration is invalid
 )
 
 // statusLine is the one JSON line `baseline --status` prints. Base is null when
 // the answer did not need the diff base; Build is this run's build, set when a
-// write is due; Reason says why a run could not tell.
+// write is due; Laws are the laws whose rows are due; Reason says why a run
+// could not tell.
 type statusLine struct {
 	State   string          `json:"state"`
 	Path    string          `json:"path,omitempty"`
@@ -29,6 +31,7 @@ type statusLine struct {
 	Tree    bool            `json:"tree"`
 	Base    *bool           `json:"base"`
 	Build   *baseline.Build `json:"build,omitempty"`
+	Laws    []string        `json:"laws,omitempty"`
 	Reason  string          `json:"reason,omitempty"`
 }
 
@@ -62,7 +65,7 @@ func status(ctx context.Context, a baselineArgs) (statusLine, int) {
 		line.State = "not-ratchet"
 		return line, statusNotDue
 	case "present":
-		return presentOrDue(ctx, dir, line, cfg.Enforce, mutationOn)
+		return presentOrDue(ctx, dir, line, cfg, mutationOn)
 	case "deleted":
 		line.State = "deleted"
 		return line, statusNotDue
@@ -86,23 +89,31 @@ func treeState(ctx context.Context, enforce, dir, rel string) string {
 	return ""
 }
 
-// presentOrDue answers for a tree that has a ledger: the survivors record is
-// due when the mutation gate is on and the ledger lacks the kind, under ratchet
-// or hard. Otherwise the ledger is present under ratchet, and under hard no
-// write is due.
-func presentOrDue(ctx context.Context, dir string, line statusLine, enforce string, mutationOn bool) (statusLine, int) {
+// presentOrDue answers for a tree that has a ledger. Law rows are due first,
+// under ratchet, when the class has a judged law the ledger does not hold; then
+// the survivors record, when the mutation gate is on and the ledger lacks the
+// kind, under ratchet or hard. Otherwise the ledger is present under ratchet,
+// and under hard no write is due.
+func presentOrDue(ctx context.Context, dir string, line statusLine, cfg gate.Config, mutationOn bool) (statusLine, int) {
 	line.Tree = true
-	if mutationOn {
+	ratchetOn := cfg.Enforce == "ratchet"
+	if ratchetOn || mutationOn {
 		f, _, err := readLedger(filepath.Join(dir, filepath.FromSlash(line.Path)), line.Path)
 		if err != nil {
 			return cannotTell(line, err.Error())
 		}
-		if f.Ledger.Survivors == nil {
+		if ratchetOn {
+			line.Laws = lawsDue(f, cfg.Class)
+		}
+		switch {
+		case len(line.Laws) > 0:
+			return due(ctx, dir, line, "law-rows-due")
+		case mutationOn && f.Ledger.Survivors == nil:
 			return due(ctx, dir, line, "survivors-due")
 		}
 	}
 	line.State = "present"
-	if enforce != "ratchet" {
+	if !ratchetOn {
 		line.State, line.Tree = "not-ratchet", false
 	}
 	return line, statusNotDue

@@ -136,9 +136,12 @@ jobs:
             fi
           fi
           echo "mode=$mode" >> "$GITHUB_OUTPUT"
-      # The record is provisional until a run of this workflow on main has passed
-      # at a commit that holds the survivors kind. A lookup that fails fails the
-      # run.
+      # The record is provisional until a scheduled or dispatched run of this
+      # workflow on main has passed at a commit whose record this one adds nothing
+      # to: every survivors entry is there at least as high, with every regressions
+      # record of the kind. So a record that a write raised, a re-recording
+      # included, is checked again, and one whose counts only fell is not. A
+      # lookup that fails fails the run.
       - name: is the survivors record provisional
         id: first
         if: steps.mode.outputs.mode == 'gate'
@@ -147,14 +150,22 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
-          holds() { git show "$1:./.go-tops/baseline.json" 2>/dev/null | jq -e '.ledger | has("survivors")' >/dev/null; }
+          work="$(mktemp -d)"
+          holds() { git show "$1:./.go-tops/baseline.json" 2>/dev/null >"$2" && jq -e '.ledger | has("survivors")' "$2" >/dev/null; }
+          covers() {
+            jq -n -e --slurpfile now "$work/head.json" --slurpfile ran "$work/run.json" '
+              def raises: [(.regressions // [])[] | select(.kind == "survivors") | [.key, .reason, .owner]];
+              $now[0] as $n | $ran[0] as $t
+              | ($n.ledger.survivors // {} | to_entries | all(.value <= ($t.ledger.survivors[.key] // 0)))
+                and (($n | raises) - ($t | raises) | length == 0)' >/dev/null
+          }
           first=false
-          if holds HEAD; then
+          if holds HEAD "$work/head.json"; then
             first=true
-            runs="$(gh api "repos/$GH_REPO/actions/workflows/go-tops-deep.yml/runs?branch=main&status=success&per_page=100" --jq '.workflow_runs[].head_sha')"
+            runs="$(gh api "repos/$GH_REPO/actions/workflows/go-tops-deep.yml/runs?branch=main&status=success&per_page=100" --jq '.workflow_runs[] | select(.event == "schedule" or .event == "workflow_dispatch") | .head_sha')"
             for sha in $runs; do
               git cat-file -e "$sha^{commit}"
-              if holds "$sha"; then first=false; break; fi
+              if holds "$sha" "$work/run.json" && covers; then first=false; break; fi
             done
           fi
           echo "first=$first" >> "$GITHUB_OUTPUT"

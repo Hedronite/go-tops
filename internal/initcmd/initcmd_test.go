@@ -401,8 +401,9 @@ func TestWorkflowIsThePinnedDropIn(t *testing.T) {
 	if err := yaml.Unmarshal([]byte(text), &wf); err != nil {
 		t.Fatal(err)
 	}
-	if !reflect.DeepEqual(wf.Permissions, map[string]string{"contents": "read"}) {
-		t.Errorf("permissions %v, want contents: read only", wf.Permissions)
+	// pull-requests: read, because the law-row write reads the label (M6c-R10).
+	if !reflect.DeepEqual(wf.Permissions, map[string]string{"contents": "read", "pull-requests": "read"}) {
+		t.Errorf("permissions %v, want contents and pull-requests read only", wf.Permissions)
 	}
 	pin := regexp.MustCompile(`^[^@\s]+@[0-9a-f]{40}$`)
 	for name, j := range wf.Jobs {

@@ -26,6 +26,7 @@ type statusOut struct {
 	Tree    bool            `json:"tree"`
 	Base    *bool           `json:"base"`
 	Build   *baseline.Build `json:"build"`
+	Laws    []string        `json:"laws"`
 	Reason  string          `json:"reason"`
 }
 
@@ -39,13 +40,19 @@ func statusGit(t *testing.T, dir string, args ...string) {
 }
 
 func statusLedger() string {
-	return string(baseline.Marshal(baseline.Init(baseline.Measure{Build: cmdBuild})))
+	return string(baseline.Marshal(baseline.Init(baseline.Measure{Build: cmdBuild, Judged: releaseLaws()})))
+}
+
+// releaseLaws are the laws this release judges for the test class: a ledger
+// whose judged list holds them has no law row due.
+func releaseLaws() []string {
+	return lawsDue(baseline.File{Judged: []string{}}, "binary-cli")
 }
 
 // recordedLedger is statusLedger with the survivors kind recorded.
 func recordedLedger(t *testing.T) string {
 	t.Helper()
-	old := baseline.Init(baseline.Measure{Build: cmdBuild})
+	old := baseline.Init(baseline.Measure{Build: cmdBuild, Judged: releaseLaws()})
 	f, err := baseline.InitSurvivors(&old, baseline.Measure{}, baseline.Survivors{})
 	if err != nil {
 		t.Fatal(err)
