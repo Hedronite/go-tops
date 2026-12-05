@@ -23,6 +23,9 @@ type Config struct {
 	Base string
 	// ReportPath is where the report goes; default .go-tops/report.json.
 	ReportPath string
+	// BaselinePath is the module-relative path of the baseline, for the custody
+	// of the survivors kind; empty judges none.
+	BaselinePath string
 
 	// Layers holds the switch of each layer by ID. A layer with no entry is enabled.
 	Layers map[string]LayerConfig

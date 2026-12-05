@@ -11,7 +11,7 @@ import (
 func TestAssembleAdvisoryExitZeroDespiteFailures(t *testing.T) {
 	layers := []report.Layer{{ID: "hygiene", Outcome: "fail"}}
 	cfg := Config{Module: "example.com/m", Class: "binary-cli", Enforce: "advisory", AdvisoryExpires: "2027-03-31"}
-	rep := assemble(cfg, Options{MaxTier: 1}, report.Git{}, time.Now(), time.Now(), "dev", "", layers, nil, &RatchetVerdict{})
+	rep := assemble(cfg, Options{MaxTier: 1}, report.Git{}, time.Now(), time.Now(), "dev", "", layers, nil, &RatchetVerdict{}, nil)
 	if rep.Summary.ExitCode != ExitOK || rep.Summary.Enforced {
 		t.Fatalf("summary %+v", rep.Summary)
 	}

@@ -74,22 +74,36 @@ func RunOverlay(ctx context.Context, env gate.Env, diff DiffResult, build gobuil
 	if err != nil {
 		return Evaluation{}, err
 	}
-	if !diff.HasChangedProdLines() || len(diff.InBuildFiles) == 0 {
+	if !diff.HasChangedProdLines() {
 		return ev, nil
+	}
+	outcomes, err := Outcomes(ctx, env, diff, build, opts)
+	if err != nil {
+		return Evaluation{}, err
+	}
+	return record(ev, ec, env.Dir, outcomes)
+}
+
+// Outcomes runs every mutant on the in-build lines of the scope and says what
+// became of each. It judges nothing: a shard of a tier 2 run stops here (§6.4).
+func Outcomes(ctx context.Context, env gate.Env, diff DiffResult, build gobuild.Build, opts OverlayOptions) ([]FileOutcome, error) {
+	opts = normalizeOverlayOpts(opts)
+	if len(diff.InBuildFiles) == 0 {
+		return []FileOutcome{}, nil
 	}
 	ex := overlayExecutor(env.Exec)
 	meta, err := readOverlayPkgMeta(ctx, ex, env.Dir, build)
 	if err != nil {
-		return Evaluation{}, err
+		return nil, err
 	}
 	tmpDir, err := os.MkdirTemp("", "gotops-overlay-*")
 	if err != nil {
-		return Evaluation{}, err
+		return nil, err
 	}
 	defer func() {
 		_ = os.RemoveAll(tmpDir) //nolint:errcheck // best-effort cleanup of temp scratch directory
 	}()
-	return executeOverlayRun(ctx, ex, env.Dir, tmpDir, meta, diff, build, opts, ec, ev)
+	return executeOverlayRun(ctx, ex, env.Dir, tmpDir, meta, diff, build, opts)
 }
 
 func normalizeOverlayOpts(opts OverlayOptions) OverlayOptions {
@@ -118,42 +132,38 @@ func overlayExecutor(ex gate.Executor) gate.Executor {
 	return gate.OS{}
 }
 
-func executeOverlayRun(ctx context.Context, ex gate.Executor, dir, tmpDir string, meta overlayPkgMeta, diff DiffResult, build gobuild.Build, opts OverlayOptions, ec evalContext, ev Evaluation) (Evaluation, error) {
+func executeOverlayRun(ctx context.Context, ex gate.Executor, dir, tmpDir string, meta overlayPkgMeta, diff DiffResult, build gobuild.Build, opts OverlayOptions) ([]FileOutcome, error) {
 	pkgs, err := overlayTargetPackages(diff.InBuildFiles, meta.byRelDir)
 	if err != nil {
-		return Evaluation{}, err
+		return nil, err
 	}
 	blocks, pkgDurs, err := runOverlayPkgCoverage(ctx, ex, dir, tmpDir, meta.modulePath, pkgs, build)
 	if err != nil {
-		return Evaluation{}, err
+		return nil, err
 	}
 	baseBins, err := verifyUnmutatedOverlayBinaries(ctx, ex, dir, tmpDir, meta, pkgs, build, opts, pkgDurs)
 	if err != nil {
-		return Evaluation{}, err
+		return nil, err
 	}
 	plan, err := buildOverlayJobs(dir, tmpDir, meta, diff.InBuildFiles, blocks)
 	if err != nil {
-		return Evaluation{}, err
-	}
-	for _, u := range plan.uncovered {
-		if err := recordMutant(&ev, u.rel, toMutation(u, "NOT COVERED"), u.src, ec.idx, ec.exRes, ec.ledger); err != nil {
-			return Evaluation{}, err
-		}
+		return nil, err
 	}
 	statuses, ranPkgs, runErr := runOverlayWorkers(ctx, ex, dir, meta.gorootBin, build, opts, pkgDurs, plan.jobs)
 	if runErr != nil {
-		return Evaluation{}, runErr
+		return nil, runErr
 	}
 	if err := verifyPostflightOverlayBinaries(ctx, ex, meta, pkgs, baseBins, ranPkgs, build, opts, pkgDurs); err != nil {
-		return Evaluation{}, err
+		return nil, err
+	}
+	out := make([]FileOutcome, 0, len(plan.uncovered)+len(plan.jobs))
+	for _, u := range plan.uncovered {
+		out = append(out, FileOutcome{File: u.rel, MutantOutcome: toMutation(u, "NOT COVERED")})
 	}
 	for i, job := range plan.jobs {
-		if err := recordMutant(&ev, job.rel, toMutation(job, statuses[i]), job.src, ec.idx, ec.exRes, ec.ledger); err != nil {
-			return Evaluation{}, err
-		}
+		out = append(out, FileOutcome{File: job.rel, MutantOutcome: toMutation(job, statuses[i])})
 	}
-	sortEvaluation(&ev)
-	return ev, nil
+	return out, nil
 }
 
 func toMutation(j overlayJob, status string) MutantOutcome {
@@ -707,7 +717,7 @@ func runOverlayWorkers(ctx context.Context, ex gate.Executor, dir, gorootBin str
 	ranBins := make([]bool, len(jobs))
 	pkgLocks := makePkgMutexes(jobs)
 	ch := make(chan int, len(jobs))
-	for i := range jobs {
+	for _, i := range interleave(jobs) {
 		ch <- i
 	}
 	close(ch)
@@ -747,6 +757,29 @@ func runOverlayWorkers(ctx context.Context, ex gate.Executor, dir, gorootBin str
 		}
 	}
 	return statuses, ranPkgs, nil
+}
+
+// interleave is the order the workers take the jobs in: one of each package in
+// turn. One package's test binaries run one at a time, so jobs queued file by
+// file would leave the workers waiting on one package (§6.4).
+func interleave(jobs []overlayJob) []int {
+	var pkgs []string
+	byPkg := map[string][]int{}
+	for i, job := range jobs {
+		if _, ok := byPkg[job.pkgImport]; !ok {
+			pkgs = append(pkgs, job.pkgImport)
+		}
+		byPkg[job.pkgImport] = append(byPkg[job.pkgImport], i)
+	}
+	order := make([]int, 0, len(jobs))
+	for round := 0; len(order) < len(jobs); round++ {
+		for _, pkg := range pkgs {
+			if round < len(byPkg[pkg]) {
+				order = append(order, byPkg[pkg][round])
+			}
+		}
+	}
+	return order
 }
 
 func makePkgMutexes(jobs []overlayJob) map[string]*sync.Mutex {

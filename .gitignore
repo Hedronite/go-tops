@@ -14,6 +14,12 @@ junit.xml
 /.go-tops/report.json
 /.go-tops/mutation.diff
 
+# Tier 2 output: saved fuzz crashers, benchmark results and mutation shards
+/.go-tops/fuzz/
+/.go-tops/bench.out
+/.go-tops/mutation-shard-*.json
+/.go-tops/shards/
+
 # Saved lint output of each run, and the law pass's generated config; the ledgers
 # (baseline.json, survivors.yaml, acks.yaml) are tracked
 /.go-tops/lint-style.json

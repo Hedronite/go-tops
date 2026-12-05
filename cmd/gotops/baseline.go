@@ -41,6 +41,9 @@ const baselineUsage = `usage: gotops baseline --init
        gotops baseline --accept-regression --reason TEXT --owner HANDLE
        gotops baseline --rename OLD NEW
        gotops baseline --status [--base REF]
+       gotops baseline --init --kind survivors [--mutation-shards DIR]
+       gotops baseline --kind survivors [--mutation-shards DIR]
+       gotops baseline --kind survivors --accept-regression --reason TEXT --owner HANDLE
 
 The only command that writes .go-tops/baseline.json (GO_TOPS.md §6.7).
   --init                 measure and write the first ledger: the feeding layers run and
@@ -57,6 +60,10 @@ The only command that writes .go-tops/baseline.json (GO_TOPS.md §6.7).
                          The PR carries the protocol-change label.
   --rename OLD NEW       rewrite one function or package key and never a value. Refused
                          unless OLD has vanished from the code and NEW exists.
+  --kind survivors       write the tier 2 survivors kind from a whole-module mutation
+                         run on the ledger build, or from the shard results under
+                         --mutation-shards: --init records it, a plain write lowers it,
+                         --accept-regression raises it. No other kind changes.
   --status               write nothing: print one JSON line saying whether a first ledger is
                          due, which is when neither the diff base (--base, default
                          origin/main) nor the tree has one. Exit 0 when it is due, 1 when
@@ -72,6 +79,9 @@ Exit codes:
   2  usage error, invalid configuration, or a missing or invalid ledger
   3  environment error
 `
+
+// defaultLedgerRel is the baseline's path unless go-tops.yaml names another.
+const defaultLedgerRel = ".go-tops/baseline.json"
 
 // Exit codes of the command (§12.2): a refusal is 1, a usage error or an invalid
 // custody is 2, an environment error is 3.
@@ -116,10 +126,11 @@ type baselineArgs struct {
 	status               bool
 	reason, owner, base  string
 	oldKey, newKey       string
+	kind, shards         string
 }
 
 // newArgSet registers the flags of the command on a.
-func newArgSet(a *baselineArgs, kind *string) *flag.FlagSet {
+func newArgSet(a *baselineArgs) *flag.FlagSet {
 	set := flag.NewFlagSet("baseline", flag.ContinueOnError)
 	set.SetOutput(io.Discard)
 	set.BoolVar(&a.init, "init", false, "")
@@ -129,24 +140,30 @@ func newArgSet(a *baselineArgs, kind *string) *flag.FlagSet {
 	set.StringVar(&a.base, "base", "", "")
 	set.StringVar(&a.reason, "reason", "", "")
 	set.StringVar(&a.owner, "owner", "", "")
-	set.StringVar(kind, "kind", "", "")
+	set.StringVar(&a.kind, "kind", "", "")
+	set.StringVar(&a.shards, "mutation-shards", "", "")
 	return set
 }
 
 // argRule says what is wrong with a set of arguments: nil when nothing is.
-type argRule func(a baselineArgs, kind string, rest []string) error
+type argRule func(a baselineArgs, rest []string) error
 
 // argRules are the rules of the command line, in the order they are checked.
 var argRules = []argRule{ruleKind, ruleOneMode, ruleRenameKeys, ruleNoStrays, ruleAcceptFlagsOnly, ruleBaseOnly, ruleAcceptFlags}
 
-func ruleKind(_ baselineArgs, kind string, _ []string) error {
-	if kind != "" {
-		return fmt.Errorf("--kind %s: the survivors kind is recorded from a tier 2 run, which lands at M6", kind)
+func ruleKind(a baselineArgs, _ []string) error {
+	switch {
+	case a.kind != "" && a.kind != survivorsKind:
+		return fmt.Errorf("--kind %s: the one kind with a write of its own is survivors", a.kind)
+	case a.kind != "" && (a.rename || a.status):
+		return errors.New("--kind goes with --init, --accept-regression or a plain write")
+	case a.kind == "" && a.shards != "":
+		return errors.New("--mutation-shards belongs to --kind survivors")
 	}
 	return nil
 }
 
-func ruleOneMode(a baselineArgs, _ string, _ []string) error {
+func ruleOneMode(a baselineArgs, _ []string) error {
 	modes := 0
 	for _, on := range []bool{a.init, a.accept, a.rename, a.status} {
 		if on {
@@ -159,28 +176,28 @@ func ruleOneMode(a baselineArgs, _ string, _ []string) error {
 	return nil
 }
 
-func ruleRenameKeys(a baselineArgs, _ string, rest []string) error {
+func ruleRenameKeys(a baselineArgs, rest []string) error {
 	if a.rename && len(rest) != 2 {
 		return errors.New("--rename takes the old key and the new key")
 	}
 	return nil
 }
 
-func ruleNoStrays(a baselineArgs, _ string, rest []string) error {
+func ruleNoStrays(a baselineArgs, rest []string) error {
 	if !a.rename && len(rest) > 0 {
 		return fmt.Errorf("unexpected argument %q", rest[0])
 	}
 	return nil
 }
 
-func ruleAcceptFlagsOnly(a baselineArgs, _ string, _ []string) error {
+func ruleAcceptFlagsOnly(a baselineArgs, _ []string) error {
 	if !a.accept && (a.reason != "" || a.owner != "") {
 		return errors.New("--reason and --owner belong to --accept-regression")
 	}
 	return nil
 }
 
-func ruleBaseOnly(a baselineArgs, _ string, _ []string) error {
+func ruleBaseOnly(a baselineArgs, _ []string) error {
 	if !a.status && a.base != "" {
 		return errors.New("--base belongs to --status")
 	}
@@ -189,7 +206,7 @@ func ruleBaseOnly(a baselineArgs, _ string, _ []string) error {
 
 // ruleAcceptFlags is the ledger's own rule for a reason and an owner, so the
 // command and the write cannot disagree.
-func ruleAcceptFlags(a baselineArgs, _ string, _ []string) error {
+func ruleAcceptFlags(a baselineArgs, _ []string) error {
 	if a.accept {
 		return baseline.CheckAcceptArgs(a.reason, a.owner)
 	}
@@ -198,14 +215,13 @@ func ruleAcceptFlags(a baselineArgs, _ string, _ []string) error {
 
 func parseBaselineArgs(args []string) (baselineArgs, error) {
 	var a baselineArgs
-	var kind string
-	set := newArgSet(&a, &kind)
+	set := newArgSet(&a)
 	if err := set.Parse(args); err != nil {
 		return a, err
 	}
 	rest := set.Args()
 	for _, rule := range argRules {
-		if err := rule(a, kind, rest); err != nil {
+		if err := rule(a, rest); err != nil {
 			return a, err
 		}
 	}
@@ -254,6 +270,9 @@ type baselineRun struct {
 }
 
 func baselineMain(ctx context.Context, env cli.Env, a baselineArgs) error {
+	if a.kind == survivorsKind {
+		return survivorsMain(ctx, env, a)
+	}
 	r, err := openBaseline(ctx, env, a)
 	if err != nil {
 		return err
@@ -591,7 +610,7 @@ func loadBaselineConfig(ctx context.Context, dir string) (gate.Config, string, s
 	if err != nil {
 		return gate.Config{}, "", "", bfail(baselineEnv, "%v", err)
 	}
-	rel := ".go-tops/baseline.json"
+	rel := defaultLedgerRel
 	if res.Config.Baseline != "" {
 		rel = res.Config.Baseline
 	}

@@ -94,8 +94,10 @@ jobs:
       # workflow is on that branch, so the ubuntu leg, the ledger leg, writes the first
       # ledger on a pull request. `baseline --status` prints one JSON line and exits 0
       # for first-ledger-due (enforce is ratchet and neither the base nor this tree has a
-      # ledger), 1 for present, deleted or not-ratchet (enforce is advisory or hard), and
-      # 2 with state error when it cannot tell. The
+      # ledger) or survivors-due (the ledger records no survivors kind, which the deep
+      # workflow needs and this one does not), 1 for present, deleted or not-ratchet
+      # (enforce is advisory, or hard with no write due), and 2 with state error when it
+      # cannot tell. The
       # step reads the state from that line and acts only on a code and a state that
       # agree: due writes the ledger on this leg's own build, uploads it as
       # go-tops-baseline and fails the run until that file is committed, unchanged;
@@ -118,7 +120,7 @@ jobs:
           state="$(printf '%s\n' "$line" | jq -e -r .state 2>/dev/null)" || state=""
           case "$code:$state" in
             0:first-ledger-due) action=due ;;
-            1:present | 1:deleted | 1:not-ratchet) action=proceed ;;
+            0:survivors-due | 1:present | 1:deleted | 1:not-ratchet) action=proceed ;;
             *) action=stop ;;
           esac
           {

@@ -5,6 +5,7 @@
 package stress
 
 import (
+	"bytes"
 	"cmp"
 	"context"
 	"strconv"
@@ -64,7 +65,16 @@ func (Layer) Run(ctx context.Context, env *gate.Env) gate.Result {
 		"failed": append([]string{}, run.FailedTests...),
 	}}
 	if problems := tests.Problems(run, out); len(problems) > 0 {
-		res.Outcome, res.Reason = gate.Fail, strings.Join(problems, "; ")
+		res.Outcome, res.Reason = gate.Fail, timedOut(out.Stdout, timeout)+strings.Join(problems, "; ")
 	}
 	return res
+}
+
+// timedOut names the limit a failed run hit, or "". go test panics a package's
+// binary at -timeout, which otherwise reads as a failed test.
+func timedOut(stream []byte, timeout string) string {
+	if !bytes.Contains(stream, []byte(`"Output":"panic: test timed out after `)) {
+		return ""
+	}
+	return "a package ran past the -timeout of " + timeout + " (layers.stress.timeout); "
 }

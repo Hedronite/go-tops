@@ -33,9 +33,9 @@ gates:
     ledger: .go-tops/survivors.yaml
 
 layers:
-  fuzz:   { enabled: false, reason: "tier 2 layers land at M6", targets: [] }
-  stress: { enabled: false, reason: "tier 2 layers land at M6" }
-  bench:  { enabled: false, reason: "tier 2 layers land at M6", regression_pct: 5 }
+  fuzz:   { enabled: false, reason: "off until its inputs are declared and it is green", targets: [] }
+  stress: { enabled: false, reason: "off until its inputs are declared and it is green" }
+  bench:  { enabled: false, reason: "off until its inputs are declared and it is green", regression_pct: 5 }
 
 laws:
   ack_ledger: .go-tops/acks.yaml

@@ -174,7 +174,7 @@ func TestReleaseCounts(t *testing.T) {
 	}
 }
 
-// All sixteen v0.1 laws have live readers in G3.
+// All seventeen v0.1 laws have live readers.
 func TestNoLiveReaders(t *testing.T) {
 	if len(liveReaders) != 17 {
 		t.Fatalf("liveReaders = %d, want 17 v0.1 readers", len(liveReaders))

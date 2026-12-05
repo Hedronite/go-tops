@@ -103,7 +103,7 @@ func listing(t *testing.T, dir string) []string {
 // The file set of §12.1 and §4.1, for every launch class, and no baseline.
 func TestInitWritesTheDropInSet(t *testing.T) {
 	want := []string{
-		".github/CODEOWNERS", ".github/workflows/go-tops.yml", ".gitignore", ".go-tops/golangci.yml", "AGENTS.md", "GO-TOPS.md",
+		".github/CODEOWNERS", ".github/workflows/go-tops-deep.yml", ".github/workflows/go-tops.yml", ".gitignore", ".go-tops/golangci.yml", "AGENTS.md", "GO-TOPS.md",
 		"go-tops.lock", "go-tops.yaml", "go.mod", "justfile", "tools/go.mod",
 	}
 	for _, class := range launchClasses {
@@ -271,7 +271,7 @@ func TestCrapAndMutationAreOn(t *testing.T) {
 // An existing file is never overwritten without --force, and a refusal writes
 // nothing at all (§12.1).
 func TestExistingFilesAreRefusedWithoutForce(t *testing.T) {
-	for _, victim := range []string{"go-tops.yaml", "go-tops.lock", ".go-tops/golangci.yml", ".github/workflows/go-tops.yml", ".github/CODEOWNERS", "justfile", "GO-TOPS.md"} {
+	for _, victim := range []string{"go-tops.yaml", "go-tops.lock", ".go-tops/golangci.yml", ".github/workflows/go-tops.yml", ".github/workflows/go-tops-deep.yml", ".github/CODEOWNERS", "justfile", "GO-TOPS.md"} {
 		t.Run(victim, func(t *testing.T) {
 			dir := newModule(t, "github.com/acme/demo", "1.26")
 			write(t, dir, victim, "mine\n")
