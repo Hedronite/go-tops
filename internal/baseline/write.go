@@ -280,9 +280,7 @@ func Accept(old File, m Measure, reason, owner string) (File, error) {
 	out := unflat(fl, sortedRecords(recs))
 	out.Build = old.Build
 	carry(&out, old)
-	if len(m.Judged) > 0 {
-		out.Judged = withJudged(old.Judged, m.Judged)
-	}
+	out.Judged = withJudged(old.Judged, m.Judged)
 	return out, nil
 }
 

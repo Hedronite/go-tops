@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"errors"
 	"flag"
 	"io"
@@ -54,6 +55,21 @@ func parseShard(args []string) (i, n int, err error) {
 	return i, n, nil
 }
 
+// shardConfig is the configuration of the module in dir, or the exit code of a
+// run that cannot read it, which it has said.
+func shardConfig(ctx context.Context, env cli.Env, dir string) (gate.Config, int) {
+	cfg, err := loadGateConfig(ctx, dir)
+	if err == nil {
+		return cfg, 0
+	}
+	env.Stderr.Printf("gotops mutation-shard: %v\n", err)
+	var ee *gate.EnvError
+	if errors.As(err, &ee) {
+		return cfg, cli.ExitEnvironment
+	}
+	return cfg, cli.ExitUsage
+}
+
 func runMutationShard(env cli.Env, args []string) int {
 	i, n, err := parseShard(args)
 	if err != nil {
@@ -66,14 +82,9 @@ func runMutationShard(env cli.Env, args []string) int {
 		env.Stderr.Printf("gotops mutation-shard: %v\n", err)
 		return cli.ExitEnvironment
 	}
-	cfg, err := loadGateConfig(ctx, dir)
-	if err != nil {
-		env.Stderr.Printf("gotops mutation-shard: %v\n", err)
-		var ee *gate.EnvError
-		if errors.As(err, &ee) {
-			return cli.ExitEnvironment
-		}
-		return cli.ExitUsage
+	cfg, code := shardConfig(ctx, env, dir)
+	if code != 0 {
+		return code
 	}
 	if sw, ok := cfg.Layers[mutation.ID]; ok && !sw.Enabled {
 		env.Stdout.Printf("shard %d of %d skipped: the mutation gate is off: %s\n", i, n, sw.Reason)
