@@ -11,7 +11,8 @@ All notable changes to this project are listed here. The protocol version and th
   - §6.4, §6.7 and §7 no longer say that the `survivors` kind and the four deep layers are still to ship.
   - §11 puts the `survivors` write jobs in the deep workflow, states that workflow's `pull_request` trigger, and states that a raised or re-recorded `survivors` record is checked for equality again.
   - §7 states what the G-42 reader checks: for the `goroutineleak` form it is positional and does not follow `Count()` into the exit status; `go` statements in generated files count. The profile form stays accepted, with its blind spots stated; `goleak` is the form to prefer.
-  - `layers.fuzz.targets` names `Fuzz*` functions, in §7, §9 and G-43. G-43's row and `laws/G-43.yaml` now ask that every glob match a `Fuzz*` function and that each match have a committed seed; they no longer ask for a fuzz function for each matched function under test. G-43 has no reader, so no verdict changes and the judged count stays 17.
+  - §7 and §9 state that the tier 2 `fuzz` layer matches `layers.fuzz.targets` against `Fuzz*` function names, and that G-43 reads the same key over the functions under test; the two are to be reconciled before G-43 has a reader (M7). **G-43 does not change:** its §8.2 row and `laws/G-43.yaml` are as before, and the judged count stays 17.
+  - The example target in §9 and in `config/go-tops.example.yaml` is now `./internal/spec:FuzzParse*`. The old `./internal/spec:Parse*` matches no `Fuzz*` name, so a config that copied it would have had the `fuzz` layer read `not-run`.
   - §5.2 states that `library-core`'s cap and floor stay provisional until a tree of the class is measured.
 
 ### Package (M6c G5): the adopter ledger route

@@ -34,7 +34,7 @@ gates:
     ledger: .go-tops/survivors.yaml
 
 layers:
-  fuzz:   { targets: ["./internal/spec:Parse*"], timed: { duration: 5m } }
+  fuzz:   { targets: ["./internal/spec:FuzzParse*"], timed: { duration: 5m } }
   stress: { count: 20, timeout: 60m }
   allocs: { budgets: [{ benchmark: "./internal/spec:BenchmarkParse", allocs_per_op: 12 }] }
   bench:  { enabled: false, reason: "binary-cli does not gate benchmarks" }

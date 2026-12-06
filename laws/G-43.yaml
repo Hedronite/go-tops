@@ -1,5 +1,5 @@
 id: G-43
-title: Every glob in `layers.fuzz.targets` matches a `Fuzz*` function, and each function it matches has a committed seed under `testdata/fuzz/`. A glob is a `go list` package pattern, a colon, and a glob in `path.Match` syntax over the names of the `Fuzz*` functions in those packages (`./internal/spec:FuzzParse*`)
+title: Every function that matches a glob in `layers.fuzz.targets` has a `Fuzz*` function in its package that calls it, and a committed seed under `testdata/fuzz/`. A glob is a `go list` package pattern, a colon, and a function-name glob in `path.Match` syntax (`./internal/spec:Parse*`). G-29 is the `parser-codec` case
 severity: refuse
 status: active
 classes:
