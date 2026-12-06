@@ -4,6 +4,12 @@ All notable changes to this project are listed here. The protocol version and th
 
 ## [Unreleased]
 
+### Package (M6c G8): M6 done
+
+- **M6 is done** (GO_TOPS.md §19): three Hedronite repositories are gated. `vigil` (#68, merged as `1d75d3e`), `simplex` (#54, `831902b`) and `augur` (#23, `9f2933b`) run `binary-service` under `ratchet` at the M6c pin, kit `9ae2824`, each with a green deep run on its merge commit (47576249654, 47543235828 and 47556011782).
+- **M6c in the kit:** protocol 0.5.0 (`6b9b607`), the G-42 leak-check reader and 17 of 43 laws judged (`dec7aaa`), the `fuzz`, `stress`, `allocs` and `bench` layers (`9ae6369`), whole-module mutation, the `survivors` kind and the deep job (`7bba6d4`), the adopter ledger route (`9ae2824`) and the threshold review (`9221588`), which moved no cap or floor.
+- **Next is M7.** What M6 carried into it is listed in `README.md`, under "Carried to M7".
+
 ### Protocol 0.5.0 text (M6c G7): threshold review
 
 - **No cap or floor moves.** `calibration/2026-12-m6/` measures the four trees gated at the end of M6c (this repository, simplex, augur and vigil) with the gate's own CRAP, complexity, coverage and mutation figures and sets them beside the 2026-11 records. The CRAP caps stay 10, 10 and 8 and the coverage floors 70, 75 and 85 for `binary-cli`, `binary-service` and `library-core`; no tree of `library-core` was measured, so its cap stays provisional. The bench threshold of 5% holds only on a dedicated host. The profiles are unchanged, and adopters keep their pin.
