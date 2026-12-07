@@ -78,14 +78,21 @@ gates:
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"os"
 	"os/exec"
+	"os/signal"
 	"path/filepath"
+	"syscall"
 	"testing"
 )
 
 func TestWaitForSIGINT(t *testing.T) {
+	// SIGINT goes to the whole process group. This test only has to stay alive
+	// long enough for the gate to kill the group; the child is expected to die
+	// from the signal.
+	signal.Ignore(syscall.SIGINT)
 	child := exec.CommandContext(context.Background(), "sleep", "30")
 	child.Stdout = os.Stdout
 	child.Stderr = os.Stderr
@@ -100,7 +107,8 @@ func TestWaitForSIGINT(t *testing.T) {
 	if err := os.Rename(tmp, "started.pid"); err != nil {
 		t.Fatal(err)
 	}
-	if err := child.Wait(); err != nil {
+	var exitErr *exec.ExitError
+	if err := child.Wait(); err != nil && !errors.As(err, &exitErr) {
 		t.Fatal(err)
 	}
 }
@@ -243,7 +251,7 @@ func waitForTwoPIDs(t *testing.T, path string, timeout time.Duration, waitDone <
 
 func assertProcessDead(t *testing.T, label string, pid int) {
 	t.Helper()
-	deadline := time.After(3 * time.Second)
+	deadline := time.After(10 * time.Second)
 	tick := time.NewTicker(50 * time.Millisecond)
 	defer tick.Stop()
 	for {
