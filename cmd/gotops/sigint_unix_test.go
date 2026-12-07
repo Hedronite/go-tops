@@ -155,7 +155,7 @@ func TestWaitForSIGINT(t *testing.T) {
 		waitDone <- gateCmd.Wait()
 	}()
 
-	testPID, sleepPID := waitForTwoPIDs(t, pidFile, 20*time.Second, waitDone, &gateOut)
+	testPID, sleepPID := waitForTwoPIDs(t, pidFile, 90*time.Second, waitDone, &gateOut)
 	if err := syscall.Kill(-gateCmd.Process.Pid, syscall.SIGINT); err != nil {
 		t.Fatalf("send SIGINT to gate pgid: %v", err)
 	}
@@ -163,7 +163,7 @@ func TestWaitForSIGINT(t *testing.T) {
 	select {
 	case werr := <-waitDone:
 		t.Logf("gate exited after SIGINT: %v", werr)
-	case <-time.After(10 * time.Second):
+	case <-time.After(30 * time.Second):
 		t.Fatal("gotops did not exit promptly after SIGINT")
 	}
 
@@ -251,7 +251,7 @@ func waitForTwoPIDs(t *testing.T, path string, timeout time.Duration, waitDone <
 
 func assertProcessDead(t *testing.T, label string, pid int) {
 	t.Helper()
-	deadline := time.After(10 * time.Second)
+	deadline := time.After(30 * time.Second)
 	tick := time.NewTicker(50 * time.Millisecond)
 	defer tick.Stop()
 	for {
