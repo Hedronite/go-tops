@@ -22,6 +22,15 @@ type Evidence struct {
 	Refusals FileCounts
 	// Acks is the per-law per-file acknowledgement ledger count.
 	Acks FileCounts
+	// Tier3 holds the release layers' answers for G-22 and G-35.
+	Tier3 map[string]Tier3Evidence
+}
+
+// Tier3Evidence is one release layer's answer for its law (§7).
+type Tier3Evidence struct {
+	Ran       bool
+	Pass      bool
+	Instances int
 }
 
 // HygieneEvidence holds gate-1 outcomes for G-34 and G-40.

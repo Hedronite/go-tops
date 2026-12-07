@@ -9,3 +9,4 @@
 /tools/                          @acme
 /.github/workflows/go-tops.yml   @acme
 /.github/workflows/go-tops-deep.yml @acme
+/.github/workflows/go-tops-release.yml @acme

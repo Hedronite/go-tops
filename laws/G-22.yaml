@@ -10,4 +10,4 @@ rationale: >
 fix: >
   Compare the module API with its previous release (gorelease or apidiff); a breaking change needs a major version.
 tool: gorelease
-fixture: testdata/laws/pending/G-22
+fixture: testdata/laws/G-22

@@ -44,3 +44,6 @@ result-*
 *.swp
 /tmp
 internal/lawpass/testdata/noctxfour/.go-tops/
+
+# Tier 3 release binaries: rebuilt by the reproducible layer on every run
+/.go-tops/release/

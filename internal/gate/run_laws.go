@@ -17,6 +17,7 @@ func lawEvidence(ctx context.Context, d Deps, env *Env, cfg Config, opts Options
 		return ev, err
 	}
 	fillLintEvidence(ctx, d, env, opts, &ev)
+	fillTier3Evidence(layers, &ev)
 	if opts.MaxTier >= 1 && ev.LintPassOK {
 		attachRefusals(env, &ev)
 	}
@@ -26,6 +27,32 @@ func lawEvidence(ctx context.Context, d Deps, env *Env, cfg Config, opts Options
 		}
 	}
 	return ev, nil
+}
+
+// fillTier3Evidence maps the release layers' outcomes onto G-35 and G-22.
+func fillTier3Evidence(layers []report.Layer, ev *laws.Evidence) {
+	if ev.Tier3 == nil {
+		ev.Tier3 = map[string]laws.Tier3Evidence{}
+	}
+	byID := map[string]report.Layer{}
+	for _, l := range layers {
+		byID[l.ID] = l
+	}
+	ev.Tier3["G-35"] = tier3For(byID["reproducible"])
+	ev.Tier3["G-22"] = tier3For(byID["api-compat"])
+}
+
+func tier3For(l report.Layer) laws.Tier3Evidence {
+	switch l.Outcome {
+	case "pass":
+		return laws.Tier3Evidence{Ran: true, Pass: true}
+	case "fail":
+		return laws.Tier3Evidence{Ran: true, Instances: 1}
+	case "skip":
+		return laws.Tier3Evidence{Ran: true, Pass: true}
+	default:
+		return laws.Tier3Evidence{}
+	}
 }
 
 func fillAnalyzerEvidence(ctx context.Context, d Deps, env *Env, cfg Config, opts Options, ev *laws.Evidence) error {

@@ -12,7 +12,9 @@ type Input struct {
 	Reached bool
 	// Required is the profile's laws.required plus any IDs go-tops.yaml adds.
 	Required []string
-	Evidence Evidence
+	// ReleaseRequired is laws.release_required: judged at tier 3 only.
+	ReleaseRequired []string
+	Evidence        Evidence
 }
 
 // Result is one law's outcome in one run.
@@ -38,6 +40,11 @@ func Judge(in Input) []Result {
 	for _, id := range in.Required {
 		req[id] = true
 	}
+	if in.MaxTier >= 3 {
+		for _, id := range in.ReleaseRequired {
+			req[id] = true
+		}
+	}
 	applicable := Applicable(in.Class)
 	out := make([]Result, 0, len(applicable))
 	for _, l := range applicable {
@@ -57,6 +64,8 @@ func Judge(in Input) []Result {
 
 func judgeOne(r *Result, l Law, in Input) {
 	switch l.ID {
+	case "G-22", "G-35":
+		judgeTier3(r, l.ID, in.Evidence)
 	case "G-34":
 		judgeHygienePair(r, in.Evidence.Hygiene, in.Evidence.Hygiene.TidyPass && in.Evidence.Hygiene.VerifyPass)
 	case "G-40":
@@ -72,6 +81,19 @@ func judgeOne(r *Result, l Law, in Input) {
 		}
 		r.Reason = NoReader
 	}
+}
+
+func judgeTier3(r *Result, id string, ev Evidence) {
+	t, ok := ev.Tier3[id]
+	if !ok || !t.Ran {
+		r.Reason = InputMissing
+		return
+	}
+	if t.Pass && t.Instances == 0 {
+		r.Verdict = Allow
+		return
+	}
+	r.Verdict = verdictFor(id, ev, max(t.Instances, 1))
 }
 
 func judgeHygienePair(r *Result, h HygieneEvidence, ok bool) {

@@ -103,7 +103,7 @@ func listing(t *testing.T, dir string) []string {
 // The file set of §12.1 and §4.1, for every launch class, and no baseline.
 func TestInitWritesTheDropInSet(t *testing.T) {
 	want := []string{
-		".github/CODEOWNERS", ".github/workflows/go-tops-deep.yml", ".github/workflows/go-tops.yml", ".gitignore", ".go-tops/golangci.yml", "AGENTS.md", "GO-TOPS.md",
+		".github/CODEOWNERS", ".github/workflows/go-tops-deep.yml", ".github/workflows/go-tops-release.yml", ".github/workflows/go-tops.yml", ".gitignore", ".go-tops/golangci.yml", "AGENTS.md", "GO-TOPS.md",
 		"go-tops.lock", "go-tops.yaml", "go.mod", "justfile", "tools/go.mod",
 	}
 	for _, class := range launchClasses {

@@ -70,24 +70,28 @@ func toGateConfig(e *config.Config) (gate.Config, error) {
 		return gate.Config{}, err
 	}
 	c := gate.Config{
-		Module:       e.Module,
-		Class:        e.Class,
-		Enforce:      e.Enforce,
-		Base:         e.Gates.Mutation.Base,
-		ReportPath:   e.Report.Path,
-		BaselinePath: cmp.Or(e.Baseline, defaultLedgerRel),
-		RequiredLaws: e.Laws.Required,
-		AckLedger:    e.Laws.AckLedger,
-		Layers:       layerSwitches(e.Gates, e.Layers),
-		Hygiene:      hygieneOf(e.Gates.Hygiene),
-		Coverage:     coverageOf(e.Gates.Coverage),
-		Crap:         crapOf(e.Gates.Crap),
-		Mutation:     mutationOf(e.Gates.Mutation),
-		Exemptions:   exemptionsOf(e.Exemptions),
-		Fuzz:         gate.FuzzConfig{Targets: e.Layers.Fuzz.Targets, Duration: e.Layers.Fuzz.Timed.Duration},
-		Stress:       gate.StressConfig{Count: intOr0(e.Layers.Stress.Count), Timeout: e.Layers.Stress.Timeout},
-		Allocs:       allocBudgets(e.Layers.Allocs.Budgets),
-		Bench:        gate.BenchConfig{Host: e.Layers.Bench.Host, Baseline: e.Layers.Bench.Baseline, RegressionPct: e.Layers.Bench.RegressionPct},
+		Module:              e.Module,
+		Class:               e.Class,
+		Enforce:             e.Enforce,
+		Base:                e.Gates.Mutation.Base,
+		ReportPath:          e.Report.Path,
+		BaselinePath:        cmp.Or(e.Baseline, defaultLedgerRel),
+		RequiredLaws:        e.Laws.Required,
+		ReleaseRequiredLaws: e.Laws.ReleaseRequired,
+		AckLedger:           e.Laws.AckLedger,
+		Layers:              layerSwitches(e.Gates, e.Layers),
+		Hygiene:             hygieneOf(e.Gates.Hygiene),
+		Coverage:            coverageOf(e.Gates.Coverage),
+		Crap:                crapOf(e.Gates.Crap),
+		Mutation:            mutationOf(e.Gates.Mutation),
+		Exemptions:          exemptionsOf(e.Exemptions),
+		Fuzz:                gate.FuzzConfig{Targets: e.Layers.Fuzz.Targets, Duration: e.Layers.Fuzz.Timed.Duration},
+		Reproducible:        gate.ReproducibleConfig{Packages: e.Layers.Reproducible.Packages},
+		APICompat:           gate.APICompatConfig{},
+		SBOMSig:             gate.SBOMSigConfig{SBOMFormat: e.Layers.SBOMSig.SBOMFormat, Signature: e.Layers.SBOMSig.Signature},
+		Stress:              gate.StressConfig{Count: intOr0(e.Layers.Stress.Count), Timeout: e.Layers.Stress.Timeout},
+		Allocs:              allocBudgets(e.Layers.Allocs.Budgets),
+		Bench:               gate.BenchConfig{Host: e.Layers.Bench.Host, Baseline: e.Layers.Bench.Baseline, RegressionPct: e.Layers.Bench.RegressionPct},
 	}
 	if e.Advisory != nil {
 		c.AdvisoryExpires = e.Advisory.Expires
@@ -144,12 +148,16 @@ func allocsSwitch(enabled *bool, reason string, budgets []config.AllocBudget) ga
 // layerSwitches is the switch of each layer that has one in go-tops.yaml.
 func layerSwitches(g config.Gates, l config.Layers) map[string]gate.LayerConfig {
 	return map[string]gate.LayerConfig{
-		"crap":     {Enabled: *g.Crap.Enabled, Reason: g.Crap.Reason, Expires: g.Crap.Expires},
-		"mutation": {Enabled: *g.Mutation.Enabled, Reason: g.Mutation.Reason, Expires: g.Mutation.Expires},
-		"fuzz":     {Enabled: *l.Fuzz.Enabled, Reason: l.Fuzz.Reason},
-		"stress":   {Enabled: *l.Stress.Enabled, Reason: l.Stress.Reason},
-		"allocs":   allocsSwitch(l.Allocs.Enabled, l.Allocs.Reason, l.Allocs.Budgets),
-		"bench":    {Enabled: *l.Bench.Enabled, Reason: l.Bench.Reason},
+		"crap":         {Enabled: *g.Crap.Enabled, Reason: g.Crap.Reason, Expires: g.Crap.Expires},
+		"mutation":     {Enabled: *g.Mutation.Enabled, Reason: g.Mutation.Reason, Expires: g.Mutation.Expires},
+		"fuzz":         {Enabled: *l.Fuzz.Enabled, Reason: l.Fuzz.Reason},
+		"stress":       {Enabled: *l.Stress.Enabled, Reason: l.Stress.Reason},
+		"allocs":       allocsSwitch(l.Allocs.Enabled, l.Allocs.Reason, l.Allocs.Budgets),
+		"bench":        {Enabled: *l.Bench.Enabled, Reason: l.Bench.Reason},
+		"reproducible": {Enabled: *l.Reproducible.Enabled, Reason: l.Reproducible.Reason},
+		"binary-vuln":  {Enabled: *l.BinaryVuln.Enabled, Reason: l.BinaryVuln.Reason},
+		"api-compat":   {Enabled: *l.APICompat.Enabled, Reason: l.APICompat.Reason},
+		"sbom-sig":     {Enabled: *l.SBOMSig.Enabled, Reason: l.SBOMSig.Reason},
 	}
 }
 
