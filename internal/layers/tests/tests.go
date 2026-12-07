@@ -82,6 +82,9 @@ func (Tests) Preflight(ctx context.Context, env *gate.Env) error {
 
 // Run implements gate.Layer.
 func (Tests) Run(ctx context.Context, env *gate.Env) gate.Result {
+	if b, err := gobuild.Resolve(ctx, env.Dir, Build); err == nil {
+		env.Build = b
+	}
 	prof := filepath.Join(env.Dir, filepath.FromSlash(ProfilePath))
 	if err := os.MkdirAll(filepath.Dir(prof), 0o755); err != nil {
 		return failErr("cannot create %s: %v", filepath.Dir(ProfilePath), err)

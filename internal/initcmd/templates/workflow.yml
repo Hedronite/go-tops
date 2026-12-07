@@ -17,7 +17,7 @@ on:
   pull_request:
     types: [opened, synchronize, reopened, labeled, unlabeled]
   push:
-    branches: [main]
+    branches: [{DEFAULT_BRANCH}]
   workflow_dispatch:
     inputs:
       mode:

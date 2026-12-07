@@ -46,6 +46,7 @@ func run(pass *analysis.Pass) (any, error) {
 		if !strings.HasSuffix(pass.Fset.File(f.Pos()).Name(), "_test.go") {
 			continue
 		}
+		bubbles := synctestBubbles(f)
 		ast.Inspect(f, func(n ast.Node) bool {
 			call, ok := n.(*ast.CallExpr)
 			if !ok {
@@ -59,11 +60,72 @@ func run(pass *analysis.Pass) (any, error) {
 			if !ok || id.Name != "time" {
 				return true
 			}
+			if insideBubble(call.Pos(), bubbles) {
+				return true
+			}
 			pass.Reportf(call.Pos(), "%s", message)
 			return true
 		})
 	}
 	return nil, nil
+}
+
+// synctestBubbles are the function literals passed to testing/synctest.Test;
+// time.Sleep inside one waits on the bubble's fake clock and is legal.
+func synctestBubbles(f *ast.File) [][2]token.Pos {
+	name := synctestImportName(f)
+	switch name {
+	case "", "_", ".":
+		return nil
+	}
+	return collectBubbleRanges(f, name)
+}
+
+func synctestImportName(f *ast.File) string {
+	for _, spec := range f.Imports {
+		if strings.Trim(spec.Path.Value, "`\"") != "testing/synctest" {
+			continue
+		}
+		if spec.Name != nil {
+			return spec.Name.Name
+		}
+		return "synctest"
+	}
+	return ""
+}
+
+func collectBubbleRanges(f *ast.File, name string) [][2]token.Pos {
+	var out [][2]token.Pos
+	ast.Inspect(f, func(n ast.Node) bool {
+		call, ok := n.(*ast.CallExpr)
+		if !ok {
+			return true
+		}
+		sel, ok := call.Fun.(*ast.SelectorExpr)
+		if !ok || sel.Sel.Name != "Test" {
+			return true
+		}
+		id, ok := sel.X.(*ast.Ident)
+		if !ok || id.Name != name {
+			return true
+		}
+		for _, arg := range call.Args {
+			if lit, ok := arg.(*ast.FuncLit); ok {
+				out = append(out, [2]token.Pos{lit.Pos(), lit.End()})
+			}
+		}
+		return true
+	})
+	return out
+}
+
+func insideBubble(pos token.Pos, bubbles [][2]token.Pos) bool {
+	for _, b := range bubbles {
+		if pos >= b[0] && pos <= b[1] {
+			return true
+		}
+	}
+	return false
 }
 
 // IsTestFile reports whether the file set position is in a test file.

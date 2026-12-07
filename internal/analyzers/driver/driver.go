@@ -15,7 +15,9 @@ import (
 
 	"github.com/Hedronite/go-tops/internal/analyzers"
 	"github.com/Hedronite/go-tops/internal/analyzers/ctxroot"
+	"github.com/Hedronite/go-tops/internal/analyzers/g42"
 	"github.com/Hedronite/go-tops/internal/analyzers/load"
+	"github.com/Hedronite/go-tops/internal/gobuild"
 )
 
 // Result holds per-law diagnostic counts from one analyzer run.
@@ -24,8 +26,15 @@ type Result struct {
 	ByLawFile map[string]map[string]int
 }
 
-// Run loads ./... under dir and runs every custom analyzer.
-func Run(_ context.Context, dir string) (Result, error) {
+// Run loads ./... under dir and runs every custom analyzer under the host's
+// own build.
+func Run(ctx context.Context, dir string) (Result, error) {
+	return RunBuild(ctx, dir, nil)
+}
+
+// RunBuild is Run under the run's gobuild.Build, so the G-42 reader selects
+// test files with the same GOOS, GOARCH, tags and cgo as the run (§6.2, §7).
+func RunBuild(_ context.Context, dir string, build *gobuild.Build) (Result, error) {
 	ctxroot.ModuleDir = dir
 	defer analyzers.ResetConfig()
 
@@ -36,6 +45,12 @@ func Run(_ context.Context, dir string) (Result, error) {
 		Dir:   dir,
 		Fset:  fset,
 		Tests: true,
+	}
+	arch := runArch(build)
+	if build != nil {
+		cfg.Env = build.LoadEnv()
+		c := build.DefaultContext()
+		g42.SetBuildContext(c)
 	}
 	pkgs, err := load.Packages(cfg, "./...")
 	if err != nil {
@@ -49,7 +64,7 @@ func Run(_ context.Context, dir string) (Result, error) {
 	// position, not a load, and the ledger counts it once: seen drops the second
 	// copy.
 	seen := map[string]bool{}
-	sizes := types.SizesFor("gc", "amd64")
+	sizes := types.SizesFor("gc", arch)
 	for _, a := range analyzers.All() {
 		law := analyzers.LawID[a.Name]
 		for _, pkg := range pkgs {
@@ -94,6 +109,13 @@ func Run(_ context.Context, dir string) (Result, error) {
 		}
 	}
 	return Result{ByLaw: out, ByLawFile: byFile}, nil
+}
+
+func runArch(build *gobuild.Build) string {
+	if build != nil && build.GOARCH != "" {
+		return build.GOARCH
+	}
+	return "amd64"
 }
 
 func moduleRel(dir, name string) string {

@@ -16,7 +16,8 @@ func TestGoleakForm(t *testing.T) {
 	analysistest.Run(t, filepath.Join(analysistest.TestData(), "src"), g42.Analyzer,
 		"./tp/nomain", "./tp/notests", "./tp/verifynone", "./tp/norun", "./tp/elsewhere",
 		"./tp/profile126", "./tp/generated", "./tp/excludedmain", "./tp/dotother",
-		"./tn/internalmain", "./tn/external", "./tn/alias", "./tn/dot", "./tn/testonly", "./tn/excluded")
+		"./tn/internalmain", "./tn/external", "./tn/alias", "./tn/dot", "./tn/testonly", "./tn/excluded",
+		"./tn/wggo")
 }
 
 // A module at Go 1.27 or later may use the goroutineleak profile instead.

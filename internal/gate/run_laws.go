@@ -35,7 +35,7 @@ func fillAnalyzerEvidence(ctx context.Context, d Deps, env *Env, cfg Config, opt
 	lawsRun := d.LawsRun
 	if lawsRun == nil {
 		lawsRun = func(ctx context.Context, dir, class string) (laws.RunnerResult, error) {
-			return laws.Run(ctx, dir, class, nil)
+			return laws.RunBuild(ctx, dir, class, nil, env.Build)
 		}
 	}
 	rr, err := lawsRun(ctx, env.Dir, cfg.Class)

@@ -106,6 +106,8 @@ func missingInput(dir string, cfg gate.BenchConfig) string {
 	switch {
 	case cfg.Host == "":
 		return "layers.bench.host is not set (§7)"
+	case isMachineName(cfg.Host):
+		return fmt.Sprintf("layers.bench.host %q is this machine's name; use a bench- role label (§7)", cfg.Host)
 	case cfg.RegressionPct == nil:
 		return "layers.bench.regression_pct is not set (§7)"
 	case cfg.Baseline == "":
@@ -117,6 +119,12 @@ func missingInput(dir string, cfg gate.BenchConfig) string {
 		return fmt.Sprintf("layers.bench.baseline %q does not exist (§7)", cfg.Baseline)
 	}
 	return ""
+}
+
+// isMachineName reports a label equal to this machine's host name.
+func isMachineName(host string) bool {
+	name, err := os.Hostname()
+	return err == nil && strings.EqualFold(host, name)
 }
 
 var resultLine = regexp.MustCompile(`(?m)^Benchmark\S*\s+\d+\s`)

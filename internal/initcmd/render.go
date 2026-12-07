@@ -41,6 +41,7 @@ func (in *inputs) values() map[string]string {
 		"{TOOLCHAIN}":                 toolchain,
 		"{TOOLCHAIN_NUM}":             strings.TrimPrefix(toolchain, "go"),
 		"{OWNER}":                     in.owner,
+		"{DEFAULT_BRANCH}":            in.defaultBranch,
 		"{LAYERS}":                    in.layersYAML(),
 		"{DEPGUARD}":                  strconv.FormatBool(in.depguard),
 		"{DEPGUARD_ENABLE}":           in.depguardEnable(),

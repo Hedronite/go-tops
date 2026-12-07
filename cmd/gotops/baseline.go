@@ -776,6 +776,6 @@ func countSummary(c baseline.Counts) string {
 // describe is one line saying what a ledger holds.
 func describe(f baseline.File) string {
 	l := f.Ledger
-	return fmt.Sprintf("functions %d, packages %d, findings %s, nolint %s, acks %s, exemptions %d, judged_laws %d",
-		len(l.Functions), len(l.Packages), countSummary(l.Findings), countSummary(l.Nolint), countSummary(l.Ack), l.Exemptions, f.JudgedLaws)
+	return fmt.Sprintf("functions %d, packages %d, findings %s, laws %s, nolint %s, acks %s, exemptions %d, judged_laws %d",
+		len(l.Functions), len(l.Packages), countSummary(l.Findings), countSummary(l.Laws), countSummary(l.Nolint), countSummary(l.Ack), l.Exemptions, f.JudgedLaws)
 }

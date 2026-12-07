@@ -94,6 +94,7 @@ type CoverageConfig struct {
 type MutationConfig struct {
 	Engine         string
 	UnexplainedMax int
+	MaxRSSMB       int
 	Ledger         string
 }
 

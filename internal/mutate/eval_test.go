@@ -308,3 +308,32 @@ func TestE28OutOfBuildBinaryAndUnaryMinusNotMeasured(t *testing.T) {
 		t.Fatalf("NotMeasured = %d, want 2", ev.NotMeasured)
 	}
 }
+
+// A capped mutant is counted and listed, and importers are aggregated once.
+func TestCappedAndImporterAccounting(t *testing.T) {
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, "p.go"), []byte(accountingSource), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	diff := DiffResult{Base: "origin/main", BaseSHA: "abc123"}
+	ev, ec, err := prepareEvaluation(gate.MutationConfig{}, nil, diff, dir, time.Now())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := recordMutant(&ev, "p.go", MutantOutcome{Type: "CONDITIONALS_BOUNDARY", Status: "CAPPED", Line: 4, Column: 7}, []byte(accountingSource), ec.idx, ec.exRes, ec.ledger); err != nil {
+		t.Fatal(err)
+	}
+	if ev.Capped != 1 || ev.Killed != 1 || ev.Mutants != 1 || len(ev.CappedKeys) != 1 {
+		t.Fatalf("capped accounting = %+v", ev)
+	}
+	ev, err = record(ev, ec, dir, []FileOutcome{
+		{File: "p.go", MutantOutcome: MutantOutcome{Type: "CONDITIONALS_BOUNDARY", Status: "KILLED", Line: 4, Column: 7}, Importers: []string{"b", "b"}},
+		{File: "p.go", MutantOutcome: MutantOutcome{Type: "CONDITIONALS_NEGATION", Status: "KILLED", Line: 4, Column: 7}},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(ev.Importers) != 1 || ev.Importers[0] != "b" {
+		t.Fatalf("importers = %v", ev.Importers)
+	}
+}

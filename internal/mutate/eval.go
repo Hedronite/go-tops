@@ -52,6 +52,9 @@ type MutantOutcome struct {
 type FileOutcome struct {
 	File string `json:"file"`
 	MutantOutcome
+	// Importers names the direct importer packages whose tests judged this
+	// mutant, when the mutated package had no tests of its own (§6.4).
+	Importers []string `json:"importers,omitempty"`
 }
 
 // Evaluate turns the outcomes of a run made elsewhere, such as the shards of a
@@ -68,6 +71,11 @@ func Evaluate(cfg gate.MutationConfig, exemptions []report.Exemption, diff DiffR
 func record(ev Evaluation, ec evalContext, dir string, outcomes []FileOutcome) (Evaluation, error) {
 	sources := map[string][]byte{}
 	for _, o := range outcomes {
+		for _, imp := range o.Importers {
+			if !slices.Contains(ev.Importers, imp) {
+				ev.Importers = append(ev.Importers, imp)
+			}
+		}
 		src, ok := sources[o.File]
 		if !ok {
 			var err error
@@ -81,6 +89,7 @@ func record(ev Evaluation, ec evalContext, dir string, outcomes []FileOutcome) (
 		}
 	}
 	sortEvaluation(&ev)
+	slices.Sort(ev.Importers)
 	return ev, nil
 }
 
@@ -92,9 +101,12 @@ type Evaluation struct {
 	SurvivedUnexplained int
 	TimedOut            int
 	TimedOutKeys        []string
+	Capped              int
+	CappedKeys          []string
 	Dropped             int
 	Exempt              []string
 	NotMeasured         int
+	Importers           []string
 	Base                string
 	BaseSHA             string
 	Survivors           []Survivor
@@ -115,9 +127,10 @@ func (e Evaluation) Details() map[string]any {
 		"max":                  0,
 		"timed_out":            e.TimedOut,
 		"timed_out_keys":       nonNilStrings(e.TimedOutKeys),
-		"capped":               0,
-		"capped_keys":          []string{},
+		"capped":               e.Capped,
+		"capped_keys":          nonNilStrings(e.CappedKeys),
 		"dropped":              e.Dropped,
+		"importers":            nonNilStrings(e.Importers),
 		"exempt":               nonNilStrings(e.Exempt),
 		"not_measured":         e.NotMeasured,
 		"base":                 e.Base,
@@ -235,10 +248,12 @@ func loadConfiguredLedger(dir, ledgerPath string, today time.Time) (Ledger, erro
 func newEvaluation(diff DiffResult, notMeasured int, problems []exempt.Problem) Evaluation {
 	return Evaluation{
 		TimedOutKeys:      []string{},
+		CappedKeys:        []string{},
 		Exempt:            []string{},
 		NotMeasured:       notMeasured,
 		Base:              diff.Base,
 		BaseSHA:           diff.BaseSHA,
+		Importers:         []string{},
 		Survivors:         []Survivor{},
 		ExemptionProblems: problems,
 	}
@@ -271,6 +286,9 @@ func recordMutant(ev *Evaluation, rel string, m MutantOutcome, src []byte, idx *
 	case "TIMED OUT":
 		ev.Mutants++
 		return recordTimedOut(ev, rel, m, src, idx)
+	case "CAPPED":
+		ev.Mutants++
+		return recordCapped(ev, rel, m, src, idx)
 	case "LIVED", "NOT COVERED":
 		ev.Mutants++
 		return recordSurvivor(ev, rel, m, src, idx, exRes, ledger)
@@ -299,6 +317,17 @@ func recordTimedOut(ev *Evaluation, rel string, m MutantOutcome, src []byte, idx
 	return nil
 }
 
+func recordCapped(ev *Evaluation, rel string, m MutantOutcome, src []byte, idx *ModuleIndex) error {
+	key, err := buildKey(rel, m, src, idx)
+	if err != nil {
+		return err
+	}
+	ev.Killed++
+	ev.Capped++
+	ev.CappedKeys = append(ev.CappedKeys, key.String())
+	return nil
+}
+
 func recordSurvivor(ev *Evaluation, rel string, m MutantOutcome, src []byte, idx *ModuleIndex, exRes exempt.MutationResult, ledger Ledger) error {
 	key, err := buildKey(rel, m, src, idx)
 	if err != nil {
@@ -322,6 +351,7 @@ func recordSurvivor(ev *Evaluation, rel string, m MutantOutcome, src []byte, idx
 
 func sortEvaluation(ev *Evaluation) {
 	slices.Sort(ev.TimedOutKeys)
+	slices.Sort(ev.CappedKeys)
 	slices.Sort(ev.Exempt)
 	slices.SortFunc(ev.Survivors, func(a, b Survivor) int {
 		if a.Key.File != b.Key.File {

@@ -53,7 +53,7 @@ func Whole(ctx context.Context, env *gate.Env, build gobuild.Build) (mutate.Eval
 
 func wholeOutcomes(ctx context.Context, env *gate.Env, whole mutate.DiffResult, build gobuild.Build) ([]mutate.FileOutcome, error) {
 	if env.MutationShards == "" {
-		return mutate.Outcomes(ctx, *env, whole, build, mutate.OverlayOptions{})
+		return mutate.Outcomes(ctx, *env, whole, build, mutate.OverlayOptions{MaxRSSMB: env.Config.Mutation.MaxRSSMB})
 	}
 	root := env.MutationShards
 	if !filepath.IsAbs(root) {

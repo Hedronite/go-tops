@@ -6,6 +6,8 @@ import (
 	"sort"
 	"sync"
 
+	"github.com/Hedronite/go-tops/internal/gobuild"
+
 	"github.com/Hedronite/go-tops/internal/lawpass"
 	"github.com/Hedronite/go-tops/internal/report"
 )
@@ -60,6 +62,9 @@ type Env struct {
 	Base   string
 	Exec   Executor
 	Tools  Resolver
+	// Build is the run's gobuild.Build, set by the tests layer; zero before it
+	// runs, which a reader may take as the environment's own build.
+	Build gobuild.Build
 	// MaxTier is the run's range; MutationShards and FirstRecord are its tier 2
 	// options (Options).
 	MaxTier        int

@@ -13,11 +13,13 @@ import (
 	"go/build"
 	"go/parser"
 	"go/token"
+	"go/types"
 	"go/version"
 	"os"
 	"path/filepath"
 	"strconv"
 	"strings"
+	"sync/atomic"
 
 	"golang.org/x/tools/go/analysis"
 )
@@ -31,8 +33,23 @@ const (
 	diagProfile = "go statement without a leak check: in TestMain call goleak.VerifyTestMain(m), or after m.Run write the goroutineleak profile with WriteTo before reading its Count (G-42)"
 )
 
-// Analyzer reports every go statement of non-test code in a directory whose
-// tests have no leak check, one finding per statement.
+// buildContext is the run's build, when the driver knows it; nil means the
+// host's own build.Default (analysistest and tests).
+var buildContext atomic.Pointer[build.Context]
+
+// SetBuildContext makes the directory's test files be selected by the run's
+// build settings rather than the host's (§6.2, §7).
+func SetBuildContext(c build.Context) { buildContext.Store(&c) }
+
+func matchContext() build.Context {
+	if c := buildContext.Load(); c != nil {
+		return *c
+	}
+	return build.Default
+}
+
+// Analyzer reports every goroutine start of non-test code in a directory whose
+// tests have no leak check, one finding per start.
 var Analyzer = &analysis.Analyzer{
 	Name: "g42",
 	Doc:  "flags go statements in a package with no leak check in TestMain (G-42)",
@@ -72,8 +89,13 @@ func goStatements(pass *analysis.Pass) []token.Pos {
 			continue
 		}
 		ast.Inspect(f, func(n ast.Node) bool {
-			if g, ok := n.(*ast.GoStmt); ok {
-				out = append(out, g.Pos())
+			switch x := n.(type) {
+			case *ast.GoStmt:
+				out = append(out, x.Pos())
+			case *ast.CallExpr:
+				if isGoroutineGoCall(pass, x) {
+					out = append(out, x.Pos())
+				}
 			}
 			return true
 		})
@@ -81,8 +103,47 @@ func goStatements(pass *analysis.Pass) []token.Pos {
 	return out
 }
 
-// profileAllowed reports whether a module of this go version may use the
-// goroutineleak profile. An unknown version may not.
+// isGoroutineGoCall reports a call to sync.WaitGroup.Go or
+// golang.org/x/sync/errgroup.Group.Go, which start a goroutine (§7).
+func isGoroutineGoCall(pass *analysis.Pass, call *ast.CallExpr) bool {
+	if pass.TypesInfo == nil {
+		return false
+	}
+	sel, ok := call.Fun.(*ast.SelectorExpr)
+	if !ok || sel.Sel.Name != "Go" {
+		return false
+	}
+	path, name, ok := namedPathName(pass.TypesInfo.TypeOf(sel.X))
+	if !ok {
+		return false
+	}
+	switch path {
+	case "sync":
+		return name == "WaitGroup"
+	case "golang.org/x/sync/errgroup":
+		return name == "Group"
+	}
+	return false
+}
+
+func namedPathName(t types.Type) (string, string, bool) {
+	if t == nil {
+		return "", "", false
+	}
+	if p, ok := t.(*types.Pointer); ok {
+		t = p.Elem()
+	}
+	named, ok := t.(*types.Named)
+	if !ok {
+		return "", "", false
+	}
+	obj := named.Obj()
+	if obj == nil || obj.Pkg() == nil {
+		return "", "", false
+	}
+	return obj.Pkg().Path(), obj.Name(), true
+}
+
 func profileAllowed(goVersion string) bool {
 	lang := version.Lang(goVersion)
 	return lang != "" && version.Compare(lang, profileSince) >= 0
@@ -114,7 +175,8 @@ func selected(dir string, e os.DirEntry) bool {
 	if e.IsDir() || !strings.HasSuffix(e.Name(), "_test.go") {
 		return false
 	}
-	ok, err := build.Default.MatchFile(dir, e.Name())
+	ctx := matchContext()
+	ok, err := ctx.MatchFile(dir, e.Name())
 	return err == nil && ok
 }
 

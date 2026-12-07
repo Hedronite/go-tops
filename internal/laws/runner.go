@@ -6,6 +6,7 @@ import (
 	"maps"
 
 	"github.com/Hedronite/go-tops/internal/analyzers/driver"
+	"github.com/Hedronite/go-tops/internal/gobuild"
 )
 
 // RunnerResult is the outcome of facts plus in-process analyzers.
@@ -18,8 +19,14 @@ type RunnerResult struct {
 // GoEnvFunc returns go env GOVERSION (injectable for tests).
 type GoEnvFunc func() (string, error)
 
-// Run evaluates fact laws and custom analyzers on the module at dir.
+// Run evaluates fact laws and custom analyzers on the module at dir under the
+// environment's own build.
 func Run(ctx context.Context, dir, class string, goEnv GoEnvFunc) (RunnerResult, error) {
+	return RunBuild(ctx, dir, class, goEnv, gobuild.Build{})
+}
+
+// RunBuild is Run under one gobuild.Build (§6.4, G-42).
+func RunBuild(ctx context.Context, dir, class string, goEnv GoEnvFunc, build gobuild.Build) (RunnerResult, error) {
 	byLaw := map[string]int{}
 
 	facts, err := CheckFacts(ctx, dir, class, goEnv)
@@ -28,7 +35,7 @@ func Run(ctx context.Context, dir, class string, goEnv GoEnvFunc) (RunnerResult,
 	}
 	maps.Copy(byLaw, facts)
 
-	res, err := driver.Run(ctx, dir)
+	res, err := driver.RunBuild(ctx, dir, &build)
 	if err != nil {
 		return RunnerResult{}, fmt.Errorf("analyzers: %w", err)
 	}

@@ -394,8 +394,8 @@ func TestDecls(t *testing.T) {
 	}
 }
 
-// G6 / O6: per-package coverage means cross-package-only tests leave target NOT COVERED.
-func TestRunOverlaySamePackageCoverageOnly(t *testing.T) {
+// §6.4: a package with no tests is judged by its direct importers' tests.
+func TestRunOverlayPackageWithoutTestsUsesImporterTests(t *testing.T) {
 	dir := gitSetupOverlayRepo(t, map[string]string{
 		"go.mod":      "module example.com/crosspkg\n\ngo 1.26\n",
 		"a/a.go":      "package a\n\nfunc Lt(x, y int) bool { return x == y }\n",
@@ -408,13 +408,11 @@ func TestRunOverlaySamePackageCoverageOnly(t *testing.T) {
 	if err != nil {
 		t.Fatalf("RunOverlay crosspkg: %v", err)
 	}
-	if ev.Mutants != 2 || ev.SurvivedUnexplained != 2 {
-		t.Fatalf("expected 2 NOT COVERED (no tests in pkg a), got %+v", ev)
+	if ev.Mutants != 2 || ev.Killed != 2 || ev.SurvivedUnexplained != 0 {
+		t.Fatalf("expected 2 mutants killed by the importer's tests, got %+v", ev)
 	}
-	for _, s := range ev.Survivors {
-		if s.Status != "NOT COVERED" {
-			t.Errorf("expected NOT COVERED without same-package test, got %+v", s)
-		}
+	if !slices.Contains(ev.Importers, "example.com/crosspkg/b") {
+		t.Errorf("importers = %v, want example.com/crosspkg/b", ev.Importers)
 	}
 }
 
@@ -999,7 +997,7 @@ func TestReadOverlayPkgMetaAndCompileVerifyErrors(t *testing.T) {
 	compFailEx := scriptedCmdExec{fn: func(context.Context, gate.Cmd) (gate.Output, error) {
 		return gate.Output{ExitCode: 1, Stdout: []byte("bad"), Stderr: []byte("compile")}, nil
 	}}
-	if _, err := verifyUnmutatedOverlayBinaries(t.Context(), compFailEx, tmpDir, tmpDir, meta, []string{"example.com/p"}, gobuild.Build{}, opts, map[string]time.Duration{}); err == nil {
+	if _, err := verifyUnmutatedOverlayBinaries(t.Context(), compFailEx, tmpDir, tmpDir, meta, []string{"example.com/p"}, map[string][]string{"example.com/p": {"example.com/p"}}, gobuild.Build{}, opts, map[string]time.Duration{}); err == nil {
 		t.Errorf("expected compile failure propagation, got %v", err)
 	}
 	// 2. unmutated compile writes binary, then binary run returns exec error -> error propagated.
@@ -1016,7 +1014,7 @@ func TestReadOverlayPkgMetaAndCompileVerifyErrors(t *testing.T) {
 		}
 		return gate.Output{}, errBinarySpawnFailed
 	}}
-	if _, err := verifyUnmutatedOverlayBinaries(t.Context(), execErrEx, tmpDir, tmpDir, meta, []string{"example.com/p"}, gobuild.Build{}, opts, map[string]time.Duration{}); !errors.Is(err, errBinarySpawnFailed) {
+	if _, err := verifyUnmutatedOverlayBinaries(t.Context(), execErrEx, tmpDir, tmpDir, meta, []string{"example.com/p"}, map[string][]string{"example.com/p": {"example.com/p"}}, gobuild.Build{}, opts, map[string]time.Duration{}); !errors.Is(err, errBinarySpawnFailed) {
 		t.Errorf("expected unmutated run err propagation, got %v", err)
 	}
 }

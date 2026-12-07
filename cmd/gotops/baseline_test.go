@@ -1102,11 +1102,12 @@ func TestDescribeSumsFindingsAcrossLintersAndFiles(t *testing.T) {
 				"errcheck": {"a.go": 3, "b.go": 2},
 				"revive":   {"a.go": 4},
 			},
+			Laws:   baseline.Counts{"G-08": {"a_test.go": 2}},
 			Nolint: baseline.Counts{"errcheck": {"c.go": 2}},
 		},
 	}
 	got := describe(f)
-	for _, want := range []string{"findings 9 in 2 files", "nolint 2 in 1 file", "acks 0"} {
+	for _, want := range []string{"findings 9 in 2 files", "laws 2 in 1 file", "nolint 2 in 1 file", "acks 0"} {
 		if !strings.Contains(got, want) {
 			t.Errorf("describe = %q, want %q", got, want)
 		}

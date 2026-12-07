@@ -1,6 +1,7 @@
 package g42
 
 import (
+	"go/build"
 	"go/parser"
 	"go/token"
 	"os"
@@ -76,5 +77,30 @@ func TestDirChecksLeaks(t *testing.T) {
 	}
 	if _, err := dirChecksLeaks(filepath.Join(t.TempDir(), "missing"), false); err == nil {
 		t.Error("want an error from a directory that cannot be read")
+	}
+}
+
+// The run's build, not the host's, decides which test files the reader sees.
+func TestBuildContextSelectsTestFiles(t *testing.T) {
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, "a.go"), []byte("package p\n\nfunc F() { go func() {}() }\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	leak := "//go:build linux\n\npackage p\n\nimport (\n\t\"os\"\n\t\"testing\"\n\n\t\"go.uber.org/goleak\"\n)\n\nfunc TestMain(m *testing.M) { goleak.VerifyTestMain(m) }\n\nvar _ = os.Exit\n"
+	if err := os.WriteFile(filepath.Join(dir, "leak_linux_test.go"), []byte(leak), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	darwin := build.Default
+	darwin.GOOS = "darwin"
+	SetBuildContext(darwin)
+	defer SetBuildContext(build.Default)
+	if ok, err := dirChecksLeaks(dir, false); err != nil || ok {
+		t.Fatalf("darwin context: ok=%v err=%v, want the linux-only leak file ignored", ok, err)
+	}
+	linux := build.Default
+	linux.GOOS = "linux"
+	SetBuildContext(linux)
+	if ok, err := dirChecksLeaks(dir, false); err != nil || !ok {
+		t.Fatalf("linux context: ok=%v err=%v, want the linux-only leak file seen", ok, err)
 	}
 }
