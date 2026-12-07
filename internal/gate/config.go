@@ -32,6 +32,8 @@ type Config struct {
 
 	// RequiredLaws is laws.required: the laws whose not-evaluated fails the gate.
 	RequiredLaws []string
+	// ReleaseRequiredLaws is laws.release_required: required only at tier 3.
+	ReleaseRequiredLaws []string
 	// AckLedger is laws.ack_ledger: .go-tops/acks.yaml by default.
 	AckLedger  string
 	Exemptions []report.Exemption
@@ -41,8 +43,11 @@ type Config struct {
 	Crap     CrapConfig
 	Mutation MutationConfig
 
-	Fuzz   FuzzConfig
-	Stress StressConfig
+	Fuzz         FuzzConfig
+	Reproducible ReproducibleConfig
+	APICompat    APICompatConfig
+	SBOMSig      SBOMSigConfig
+	Stress       StressConfig
 	// Allocs are layers.allocs.budgets.
 	Allocs []AllocBudget
 	Bench  BenchConfig
@@ -52,6 +57,20 @@ type Config struct {
 type FuzzConfig struct {
 	Targets  []string // "<go list package pattern>:<function-name glob>"
 	Duration string   // the -fuzztime of each target
+}
+
+// ReproducibleConfig is layers.reproducible (§7).
+type ReproducibleConfig struct {
+	Packages []string // main packages built twice
+}
+
+// APICompatConfig is layers.api-compat (§7); it has no keys of its own.
+type APICompatConfig struct{}
+
+// SBOMSigConfig is layers.sbom-sig (§7).
+type SBOMSigConfig struct {
+	SBOMFormat string // cyclonedx-json | spdx-json
+	Signature  string // required | optional
 }
 
 // StressConfig is layers.stress (§7).

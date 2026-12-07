@@ -21,4 +21,4 @@ rationale: >
 fix: >
   Build twice with CGO_ENABLED=0 -trimpath -buildvcs=false and compare SHA-256; do not embed a clock or VCS state.
 tool: reproducible
-fixture: testdata/laws/pending/G-35
+fixture: testdata/laws/G-35

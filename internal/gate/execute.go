@@ -33,7 +33,7 @@ func fillDefaultDeps(d *Deps) {
 
 func tryDryRun(cfg Config, opts Options, d Deps, plan []planned) (*Run, error) {
 	lawsIn := opts.Only == "" || opts.Only == LawsLayer
-	static := d.Laws(laws.Input{Class: cfg.Class, MaxTier: opts.MaxTier, InRange: lawsIn, Reached: true, Required: cfg.RequiredLaws})
+	static := d.Laws(laws.Input{Class: cfg.Class, MaxTier: opts.MaxTier, InRange: lawsIn, Reached: true, Required: cfg.RequiredLaws, ReleaseRequired: cfg.ReleaseRequiredLaws})
 	partial := lawRangePartial(static)
 	if d.CI && opts.DryRun {
 		return nil, exitf(ExitRefused, "--dry-run is refused when CI=true: a dry run judges nothing (§3.4 rule 6)")
@@ -77,7 +77,7 @@ func executeRun(ctx context.Context, cfg Config, opts Options, d Deps, base stri
 	}
 	results := d.Laws(laws.Input{
 		Class: cfg.Class, MaxTier: opts.MaxTier, InRange: lawsIn, Reached: !stopped,
-		Required: cfg.RequiredLaws, Evidence: ev,
+		Required: cfg.RequiredLaws, ReleaseRequired: cfg.ReleaseRequiredLaws, Evidence: ev,
 	})
 	env.RatchetLaws = report.Laws{ApplicableJudged: applicableJudged(results)}
 	verdict, layers := d.ratchetStage(ctx, cfg, env, layers, stopped)

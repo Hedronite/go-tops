@@ -9,3 +9,4 @@
 /tools/                          {OWNER}
 /.github/workflows/go-tops.yml   {OWNER}
 /.github/workflows/go-tops-deep.yml {OWNER}
+/.github/workflows/go-tops-release.yml {OWNER}

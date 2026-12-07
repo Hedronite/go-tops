@@ -4,6 +4,13 @@ All notable changes to this project are listed here. The protocol version and th
 
 ## [Unreleased]
 
+### Package (M7 G3): Tier 3 layers and the release workflow
+
+- **Tier 3 layers run at `--max-tier 3`.** `reproducible` builds every `layers.reproducible.packages` main package twice under `CGO_ENABLED=0 -trimpath -buildvcs=false`, keeps the first binary in `.go-tops/release/`, and compares SHA-256; a clock ldflag in `GOFLAGS` fails before any build. `binary-vuln` scans each release binary with `govulncheck -mode=binary -format=json` and fails on a reachable finding. `api-compat` runs pinned `gorelease` for `library-core`, passes with a reason when no previous release exists, and fails on incompatible output. `sbom-sig` requires a build-info SBOM for every release binary and, when signatures are required, a matching `.sig`.
+- **Law evidence.** The release layers feed G-35 (all classes) and G-22 (`library-core`) through `release_required`, so a tier 1 run stays non-partial and a tier 3 run judges both.
+- **Drop-in release workflow.** `init` writes `.github/workflows/go-tops-release.yml`, tag-triggered, SHA-pinned, with `contents: read` and no tag push; goldens for all three classes carry it. The kit self-host enables `reproducible` for `./cmd/gotops` and optional SBOM signatures.
+- **Verification.** Tier 1 remains `hard` and green (69/69 mutants killed, 17/17 required laws judged). The four tier 3 layers pass selectively on the kit and together on a small `library-core` fixture; timestamp, vulnerable-binary and breaking-API plants each fail tier 3.
+
 ### Protocol 0.6.0 (M7 G1): release tier and the M6 carries
 
 - **Protocol 0.6.0.** Tier 3 is defined: `reproducible` (G-35; double build with `CGO_ENABLED=0 -trimpath -buildvcs=false`, SHA-256), `binary-vuln` (`govulncheck -mode=binary -format json`, parsing `finding` objects and never its exit code), `api-compat` (G-22; `gorelease`/`apidiff` stdout, skip with reason for non-library/pre-v1/`base=none`) and `sbom-sig` (SBOM plus signature/attestation), with the tag-triggered `go-tops-release.yml` contract (§3.2, §7, §11).

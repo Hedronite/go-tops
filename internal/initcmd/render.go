@@ -21,6 +21,7 @@ var templateFiles = []struct{ path, template string }{
 	{".go-tops/golangci.yml", "golangci.yml"},
 	{".github/workflows/go-tops.yml", "workflow.yml"},
 	{".github/workflows/go-tops-deep.yml", "deep.yml"},
+	{".github/workflows/go-tops-release.yml", "release.yml"},
 	{".github/CODEOWNERS", "codeowners"},
 	{"justfile", "justfile"},
 	{"GO-TOPS.md", "go-tops-record.md"},
