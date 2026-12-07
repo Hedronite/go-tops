@@ -37,7 +37,7 @@ Go-TOPS (Go Testing and Optimization Protocol Suite) is a protocol: a written sp
 
 It is for authors of Go libraries and binaries, and for the people who own their CI, who want one gate order: hygiene, tests, coverage, CRAP and mutation on the changed lines, then the **laws** layer (17 of 43 laws at tier 1 today), with allocation budgets where a repository declares them; and at tier 2, on a schedule, timed fuzzing, stress, benchmark regression and whole-module mutation. A legacy repository can adopt it under `ratchet`, where a debt ledger holds the line and counts only fall.
 
-The package is unreleased (`0.0.0-dev`). There is no git tag and no module version to install. Run `gotops` from this tree. Three public repositories, [`vigil`](https://github.com/Hedronite/vigil), [`simplex`](https://github.com/Hedronite/simplex) and [`augur`](https://github.com/Hedronite/augur), run the gate and the deep job beside their own CI under `ratchet`; the kit is not yet a release you can pin.
+The package is ready for its human `v0.1.0` tag (`0.0.0-dev` until then). Three public repositories, [`vigil`](https://github.com/Hedronite/vigil), [`simplex`](https://github.com/Hedronite/simplex) and [`augur`](https://github.com/Hedronite/augur), run the gate and the deep job beside their own CI under `ratchet`, pinned to the Protocol 1.0.0 kit candidate.
 
 ## Pins
 
@@ -81,7 +81,7 @@ To adopt it in another module, `gotops init --class` accepts `binary-cli`, `bina
 
 | Claim | Reality |
 | --- | --- |
-| A released module or tag | The package is `0.0.0-dev`. Nothing is published |
+| A released module or tag | The package is ready for the human `v0.1.0` tag; no tag has been pushed by an agent |
 | Whole-module mutation on every change | The merge gate mutates the changed lines only. The whole module runs in the tier 2 deep job, on a schedule or by dispatch |
 | The whole law catalog | Tier 1 judges **17 of 43 laws**. A law that is not judged is reported as not evaluated, never as a pass |
 | A test framework | `gotops` runs `go test` and the pinned tools; it does not replace them |
@@ -109,9 +109,11 @@ Write the oracle from the contract, then the smallest production code that meets
 
 ## Status
 
-Protocol **1.0.0**. Package **0.0.0-dev**. No tag.
+Protocol **1.0.0**. Package **0.0.0-dev**, ready for the human `v0.1.0` tag. No tag has been pushed by an agent.
 
-**M6 is done.** Kit `main` judges hygiene, tests, coverage, CRAP, mutation and **17 of 43 laws** at tier 1, and its deep job runs timed fuzzing, stress and whole-module mutation with a survivor ledger; this repository gates itself **`hard`** with no exemptions. `vigil` (#68, merged as `1d75d3e`), `simplex` (#54, merged as `831902b`) and `augur` (#23, merged as `9f2933b`) run the gate as `binary-service` under **`ratchet`**, each pinned at kit `9ae2824` with `judged_laws: 17` and a survivor record, and each with a green deep run on that merge commit (runs 47576249654, 47543235828 and 47556011782). `bench` is off in all four repositories: the kit's class does not gate benchmarks, and no adopter names a benchmark host. That meets §19's M6 exit, three Hedronite repositories gated. The caps and floors were measured again on the four trees and none moved ([`calibration/2026-12-m6/`](calibration/2026-12-m6/README.md)). **M7 is next**, and declaring protocol 1.0 is part of it.
+**M7 is done.** The kit gates itself **`hard`** at tier 1 (17 of 43 laws judged, 0 exemptions) and its deep job runs tier 2. Tier 3 release layers, SARIF/JUnit reports, GoReleaser archives, the Homebrew tap and a Nix flake are in place. The law IDs `G-01`–`G-43` are frozen. The M7 kit merges are G1 `3578da1` (Protocol 0.6.0), G2 `4572315` (M6 carries), G3 `7ccfd5a` (Tier 3 and the release drop-in), G4 `7c54b40` (SARIF/JUnit), G5 `19825cb` (distribution) and G6 `0b4c15b` (Protocol 1.0.0 freeze). Kit `main` `0b4c15b` has green `ci` (47867110903), docs (47867122162) and deep (47867250180).
+
+All three adopters are on Protocol 1.0.0, pinned to `v0.0.0-20261207162932-0b4c15b50e3f`: `simplex` (#55, `8602c7b`, deep 47887074853), `augur` (#26, `9567f9e`, deep 47888656929) and `vigil` (#73, `8bb788c`, deep 47917578814). Vigil's initial deep run found a real boundary-test gap in `internal/signals/note.go:28`, fixed in vigil#74 (`cc55475c`); the re-dispatch is green. That meets §19's 1.0 criterion, including [`calibration/2026-12-m6/`](calibration/2026-12-m6/README.md), which moved no cap or floor.
 
 | Milestone | Contents |
 | --- | --- |
@@ -120,26 +122,19 @@ Protocol **1.0.0**. Package **0.0.0-dev**. No tag.
 | **M2** CRAP and ratchet (done) | Native CRAP: complexity, guard-neutral coverage, exemptions; `baseline` and the ratchet judge; Go-TOPS gates itself with CRAP on |
 | **M3** first adopter (done) | `vigil` gated under `ratchet`; the first ledger written on the pull request; the adopt, gate and review skills |
 | **M4** mutation (done) | An external-engine adapter judged on gotops' own diff, the survivor ledger, mutation on in this repository and in `vigil` |
-| **M5** laws and custody (done) | Protocol 0.4.7 and errata 1–3; the ✓ laws of 0.4.7 at tier 1; `gotops laws`; the law ratchet and acks; the `held` verdict; `/laws/` custody in CI; the kit under `enforce: hard`; `vigil` adopting as #42 (`3aa33f2`) |
-| **M6** deep layers, second and third adopters (done) | The leak law G-42; fuzz, stress, benchmark and allocation layers; whole-module mutation, the survivor ledger and the deep job; `simplex` and `augur` adopted and all three adopters on one pin; the threshold review |
-| **M7** | Release tier: tier 3, distribution through `go tool`, SARIF and JUnit; law IDs frozen, protocol 1.0 declared |
+| **M5** laws and custody (done) | Protocol 0.4.7 and errata 1–3; the ✓ laws at tier 1; `gotops laws`; the law ratchet and acks; the `held` verdict; `/laws/` custody in CI; the kit under `enforce: hard` |
+| **M6** deep layers, second and third adopters (done) | The leak law G-42; fuzz, stress, benchmark and allocation layers; whole-module mutation, the survivor ledger and the deep job; `simplex` and `augur` adopted; the threshold review |
+| **M7** release tier and 1.0 (done) | Tier 3, SARIF/JUnit, distribution through `go tool`, binaries, Homebrew and Nix; law IDs frozen, Protocol 1.0.0 declared; all three adopters re-pinned |
 
-### Carried to M7
+### After 1.0
 
-Found during M6 and not done, besides M7's own contents in §19:
+The M6 carries are closed. Future work, not part of the 1.0 release:
 
-- **Mutation memory.** The runner bounds a mutant's time, not its memory. A mutant that never stops can take the runner down without being named; M7 decides a per-mutant memory cap and the status a capped mutant gets. A mutant that only spins, such as `&&` turned into `||` in the directory walk of `internal/mutate/diff.go`, ends as a timed-out key.
-- **Mutation scope.** A mutant is run against its own package's tests only, so a package with no tests of its own reads `NOT COVERED` (as `internal/document` in `simplex` does).
-- **G-42.** The analyzer selects test files by the host's build settings, not the run's build. `sync.WaitGroup.Go` and `errgroup.Group.Go` start goroutines the predicate does not see; none of the four trees had one in production code when measured.
-- **G-08.** It refuses `time.Sleep` inside a `synctest` bubble, where the clock is fake.
-- **G-43 and `layers.fuzz.targets`.** The fuzz layer matches the key against `Fuzz*` function names; G-43 reads it over the functions under test. Before G-43 gets a reader, either a second key names those functions, or the protocol states how a `Fuzz*` function maps to the functions it calls. Either is a schema change. This is the M7 item that `GO_TOPS.md` §7 points at; the M7 row of §19 does not name it.
-- **Default branch.** The drop-in workflows take `main` as the default branch.
-- **The baseline's `judged` list.** The comment in `internal/baseline/laws.go` says a baseline without the list was written before protocol 0.5.0; 0.5.0 builds from before the list wrote such files too.
-- **Benchmark host.** `layers.bench.host` is a label, and nothing stops a machine's name being written there.
-- **Flakes on record.** The coverage of `simplex` `internal/check.Run` moves with test timing and can fail its ledger leg; `cmd/simplex.logRun` and the total coverage move too, far from any limit. The `go/types` race in the kit's analyzer driver, a known flake early in M6, was removed in `dec7aaa`: a recurrence is a real failure.
-- **Re-pins.** Adopters keep the pin at `9ae2824`. No cap or floor moved, so a re-pin waits for a later kit.
-- **Tidy-up.** The `bootstrap` job asserts a `--- PASS` line for the first-ledger test only, not for the later round trip. Each golden folder under `internal/initcmd/testdata/golden/` holds a `.golangci.yml` that `init` no longer writes.
-- **From the adoption probes.** `init`'s next step does not say that a local `check` and `gate` exit 2 until the CI ledger is committed; the summary of `baseline --init` says `findings 0` while the law rows hold the mapped style findings; and `gotops check` does not compare the `gotops` pin line in `GO-TOPS.md` item 3 with `tools/go.mod`.
+- Judge the remaining catalog laws beyond `G-22` and `G-35` (Laws v0.2+).
+- Sync the shared `tops-core` definitions when the build-room spec lands.
+- Recalibrate the `library-core` cap once a real Go library adopter exists.
+- Turn on `layers.bench` on a dedicated benchmark host.
+- Fix the minor `go-tops-release.yml` `# v4.6.2` comment nit in the kit template.
 
 The full roadmap is in [`GO_TOPS.md` §19](GO_TOPS.md#19-roadmap). Version history is in [`CHANGELOG.md`](CHANGELOG.md).
 

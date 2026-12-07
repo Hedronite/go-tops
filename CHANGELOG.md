@@ -4,6 +4,14 @@ All notable changes to this project are listed here. The protocol version and th
 
 ## [Unreleased]
 
+### M7 done: release tier, distribution and Protocol 1.0.0
+
+- **M7 is done.** The kit merges are G1 `3578da1` (Protocol 0.6.0), G2 `4572315` (M6 carries), G3 `7ccfd5a` (Tier 3 layers and the release drop-in), G4 `7c54b40` (SARIF/JUnit), G5 `19825cb` (GoReleaser, Homebrew, Nix and `go tool`) and G6 `0b4c15b` (Protocol 1.0.0 freeze and the adoption/distribution guide).
+- **Green kit runs.** Kit main `0b4c15b`: `ci` 47867110903, docs 47867122162, deep 47867250180.
+- **All three adopters are on Protocol 1.0.0**, pinned to `v0.0.0-20261207162932-0b4c15b50e3f`: `simplex` (#55, `8602c7b`, deep 47887074853), `augur` (#26, `9567f9e`, deep 47888656929) and `vigil` (#73, `8bb788c`, deep 47917578814). Vigil's first deep run found a real boundary-test gap in `internal/signals/note.go:28`, fixed in vigil#74 (`cc55475c`); the re-dispatch is green.
+- **M6 carries closed.** Tier 3, SARIF/JUnit, distribution, law-ID freeze and the M6 carry fixes are in. Future work is the remaining catalog laws, the shared `tops-core` sync, `library-core` recalibration and a dedicated benchmark host.
+- **Release candidate.** The package is ready for the human signed `v0.1.0` tag (D1 a). No agent tag, GitHub Release or Homebrew tap push has happened.
+
 ### Protocol 1.0.0 (M7 G6): law-ID freeze and distribution
 
 - **Protocol 1.0.0.** `GO_TOPS.md`, the three schemas, the three launch profiles, the kit config and lock, the examples and the `init` goldens move from `0.6.0` to `1.0.0`. The package version remains separate: `v0.1.0` is a later human tag.
@@ -45,7 +53,7 @@ All notable changes to this project are listed here. The protocol version and th
 
 - **M6 is done** (GO_TOPS.md §19): three Hedronite repositories are gated. `vigil` (#68, merged as `1d75d3e`), `simplex` (#54, `831902b`) and `augur` (#23, `9f2933b`) run `binary-service` under `ratchet` at the M6c pin, kit `9ae2824`, each with a green deep run on its merge commit (47576249654, 47543235828 and 47556011782).
 - **M6c in the kit:** protocol 0.5.0 (`6b9b607`), the G-42 leak-check reader and 17 of 43 laws judged (`dec7aaa`), the `fuzz`, `stress`, `allocs` and `bench` layers (`9ae6369`), whole-module mutation, the `survivors` kind and the deep job (`7bba6d4`), the adopter ledger route (`9ae2824`) and the threshold review (`9221588`), which moved no cap or floor.
-- **Next is M7.** What M6 carried into it is listed in `README.md`, under "Carried to M7".
+- **Next was M7.** What M6 carried into it was tracked in `README.md` under "Carried to M7"; those carries are closed by M7.
 
 ### Protocol 0.5.0 text (M6c G7): threshold review
 
