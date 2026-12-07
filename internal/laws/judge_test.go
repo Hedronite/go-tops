@@ -27,11 +27,14 @@ func byID(rs []Result) map[string]Result {
 // Without lint-laws.json, tool laws are input_missing; analyzers stay no_reader.
 func TestJudgeToolLawsNeedLintPass(t *testing.T) {
 	rs := Judge(Input{Evidence: Evidence{}, Class: "binary-cli", MaxTier: 1, InRange: true, Reached: true, Required: cliRequired})
-	if len(rs) != 19 {
-		t.Fatalf("%d results, want the 19 laws that apply to binary-cli", len(rs))
+	if len(rs) != 20 {
+		t.Fatalf("%d results, want the 20 laws that apply to binary-cli", len(rs))
 	}
 	analyzer := map[string]bool{"G-08": true, "G-17": true, "G-19": true, "G-25": true, "G-26": true, "G-33": true, "G-38": true, "G-42": true}
 	for _, r := range rs {
+		if r.OutOfRange {
+			continue
+		}
 		want := NoReader
 		if lawpass.IsToolLaw(r.ID) || analyzer[r.ID] || r.ID == "G-34" || r.ID == "G-40" {
 			want = InputMissing
@@ -139,7 +142,10 @@ func TestJudgeOnlyLeavesLawsOut(t *testing.T) {
 // --fail-fast: the layer was in range but never reached.
 func TestJudgeNotReached(t *testing.T) {
 	for _, r := range Judge(Input{Evidence: Evidence{}, Class: "binary-cli", MaxTier: 1, InRange: true, Reached: false, Required: cliRequired}) {
-		if r.OutOfRange || r.Reason != InputMissing || r.Verdict != NotEvaluated {
+		if r.OutOfRange {
+			continue
+		}
+		if r.Reason != InputMissing || r.Verdict != NotEvaluated {
 			t.Errorf("%s = %+v, want in range / input_missing", r.ID, r)
 		}
 	}

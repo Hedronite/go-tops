@@ -22,7 +22,7 @@
   ],
   "properties": {
     "protocol": {
-      "const": "0.5.0"
+      "const": "0.6.0"
     },
     "tool_version": {
       "type": "string",
@@ -1214,7 +1214,9 @@
         "dropped",
         "not_measured",
         "exempt",
-        "survivors"
+        "survivors",
+        "capped",
+        "capped_keys"
       ],
       "properties": {
         "base": {
@@ -1279,6 +1281,26 @@
           "type": "array",
           "items": {
             "$ref": "#/$defs/survivorRow"
+          }
+        },
+        "capped": {
+          "description": "Mutants stopped by the per-mutant RSS ceiling (section 6.4); counted in killed and in mutants.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "capped_keys": {
+          "description": "One survivor key per mutant stopped by the RSS ceiling, listed (section 6.4).",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/survivorKey"
+          }
+        },
+        "importers": {
+          "description": "For a mutated package with no test files: the direct importers whose tests judged the mutants (section 6.4).",
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
           }
         }
       }

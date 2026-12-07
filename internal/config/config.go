@@ -101,6 +101,7 @@ type Mutation struct {
 	Engine                  string `json:"engine"`
 	Base                    string `json:"base"`
 	UnexplainedSurvivorsMax *int   `json:"unexplained_survivors_max"`
+	MaxRSSMB                *int   `json:"max_rss_mb"`
 	Ledger                  string `json:"ledger"`
 }
 
@@ -110,6 +111,7 @@ type Layers struct {
 		Enabled *bool    `json:"enabled"`
 		Reason  string   `json:"reason"`
 		Targets []string `json:"targets"`
+		Calls   []string `json:"calls"`
 		Timed   struct {
 			Duration string `json:"duration"`
 		} `json:"timed"`
@@ -132,6 +134,25 @@ type Layers struct {
 		Baseline      string   `json:"baseline"`
 		RegressionPct *float64 `json:"regression_pct"`
 	} `json:"bench"`
+	Reproducible struct {
+		Enabled  *bool    `json:"enabled"`
+		Reason   string   `json:"reason"`
+		Packages []string `json:"packages"`
+	} `json:"reproducible"`
+	BinaryVuln struct {
+		Enabled *bool  `json:"enabled"`
+		Reason  string `json:"reason"`
+	} `json:"binary-vuln"`
+	APICompat struct {
+		Enabled *bool  `json:"enabled"`
+		Reason  string `json:"reason"`
+	} `json:"api-compat"`
+	SBOMSig struct {
+		Enabled    *bool  `json:"enabled"`
+		Reason     string `json:"reason"`
+		SBOMFormat string `json:"sbom_format"`
+		Signature  string `json:"signature"`
+	} `json:"sbom-sig"`
 }
 
 // AllocBudget is a ceiling on one benchmark's allocs/op (§7).
@@ -143,8 +164,9 @@ type AllocBudget struct {
 // LawsConfig is the laws block. Required is nil when the key is absent, so a
 // config that omits it inherits the profile's list.
 type LawsConfig struct {
-	Required  []string `json:"required"`
-	AckLedger string   `json:"ack_ledger"`
+	Required        []string `json:"required"`
+	ReleaseRequired []string `json:"release_required"`
+	AckLedger       string   `json:"ack_ledger"`
 }
 
 // Exemption is one record of §6.8.

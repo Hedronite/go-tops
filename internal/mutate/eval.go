@@ -115,6 +115,8 @@ func (e Evaluation) Details() map[string]any {
 		"max":                  0,
 		"timed_out":            e.TimedOut,
 		"timed_out_keys":       nonNilStrings(e.TimedOutKeys),
+		"capped":               0,
+		"capped_keys":          []string{},
 		"dropped":              e.Dropped,
 		"exempt":               nonNilStrings(e.Exempt),
 		"not_measured":         e.NotMeasured,

@@ -6,8 +6,8 @@ classes:
 - library-core
 reader: tool
 rationale: >
-  This law is in the §8.2 catalog but is not in the v0.1 mechanical set; the gate reports it not-evaluated until a later milestone provides a reader.
+  The tier 3 `api-compat` layer reads it for library-core (section 7); before M7 G3 it has no reader and is not-evaluated.
 fix: >
-  No v0.1 rewrite applies until the law's reader lands in a later milestone.
+  Compare the module API with its previous release (gorelease or apidiff); a breaking change needs a major version.
 tool: gorelease
 fixture: testdata/laws/pending/G-22

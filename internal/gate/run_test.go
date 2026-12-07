@@ -338,14 +338,14 @@ func TestLawsBlockCounts(t *testing.T) {
 	if l.Catalog != 43 || l.Judged != 17 || l.NotEvaluated != 25 {
 		t.Errorf("release counts %+v", l)
 	}
-	if l.Applicable != 19 || l.ApplicableJudged != 17 || l.Required != 17 || l.RequiredNotEvaluated != 0 {
+	if l.Applicable != 20 || l.ApplicableJudged != 17 || l.Required != 17 || l.RequiredNotEvaluated != 0 {
 		t.Errorf("class counts %+v", l)
 	}
 	by := l.NotEvaluatedByReason
 	if by.NoReader+by.ConfigOff+by.InputMissing != l.Applicable-l.ApplicableJudged {
 		t.Errorf("by reason %+v does not sum to applicable minus judged", by)
 	}
-	if len(l.Results) != 19 {
+	if len(l.Results) != 20 {
 		t.Errorf("%d results", len(l.Results))
 	}
 	wired := map[string]bool{"G-02": true, "G-07": true, "G-08": true, "G-11": true, "G-12": true, "G-16": true, "G-17": true, "G-18": true, "G-19": true, "G-25": true, "G-26": true, "G-33": true, "G-34": true, "G-37": true, "G-38": true, "G-40": true, "G-42": true}

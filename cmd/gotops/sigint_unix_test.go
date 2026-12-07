@@ -59,7 +59,7 @@ func runSubcommandSIGINTTest(t *testing.T, subArgs ...string) {
 	}
 	files := map[string]string{
 		"go.mod": "module example.com/ctrlcgate\n\ngo 1.26\n",
-		"go-tops.yaml": `protocol: "0.5.0"
+		"go-tops.yaml": `protocol: "0.6.0"
 version: "0.1.0"
 module: example.com/ctrlcgate
 class: library-core
