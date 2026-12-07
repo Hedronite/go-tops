@@ -1,0 +1,71 @@
+# GoReleaser config for the gotops module (GO_TOPS.md §11). A tag is cut by a
+# human; this file never creates one. Builds are static for the three supported
+# targets: darwin/arm64 and linux/amd64, and linux/arm64. There is no Windows
+# target.
+version: 2
+
+project_name: gotops
+
+builds:
+  - id: gotops
+    main: ./cmd/gotops
+    binary: gotops
+    env:
+      - CGO_ENABLED=0
+    flags:
+      - -trimpath
+      - -buildvcs=false
+    ldflags:
+      - -s -w -X main.packageVersion={{ .Version }}
+    goos:
+      - darwin
+      - linux
+    goarch:
+      - arm64
+      - amd64
+    ignore:
+      - goos: darwin
+        goarch: amd64
+
+archives:
+  - id: gotops
+    formats: [tar.gz]
+    name_template: "{{ .ProjectName }}_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
+    files:
+      - LICENSE
+      - LICENSE-APACHE
+      - LICENSE-MIT
+
+checksum:
+  name_template: checksums.txt
+
+# SBOMs are produced by the pinned cyclonedx-gomod command, not a bare syft
+# lookup. The binary artifacts are scanned, so a host without syft still has a
+# complete release.
+sboms:
+  - artifacts: binary
+    cmd: cyclonedx-gomod
+    args: ["bin", "-json", "-output", "$document", "$artifact"]
+
+brews:
+  - name: gotops
+    repository:
+      owner: Hedronite
+      name: homebrew-tap
+      token: '{{ .Env.HOMEBREW_TAP_TOKEN }}'
+    directory: Formula
+    homepage: https://github.com/Hedronite/go-tops
+    description: Gate a Go repository against the Go-TOPS protocol
+    license: "Apache-2.0 OR MIT"
+    url_template: "https://github.com/Hedronite/go-tops/releases/download/{{ .Tag }}/{{ .ArtifactName }}"
+    commit_author:
+      name: VirtualMachinist
+      email: TheVirtualMachinist@protonmail.com
+    commit_msg_template: "gotops {{ .Tag }}"
+    # A snapshot or a run without the tap secret renders the formula but does
+    # not push it; release.yml uploads the rendered file as an artifact instead.
+    skip_upload: '{{ not (isEnvSet "HOMEBREW_TAP_TOKEN") }}'
+    install: |
+      bin.install "gotops"
+    test: |
+      system "#{bin}/gotops", "version"
