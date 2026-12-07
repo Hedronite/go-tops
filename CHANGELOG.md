@@ -4,6 +4,12 @@ All notable changes to this project are listed here. The protocol version and th
 
 ## [Unreleased]
 
+### Package (M7 G4): SARIF and JUnit renderers
+
+- **`gotops report --format sarif`.** Renders SARIF v2.1.0 with the driver `gotops` and its package version, a rule for each failing layer, failed hygiene check, CRAP violation, unexplained mutation survivor and refused or held law, and results with the artifact URI and line the report carries. Module-level findings carry a logical location instead of a fabricated line. The document validates against the official SARIF 2.1.0 schema in tests.
+- **`gotops report --format junit`.** Renders JUnit XML with one testsuite per layer and per law result, preserving failures, skipped checks with their reasons, counts and the run's total time.
+- **CLI.** `ParseFormat` accepts `text`, `json`, `junit` and `sarif`; the `ErrNotYet` placeholder and its M7 wording are gone, and `report --help` lists all four formats.
+
 ### Package (M7 G3): Tier 3 layers and the release workflow
 
 - **Tier 3 layers run at `--max-tier 3`.** `reproducible` builds every `layers.reproducible.packages` main package twice under `CGO_ENABLED=0 -trimpath -buildvcs=false`, keeps the first binary in `.go-tops/release/`, and compares SHA-256; a clock ldflag in `GOFLAGS` fails before any build. `binary-vuln` scans each release binary with `govulncheck -mode=binary -format=json` and fails on a reachable finding. `api-compat` runs pinned `gorelease` for `library-core`, passes with a reason when no previous release exists, and fails on incompatible output. `sbom-sig` requires a build-info SBOM for every release binary and, when signatures are required, a matching `.sig`.

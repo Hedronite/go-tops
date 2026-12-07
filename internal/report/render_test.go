@@ -27,19 +27,13 @@ func exampleReport(t *testing.T) Report {
 }
 
 func TestParseFormat(t *testing.T) {
-	for in, want := range map[string]Format{"text": FormatText, "json": FormatJSON} {
+	for in, want := range map[string]Format{"text": FormatText, "json": FormatJSON, "junit": FormatJUnit, "sarif": FormatSARIF} {
 		if got, err := ParseFormat(in); err != nil || got != want {
 			t.Errorf("ParseFormat(%q) = %q, %v", in, got, err)
 		}
 	}
-	for _, in := range []string{"junit", "sarif"} {
-		_, err := ParseFormat(in)
-		if !errors.Is(err, ErrNotYet) {
-			t.Errorf("ParseFormat(%q) = %v, want ErrNotYet", in, err)
-		}
-	}
-	if _, err := ParseFormat("xml"); err == nil || errors.Is(err, ErrNotYet) {
-		t.Errorf("an unknown format is a plain error: %v", err)
+	if _, err := ParseFormat("xml"); err == nil {
+		t.Error("an unknown format is an error")
 	}
 }
 
