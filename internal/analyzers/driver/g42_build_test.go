@@ -23,7 +23,7 @@ func TestRunBuildFindsTheG42LeakFinding(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	write("go.mod", "module github.com/example/fx\n\ngo 1.27.0\n")
+	write("go.mod", "module github.com/example/fx\n\ngo 1.26\n")
 	write("cmd/fx/wait.go", `package main
 
 func Wait() bool {
