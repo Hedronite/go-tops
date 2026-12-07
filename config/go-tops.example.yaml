@@ -1,4 +1,4 @@
-protocol: "0.5.0"            # must match the schema's protocol constant
+protocol: "0.6.0"            # must match the schema's protocol constant
 version: "0.1.0"             # this config's version (non-empty)
 module: github.com/acme/myapp
 class: binary-cli            # one of the schema's classes
@@ -31,16 +31,22 @@ gates:
     engine: overlay           # the only engine, and the default (§6.4)
     base: origin/main
     unexplained_survivors_max: 0
+    max_rss_mb: 4096
     ledger: .go-tops/survivors.yaml
 
 layers:
-  fuzz:   { targets: ["./internal/spec:FuzzParse*"], timed: { duration: 5m } }
+  fuzz:   { targets: ["./internal/spec:FuzzParse*"], calls: ["./internal/spec:Parse*"], timed: { duration: 5m } }
   stress: { count: 20, timeout: 60m }
   allocs: { budgets: [{ benchmark: "./internal/spec:BenchmarkParse", allocs_per_op: 12 }] }
   bench:  { enabled: false, reason: "binary-cli does not gate benchmarks" }
+  reproducible: { packages: ["./cmd/..."] }             # tier 3, G-35
+  binary-vuln: {}                                       # tier 3, needs reproducible
+  api-compat: { enabled: false, reason: "binary-cli has no public API" }
+  sbom-sig: { sbom_format: cyclonedx-json, signature: required }
 
 laws:
   ack_ledger: .go-tops/acks.yaml
+  release_required: [G-35]
 
 exemptions:
   - path: internal/wire/dispatch.go

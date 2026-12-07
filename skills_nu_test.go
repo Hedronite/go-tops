@@ -350,7 +350,7 @@ func mutationDetails(killed, explained, unexplained, dropped int, rows []any) ma
 		"base": "origin/main", "base_sha": strings.Repeat("0", 40),
 		"mutants": killed + explained + unexplained, "killed": killed, "survived_explained": explained,
 		"survived_unexplained": unexplained, "max": 0, "timed_out": 0, "timed_out_keys": []any{},
-		"dropped": dropped, "not_measured": 0, "exempt": []any{}, "survivors": rows,
+		"capped": 0, "capped_keys": []any{}, "dropped": dropped, "not_measured": 0, "exempt": []any{}, "survivors": rows,
 	}
 }
 

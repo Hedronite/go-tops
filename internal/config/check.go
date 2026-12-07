@@ -106,7 +106,7 @@ func (c *checker) loadAndCheck(data []byte) error {
 	}
 	c.cfg = cfg
 	for _, rule := range []func() error{
-		c.identity, c.toolchain, c.limits, c.switches, c.lawsRequired,
+		c.identity, c.toolchain, c.limits, c.switches, c.lawsRequired, c.lawsReleaseRequired,
 		c.tighten, c.exemptions, c.ledgers, c.baseline,
 	} {
 		if err := rule(); err != nil {
@@ -257,6 +257,26 @@ func (c *checker) lawsRequired() error {
 			c.add("laws-required", ptr, "%s has no reader yet, so it cannot be required (§3.3)", id)
 		case info.Tier > 1:
 			c.add("laws-required", ptr, "%s is read at tier %d; a required law is read at tier 1 or below (§12.1)", id, info.Tier)
+		}
+	}
+	return nil
+}
+
+// lawsReleaseRequired: each release-required law is in the catalog, applies to
+// the class, and is read at tier 3.
+func (c *checker) lawsReleaseRequired() error {
+	for i, id := range c.cfg.Laws.ReleaseRequired {
+		ptr := "/laws/release_required/" + strconv.Itoa(i)
+		info, ok := c.laws.Lookup(id, c.cfg.Class)
+		switch {
+		case !ok:
+			c.add("laws-release-required", ptr, "%s is not in the catalog (§8.2)", id)
+		case !info.Applies:
+			c.add("laws-release-required", ptr, "%s does not apply to class %s (§8.3)", id, c.cfg.Class)
+		case !info.HasReader:
+			c.add("laws-release-required", ptr, "%s has no reader yet, so it cannot be release-required (§3.3)", id)
+		case info.Tier != 3:
+			c.add("laws-release-required", ptr, "%s is read at tier %d; a release-required law is read at tier 3 (§3.3)", id, info.Tier)
 		}
 	}
 	return nil

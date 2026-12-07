@@ -4,6 +4,15 @@ All notable changes to this project are listed here. The protocol version and th
 
 ## [Unreleased]
 
+### Protocol 0.6.0 (M7 G1): release tier and the M6 carries
+
+- **Protocol 0.6.0.** Tier 3 is defined: `reproducible` (G-35; double build with `CGO_ENABLED=0 -trimpath -buildvcs=false`, SHA-256), `binary-vuln` (`govulncheck -mode=binary -format json`, parsing `finding` objects and never its exit code), `api-compat` (G-22; `gorelease`/`apidiff` stdout, skip with reason for non-library/pre-v1/`base=none`) and `sbom-sig` (SBOM plus signature/attestation), with the tag-triggered `go-tops-release.yml` contract (§3.2, §7, §11).
+- **Tier 3 law scoping.** `laws.release_required` is separate from `laws.required`; G-35 gains every class and G-22 stays `library-core`. A `--max-tier 1` run stays non-partial and judges 17 of 43; a tier 3 run must judge its release-required laws (§3.3, profiles, `laws/G-22.yaml`, `laws/G-35.yaml`).
+- **G-43 input.** `layers.fuzz.calls` is the `package:glob` over functions under test; `layers.fuzz.targets` keeps its `Fuzz*` meaning (§7, §8.2, §9, `laws/G-43.yaml`).
+- **Mutation.** `gates.mutation.max_rss_mb` (integer ≥ 64, default 4096) with the `CAPPED` status, `capped` and `capped_keys` in the report; a package with no test files is judged by up to four direct importers with `-coverpkg=<mutated package>`, and is `NOT COVERED` only when none has tests (§6.4, both schemas).
+- **Bench and reports.** `layers.bench.host` must be a `bench-` role label, never a machine name; `gotops report --format sarif|junit` is locked as SARIF v2.1.0 and JUnit XML over the last report (§7, §12.1).
+- **Schema and config.** `schema/go-tops.schema.json`, `schema/gate-report.schema.json` and `schema/lock.schema.json` carry protocol `0.6.0`; profiles, kit config, lock and examples move with them. The kit's Go config types and `check` understand `release_required` and the new keys; the report writes `capped: 0` and `capped_keys: []` until the M7 G2 runner can produce a capped mutant.
+
 ### Package (M6c G8): M6 done
 
 - **M6 is done** (GO_TOPS.md §19): three Hedronite repositories are gated. `vigil` (#68, merged as `1d75d3e`), `simplex` (#54, `831902b`) and `augur` (#23, `9f2933b`) run `binary-service` under `ratchet` at the M6c pin, kit `9ae2824`, each with a green deep run on its merge commit (47576249654, 47543235828 and 47556011782).

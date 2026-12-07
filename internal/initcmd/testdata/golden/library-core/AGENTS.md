@@ -4,7 +4,7 @@
 This file is the contract between this repository and any AI coding agents (or human reviewers) working on it.
 
 **Class:** `library-core`
-**Protocol:** Go-TOPS 0.5.0
+**Protocol:** Go-TOPS 0.6.0
 **Module:** `github.com/acme/demo`
 **Enforce:** `ratchet`
 
