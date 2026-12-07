@@ -4,6 +4,13 @@ All notable changes to this project are listed here. The protocol version and th
 
 ## [Unreleased]
 
+### Package (M7 G5): GoReleaser, Homebrew, Nix and `go tool`
+
+- **GoReleaser.** `.goreleaser.yaml` builds static `darwin/arm64`, `linux/amd64` and `linux/arm64` archives only, with `CGO_ENABLED=0 -trimpath -buildvcs=false` and `-X main.packageVersion={{ .Version }}`, a `checksums.txt`, cyclonedx-gomod SBOMs, and a `Hedronite/homebrew-tap` `Formula/gotops.rb` with an explicit release `url_template`. The formula push is skipped when the tap secret is absent, so a snapshot and a tokenless release render it as an artifact.
+- **Release workflow.** A `v*` tag runs the Tier 3 gate first, then GoReleaser; it attests the archives and checksums, pushes the tap only with `HOMEBREW_TAP_TOKEN`, and otherwise uploads the rendered formula. It never creates or pushes a tag.
+- **Nix.** `flake.nix` and `flake.lock` follow the single `nixpkgs` input, three-system, `callPackage`, apps, checks, devShells and `nixfmt-tree` layout; `nix/gotops.nix` packages `cmd/gotops` with `buildGoModule`.
+- **CI.** A distribution job checks the GoReleaser snapshot (three archives, no Windows, injected version), the rendered formula with `ruby -c`, a clean `go get -tool` consumer, and `nix flake check` plus `nix build`.
+
 ### Package (M7 G4): SARIF and JUnit renderers
 
 - **`gotops report --format sarif`.** Renders SARIF v2.1.0 with the driver `gotops` and its package version, a rule for each failing layer, failed hygiene check, CRAP violation, unexplained mutation survivor and refused or held law, and results with the artifact URI and line the report carries. Module-level findings carry a logical location instead of a fabricated line. The document validates against the official SARIF 2.1.0 schema in tests.

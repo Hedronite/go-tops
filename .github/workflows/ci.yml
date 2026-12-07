@@ -480,6 +480,74 @@ jobs:
             fi
           done
 
+  # Distribution verification (GO_TOPS.md §11): the GoReleaser snapshot, the
+  # rendered Homebrew formula, the module's `go get -tool` path, and the flake.
+  # No tag is created and no tap is written.
+  distribution:
+    name: distribution
+    if: ${{ github.event_name == 'pull_request' || github.event_name == 'push' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: ${{ env.CURRENT_GO }}
+          cache-dependency-path: |
+            go.sum
+            tools/go.sum
+      - name: install GoReleaser and cyclonedx-gomod
+        run: |
+          set -euo pipefail
+          go install github.com/goreleaser/goreleaser/v2@v2.15.0
+          go install github.com/CycloneDX/cyclonedx-gomod/cmd/cyclonedx-gomod@v1.9.0
+      - name: goreleaser check
+        run: goreleaser check
+      - name: goreleaser snapshot
+        run: goreleaser release --snapshot --clean
+      - name: verify the snapshot
+        shell: bash
+        run: |
+          set -euo pipefail
+          archives="$(find dist -maxdepth 1 -name '*.tar.gz' | sort)"
+          test "$(printf '%s\n' "$archives" | sed '/^$/d' | wc -l)" -eq 3
+          printf '%s\n' "$archives"
+          if printf '%s\n' "$archives" | grep -qi windows; then
+            echo "::error::a Windows archive was built"; exit 1
+          fi
+          for target in darwin_arm64 linux_amd64 linux_arm64; do
+            if ! printf '%s\n' "$archives" | grep -q "$target"; then
+              echo "::error::missing $target archive"; exit 1
+            fi
+          done
+          linux="$(printf '%s\n' "$archives" | grep 'linux_amd64' | head -1)"
+          mkdir -p "${RUNNER_TEMP}/gotops"
+          tar -xzf "$linux" -C "${RUNNER_TEMP}/gotops"
+          want="$(jq -r '.version' dist/metadata.json)"
+          got="$("${RUNNER_TEMP}/gotops/gotops" version | awk '/^package /{print $2}')"
+          echo "snapshot version: ${want}; binary says: ${got}"
+          test "$got" = "$want"
+          ruby -c dist/homebrew/Formula/gotops.rb
+      - name: clean module go get -tool
+        shell: bash
+        run: |
+          set -euo pipefail
+          tmp="$(mktemp -d)"
+          cd "$tmp"
+          go mod init example.com/gotops-smoke
+          go get -tool github.com/Hedronite/go-tops/cmd/gotops@main
+          go tool gotops version
+      - uses: cachix/install-nix-action@4cbb444a961f7f17a9ce421956b09f42343cf780 # v9
+      - name: nix flake check and build
+        run: |
+          set -euo pipefail
+          nix flake check --print-build-logs
+          nix build .#gotops --print-build-logs
+          ./result/bin/gotops version
+
   ci:
     name: ci
     # Runs even when a dependency failed, was skipped or was cancelled, and
@@ -487,7 +555,7 @@ jobs:
     # runs on the events the gate runs on; a scheduled or dispatched run has no
     # gate to wait for.
     if: ${{ always() && (github.event_name == 'pull_request' || github.event_name == 'push') }}
-    needs: [gate, skills, bootstrap, mutation, law-diff, laws-fixtures, cheat-suite]
+    needs: [gate, skills, bootstrap, mutation, law-diff, laws-fixtures, cheat-suite, distribution]
     runs-on: ubuntu-latest
     steps:
       - name: every ci job succeeded
