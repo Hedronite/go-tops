@@ -56,7 +56,7 @@ brews:
     directory: Formula
     homepage: https://github.com/Hedronite/go-tops
     description: Gate a Go repository against the Go-TOPS protocol
-    license: MIT
+    license: "Apache-2.0 OR MIT"
     url_template: "https://github.com/Hedronite/go-tops/releases/download/{{ .Tag }}/{{ .ArtifactName }}"
     commit_author:
       name: VirtualMachinist

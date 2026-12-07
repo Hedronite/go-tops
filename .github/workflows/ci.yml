@@ -533,14 +533,16 @@ jobs:
           ruby -c dist/homebrew/Formula/gotops.rb
       - name: clean module go get -tool
         shell: bash
+        env:
+          SHA: ${{ github.event.pull_request.head.sha || github.sha }}
         run: |
           set -euo pipefail
           tmp="$(mktemp -d)"
           cd "$tmp"
           go mod init example.com/gotops-smoke
-          go get -tool github.com/Hedronite/go-tops/cmd/gotops@main
+          GOPROXY=direct go get -tool github.com/Hedronite/go-tops/cmd/gotops@"$SHA"
           go tool gotops version
-      - uses: cachix/install-nix-action@4cbb444a961f7f17a9ce421956b09f42343cf780 # v9
+      - uses: cachix/install-nix-action@382a9ed9481c7c1f94f68b72ef105b3417c73877 # v32.1.0
       - name: nix flake check and build
         run: |
           set -euo pipefail
