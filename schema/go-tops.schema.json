@@ -10,7 +10,7 @@
   ],
   "properties": {
     "protocol": {
-      "const": "0.6.0"
+      "const": "1.0.0"
     },
     "version": {
       "type": "string",

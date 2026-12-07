@@ -17,7 +17,7 @@ classes:
 - workspace-root
 reader: tool
 rationale: >
-  The tier 3 `reproducible` layer reads it (section 7); before M7 G3 it has no reader and is not-evaluated.
+  The tier 3 `reproducible` layer reads it (section 7): two isolated builds of the configured main packages with CGO_ENABLED=0 -trimpath -buildvcs=false must have one SHA-256.
 fix: >
   Build twice with CGO_ENABLED=0 -trimpath -buildvcs=false and compare SHA-256; do not embed a clock or VCS state.
 tool: reproducible

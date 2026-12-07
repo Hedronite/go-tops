@@ -53,19 +53,26 @@ jobs:
           tar -xzf "${archive}" --strip-components=1 -C "${RUNNER_TEMP}/golangci-lint"
           echo "${RUNNER_TEMP}/golangci-lint" >> "${GITHUB_PATH}"
 
-      # Tier 1 first, then the four release layers one at a time. A bare
-      # --max-tier 3 would also run the whole-module Tier 2 mutation layer,
-      # which is not a release-gate concern here. CI is cleared for the
-      # selective invocations so their expected partial range is not refused.
-      - name: gate and release layers
+      # Tier 1 runs as CI, so a partial range is refused. Then the four
+      # release layers run one at a time: a bare --max-tier 3 would also run
+      # the whole-module Tier 2 mutation layer. CI is cleared only for those
+      # selective invocations, whose expected range is partial.
+      - name: tier 1 gate
+        env:
+          CGO_ENABLED: "1"
+          GOTOOLCHAIN: local
+        run: |
+          set -euo pipefail
+          go build -o "${RUNNER_TEMP}/gotops" ./cmd/gotops
+          "${RUNNER_TEMP}/gotops" gate --max-tier 1
+
+      - name: release layers
         env:
           CGO_ENABLED: "1"
           GOTOOLCHAIN: local
           CI: "false"
         run: |
           set -euo pipefail
-          go build -o "${RUNNER_TEMP}/gotops" ./cmd/gotops
-          "${RUNNER_TEMP}/gotops" gate --max-tier 1
           for layer in reproducible binary-vuln api-compat sbom-sig; do
             "${RUNNER_TEMP}/gotops" gate --max-tier 3 --only "${layer}"
           done

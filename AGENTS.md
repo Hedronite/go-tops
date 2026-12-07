@@ -1,4 +1,4 @@
-# Agent standing orders (Go-TOPS 0.5.0)
+# Agent standing orders (Go-TOPS 1.0.0)
 
 Goal: correct, dense, fast Go.
 Production: the fewest lines that keep the named invariants and measured performance.
@@ -9,7 +9,7 @@ The protocol text is [`GO_TOPS.md`](GO_TOPS.md). This file is the harness for wo
 
 ## State
 
-Protocol **0.5.0**; **M6 done**. The kit gates itself `hard` and judges **17 of 43** laws at tier 1; `go-tops-deep.yml` runs tier 2 (timed fuzzing, stress, and whole-module mutation with the `survivors` ledger; its class does not gate benchmarks). `vigil`, `simplex` and `augur` are gated as `binary-service` under `ratchet`, which meets §19's M6 exit. The M6c kit changes merged as `6b9b607` (protocol 0.5.0), `dec7aaa` (G-42, 17 laws judged), `9ae6369` (the tier 2 and allocation layers), `7bba6d4` (whole-module mutation and the deep job), `9ae2824` (the adopter ledger route, and the pin of all three adopters) and `9221588` (the threshold review: no cap or floor moved). **Next M7** (release tier and 1.0); what M6 carried into it is listed in [`README.md`](README.md#carried-to-m7), including the reconciliation of G-43 with `layers.fuzz.targets` that `GO_TOPS.md` §7 defers to M7.
+Protocol **1.0.0**; **M7 G6**. The kit gates itself `hard` and judges **17 of 43** laws at tier 1; `go-tops-deep.yml` runs tier 2 (timed fuzzing, stress, and whole-module mutation with the `survivors` ledger; its class does not gate benchmarks). `vigil`, `simplex` and `augur` are gated as `binary-service` under `ratchet`, which meets §19's M6 exit. The M6c kit changes merged as `6b9b607` (protocol 0.5.0), `dec7aaa` (G-42, 17 laws judged), `9ae6369` (the tier 2 and allocation layers), `7bba6d4` (whole-module mutation and the deep job), `9ae2824` (the adopter ledger route, and the pin of all three adopters) and `9221588` (the threshold review: no cap or floor moved). **Next M7** (release tier and 1.0); what M6 carried into it is listed in [`README.md`](README.md#carried-to-m7), including the reconciliation of G-43 with `layers.fuzz.targets` that `GO_TOPS.md` §7 defers to M7.
 
 All three adopters pin `v0.0.0-20261205153101-9ae2824f9303` (kit `9ae2824`) with `judged_laws: 17`, G-42 held rows and a `survivors` record, each written on the linux/amd64 ledger leg: `vigil` (`1d75d3e`, deep run 47576249654), `simplex` (`831902b`, 47543235828) and `augur` (`9f2933b`, 47556011782). The Go floor is 1.26 for `augur` and 1.27.0 for `vigil` and `simplex`. `simplex`'s ledger leg can go red when the coverage of `internal/check.Run` shifts with test timing; a red run is judged and rerun only for that cause. The gate's tests layer always runs with `-race`, so a test that skips under the race detector never runs under the gate: `augur`'s `TestSoak` is run by its own CI instead.
 

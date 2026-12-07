@@ -4,6 +4,14 @@ All notable changes to this project are listed here. The protocol version and th
 
 ## [Unreleased]
 
+### Protocol 1.0.0 (M7 G6): law-ID freeze and distribution
+
+- **Protocol 1.0.0.** `GO_TOPS.md`, the three schemas, the three launch profiles, the kit config and lock, the examples and the `init` goldens move from `0.6.0` to `1.0.0`. The package version remains separate: `v0.1.0` is a later human tag.
+- **Law IDs frozen.** `G-01` through `G-43` are permanent. A law is retired in place, never renumbered or reused; §8.2 and §16 state the freeze.
+- **§19 criterion met.** `vigil` (`1d75d3e`), `simplex` (`831902b`) and `augur` (`9f2933b`) are gated under `ratchet` at tier 1 on the `binary-service` profile; `calibration/2026-12-m6/` records the measurement and moves no cap or floor.
+- **Adoption and distribution guide.** §1.4 covers the pinned module tool, the three static GoReleaser targets, the Homebrew tap, the Nix flake, the `v0.1.0` package pin transition, and a pinned GitHub Code Scanning SARIF upload.
+- **Carry-forwards.** The G-22 and G-35 rationales no longer describe a missing M7 G3 reader; `CI=false` in the release workflow is scoped to the selective Tier 3 loop, so the tier-1 gate runs under `CI=true`.
+
 ### Package (M7 G5): GoReleaser, Homebrew, Nix and `go tool`
 
 - **GoReleaser.** `.goreleaser.yaml` builds static `darwin/arm64`, `linux/amd64` and `linux/arm64` archives only, with `CGO_ENABLED=0 -trimpath -buildvcs=false` and `-X main.packageVersion={{ .Version }}`, a `checksums.txt`, cyclonedx-gomod SBOMs, and a `Hedronite/homebrew-tap` `Formula/gotops.rb` with an explicit release `url_template`. The formula push is skipped when the tap secret is absent, so a snapshot and a tokenless release render it as an artifact.
