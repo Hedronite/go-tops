@@ -3,7 +3,6 @@ package report
 import (
 	"bytes"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"io/fs"
 	"os"
@@ -17,27 +16,21 @@ import (
 // Format is how `gotops report` renders a stored report (GO_TOPS.md §12.1).
 type Format string
 
-// The formats M1 renders. junit and sarif are M7-3.
+// The formats `gotops report` renders (§12.1).
 const (
-	FormatText Format = "text"
-	FormatJSON Format = "json"
+	FormatText  Format = "text"
+	FormatJSON  Format = "json"
+	FormatJUnit Format = "junit"
+	FormatSARIF Format = "sarif"
 )
-
-// ErrNotYet is returned by ParseFormat for a format the roadmap schedules
-// later: the message names the milestone.
-var ErrNotYet = errors.New("not available until M7")
 
 // ParseFormat reads the --format value.
 func ParseFormat(s string) (Format, error) {
-	switch s {
-	case "text":
-		return FormatText, nil
-	case "json":
-		return FormatJSON, nil
-	case "junit", "sarif":
-		return "", fmt.Errorf("--format %s: %w (the roadmap's M7-3 slice)", s, ErrNotYet)
+	switch Format(s) {
+	case FormatText, FormatJSON, FormatJUnit, FormatSARIF:
+		return Format(s), nil
 	}
-	return "", fmt.Errorf("--format %q: want text or json (junit and sarif arrive in M7)", s)
+	return "", fmt.Errorf("--format %q: want text, json, junit or sarif", s)
 }
 
 // InvalidError is a report file that does not validate against
@@ -114,10 +107,17 @@ func compileReportSchema() (*jsonschema.Schema, error) {
 
 // Render returns the report in the format.
 func Render(r Report, f Format) ([]byte, error) {
-	if f == FormatJSON {
+	switch f {
+	case FormatJSON:
 		return Marshal(r)
+	case FormatSARIF:
+		return RenderSARIF(r)
+	case FormatJUnit:
+		return RenderJUnit(r)
+	case FormatText:
+		return []byte(RenderText(r)), nil
 	}
-	return []byte(RenderText(r)), nil
+	return nil, fmt.Errorf("report: unknown format %q", f)
 }
 
 // RenderText is the one text renderer: `gotops gate` prints it for a run and

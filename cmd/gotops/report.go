@@ -14,15 +14,15 @@ import (
 func init() {
 	cli.Register(cli.Command{
 		Name:    "report",
-		Summary: "render the last report: --format text or json",
+		Summary: "render the last report: --format text, json, junit or sarif",
 		Run:     runReport,
 	})
 }
 
-const reportUsage = `Usage: gotops report [--format text|json] [--path <file>]
+const reportUsage = `Usage: gotops report [--format text|json|junit|sarif] [--path <file>]
 
 Renders the report of the last gate run (default .go-tops/report.json).
-Formats: text (default) and json. junit and sarif arrive in M7.
+Formats: text (default), json, JUnit XML, and SARIF v2.1.0.
 `
 
 func runReport(env cli.Env, args []string) int {
