@@ -531,7 +531,7 @@ func TestInitPrintsTheBaselineNextStep(t *testing.T) {
 			next = l
 		}
 	}
-	for _, want := range []string{"gotops baseline --init", "ledger leg", "commit", ".go-tops/baseline.json"} {
+	for _, want := range []string{"gotops baseline --init", "ledger leg", "commit", ".go-tops/baseline.json", "exits 2"} {
 		if !strings.Contains(next, want) {
 			t.Errorf("the next-step line %q lacks %q\n%s", next, want, out)
 		}

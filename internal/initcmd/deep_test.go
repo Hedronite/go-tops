@@ -180,7 +180,7 @@ func TestTheDeepModeStepRefusesAWriteItMayNotMake(t *testing.T) {
 	} {
 		dir := t.TempDir()
 		bin := fakeBin(t, map[string]string{"gh": c.gh})
-		code, text, out := bashStep(t, dir, bin, script, "EVENT=workflow_dispatch", "LABELS=null", "INPUT_SURVIVORS="+c.mode, "INPUT_REASON="+c.reason, "INPUT_OWNER="+c.owner, "BRANCH="+c.branch)
+		code, text, out := bashStep(t, dir, bin, script, "EVENT=workflow_dispatch", "LABELS=null", "INPUT_SURVIVORS="+c.mode, "INPUT_REASON="+c.reason, "INPUT_OWNER="+c.owner, "BRANCH="+c.branch, "DEFAULT_BRANCH=main")
 		if code != c.code || out != c.out {
 			t.Errorf("%s: exit %d output %q, want %d %q\n%s", name, code, out, c.code, c.out, text)
 		}

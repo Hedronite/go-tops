@@ -39,6 +39,10 @@ func runCheck(env cli.Env, args []string) int {
 		}
 		return exitConfig
 	}
+	if err := checkGoTopsPin("."); err != nil {
+		env.Stderr.Printf("gotops check: %v\n", err)
+		return exitConfig
+	}
 	env.Stdout.Printf("go-tops.yaml: ok (class %s)\n", res.Config.Class)
 	return 0
 }

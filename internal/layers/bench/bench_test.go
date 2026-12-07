@@ -328,3 +328,15 @@ func rows(t *testing.T, res gate.Result, key string) []map[string]any {
 	}
 	return out
 }
+
+// The bench layer refuses a label equal to the machine's host name (§7).
+func TestMachineNameIsNotABenchHost(t *testing.T) {
+	name, err := os.Hostname()
+	if err != nil {
+		t.Fatal(err)
+	}
+	limit := 5.0
+	if got := missingInput(t.TempDir(), gate.BenchConfig{Host: name, Baseline: "bench.txt", RegressionPct: &limit}); !strings.Contains(got, "machine's name") {
+		t.Fatalf("missingInput = %q, want the machine-name refusal", got)
+	}
+}

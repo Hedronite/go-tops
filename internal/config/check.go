@@ -106,7 +106,7 @@ func (c *checker) loadAndCheck(data []byte) error {
 	}
 	c.cfg = cfg
 	for _, rule := range []func() error{
-		c.identity, c.toolchain, c.limits, c.switches, c.lawsRequired, c.lawsReleaseRequired,
+		c.identity, c.toolchain, c.limits, c.switches, c.lawsRequired, c.lawsReleaseRequired, c.benchHost,
 		c.tighten, c.exemptions, c.ledgers, c.baseline,
 	} {
 		if err := rule(); err != nil {
@@ -258,6 +258,19 @@ func (c *checker) lawsRequired() error {
 		case info.Tier > 1:
 			c.add("laws-required", ptr, "%s is read at tier %d; a required law is read at tier 1 or below (§12.1)", id, info.Tier)
 		}
+	}
+	return nil
+}
+
+// benchHost rejects a benchmark label equal to this machine's host name (§7).
+func (c *checker) benchHost() error {
+	host := c.cfg.Layers.Bench.Host
+	if host == "" {
+		return nil
+	}
+	name, err := os.Hostname()
+	if err == nil && strings.EqualFold(host, name) {
+		c.add("bench-host", "/layers/bench/host", "%q is this machine's host name; use a bench- role label (§7)", host)
 	}
 	return nil
 }

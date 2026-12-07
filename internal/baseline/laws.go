@@ -6,8 +6,8 @@ import (
 )
 
 // legacyJudged are the laws 0.4.x judged. A baseline without `judged` was
-// written before protocol 0.5.0 and holds the ones of these that apply to the
-// class (§6.7).
+// written before the judged list landed; early protocol 0.5.0 builds wrote such
+// files too. It holds the ones of these that apply to the class (§6.7).
 var legacyJudged = []string{
 	"G-02", "G-07", "G-08", "G-11", "G-12", "G-16", "G-17", "G-18",
 	"G-19", "G-25", "G-26", "G-33", "G-34", "G-37", "G-38", "G-40",

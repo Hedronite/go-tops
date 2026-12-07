@@ -328,6 +328,10 @@ jobs:
             echo "::error::no '--- PASS' line for TestFirstLedgerBootstrapOnAPullRequest: the test did not run, or it was skipped"
             exit 1
           fi
+          if ! grep -q -- "--- PASS: TestFirstLedgerThenLawRowsAndSurvivorsRoundTrip " "${log}"; then
+            echo "::error::no '--- PASS' line for TestFirstLedgerThenLawRowsAndSurvivorsRoundTrip: the test did not run, or it was skipped"
+            exit 1
+          fi
 
   mutation:
     name: mutation (${{ matrix.name }})

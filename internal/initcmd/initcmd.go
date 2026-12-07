@@ -48,7 +48,7 @@ type Printer interface {
 
 // Run writes the files and returns the exit code.
 func Run(ctx context.Context, o Options, stdout, stderr Printer) int {
-	p, err := buildPlan(o)
+	p, err := buildPlan(ctx, o)
 	if err != nil {
 		stderr.Printf("gotops init: %v\n", err)
 		return codeOf(err)
@@ -123,10 +123,10 @@ const agentsFile = "AGENTS.md"
 // nextStep is what follows init (GO_TOPS.md §6.7, §12.1): the first ledger is
 // measured on the ledger leg's build, then committed. Under ratchet the gate
 // fails until it exists.
-const nextStep = "open the pull request: its ubuntu leg is the ledger leg, so it runs gotops baseline --init on its own build, uploads the file as the go-tops-baseline artifact and fails the run; download it and commit .go-tops/baseline.json unchanged, never a ledger written on another build (once the workflow is on the default branch you can also run it by hand, workflow_dispatch)"
+const nextStep = "open the pull request: its ubuntu leg is the ledger leg, so it runs gotops baseline --init on its own build, uploads the file as the go-tops-baseline artifact and fails the run; download it and commit .go-tops/baseline.json unchanged, never a ledger written on another build (once the workflow is on the default branch you can also run it by hand, workflow_dispatch). Until that ledger is committed, a local `gotops check` or `gotops gate` exits 2 under ratchet: there is no baseline to read."
 
-func buildPlan(o Options) (*plan, error) {
-	in, err := gatherInputs(o)
+func buildPlan(ctx context.Context, o Options) (*plan, error) {
+	in, err := gatherInputs(ctx, o)
 	if err != nil {
 		return nil, err
 	}

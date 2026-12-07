@@ -8,6 +8,7 @@ package gobuild
 import (
 	"context"
 	"fmt"
+	"go/build"
 	"os"
 	"os/exec"
 	"slices"
@@ -28,6 +29,21 @@ type Build struct {
 
 // RaceTag is the tag `go test -race` sets.
 const RaceTag = "race"
+
+// DefaultContext is build.Default with this build's GOOS, GOARCH, tags and
+// cgo setting, for a reader that selects files itself (G-42).
+func (b Build) DefaultContext() build.Context {
+	c := build.Default
+	if b.GOOS != "" {
+		c.GOOS = b.GOOS
+	}
+	if b.GOARCH != "" {
+		c.GOARCH = b.GOARCH
+	}
+	c.BuildTags = append([]string(nil), b.Tags...)
+	c.CgoEnabled = b.CGOEnabled
+	return c
+}
 
 // Env is the environment the gate's test run takes for the build, added to the
 // process environment. GOFLAGS is always set, so that a -mod, -skip, -short,

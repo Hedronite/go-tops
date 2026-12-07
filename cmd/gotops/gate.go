@@ -198,6 +198,7 @@ func mutationOf(m config.Mutation) gate.MutationConfig {
 	return gate.MutationConfig{
 		Engine:         m.Engine,
 		UnexplainedMax: max,
+		MaxRSSMB:       intOr0(m.MaxRSSMB),
 		Ledger:         m.Ledger,
 	}
 }
