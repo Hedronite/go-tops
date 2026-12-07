@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"go/token"
 	"go/types"
+	"os"
 	"path/filepath"
 	"strconv"
 	"strings"
@@ -48,7 +49,7 @@ func RunBuild(_ context.Context, dir string, build *gobuild.Build) (Result, erro
 	}
 	arch := runArch(build)
 	if build != nil {
-		cfg.Env = build.LoadEnv()
+		cfg.Env = append(os.Environ(), build.LoadEnv()...)
 		c := build.DefaultContext()
 		g42.SetBuildContext(c)
 	}
