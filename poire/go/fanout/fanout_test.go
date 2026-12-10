@@ -17,6 +17,8 @@ import (
 
 const strandedDemo = "POIRE_STRANDED_DEMO"
 
+var errItem7 = errors.New("item 7 failed")
+
 func TestMain(m *testing.M) {
 	code := 0
 	if os.Getenv(strandedDemo) == "1" {
@@ -162,7 +164,7 @@ func TestEachNeverRunsMoreThanTheLimit(t *testing.T) {
 			time.Sleep(time.Second)
 			running.Add(-1)
 			if n == 7 {
-				return fmt.Errorf("item %d failed", n)
+				return errItem7
 			}
 			return nil
 		}
@@ -178,7 +180,7 @@ func TestEachNeverRunsMoreThanTheLimit(t *testing.T) {
 			t.Errorf("10 one-second items at 3 wide took %v, want 4s", elapsed)
 		}
 		items := []int{1, 7}
-		if err := Each(t.Context(), items, 0, fn); err == nil || err.Error() != "item 7 failed" {
+		if err := Each(t.Context(), items, 0, fn); !errors.Is(err, errItem7) {
 			t.Errorf("Each error = %v, want the failing item's error", err)
 		}
 	})

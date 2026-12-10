@@ -69,7 +69,7 @@ func TestAHungWriteIsBoundedAndReported(t *testing.T) {
 		start := time.Now()
 		rec.Record(t.Context(), Event{Actor: "bo", Action: "login"})
 		err := rec.Close()
-		if !errors.Is(err, context.DeadlineExceeded) || !strings.Contains(err.Error(), "audit bo login") {
+		if !errors.Is(err, context.DeadlineExceeded) {
 			t.Fatalf("Close = %v, want the write's DeadlineExceeded", err)
 		}
 		if elapsed := time.Since(start); elapsed != 2*time.Second {

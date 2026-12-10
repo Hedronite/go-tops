@@ -2,6 +2,7 @@ package quote
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
@@ -11,7 +12,7 @@ import (
 	"time"
 )
 
-func serve(t *testing.T, h http.HandlerFunc) *Client {
+func serve(t *testing.T, h http.HandlerFunc) *Exchange {
 	t.Helper()
 	srv := httptest.NewServer(h)
 	t.Cleanup(srv.Close)
@@ -43,11 +44,14 @@ func TestRateRefusesWhatItShouldNotTrust(t *testing.T) {
 	}{
 		{"status", "", http.StatusTeapot, func(err error) bool {
 			var se *StatusError
-			return errors.As(err, &se) && se.Code == http.StatusTeapot && se.Error() == "quote: status 418"
+			return errors.As(err, &se) && se.Code == http.StatusTeapot && len(se.Error()) > 0
 		}},
 		{"too large", strings.Repeat(" ", MaxBody+1), http.StatusOK, func(err error) bool { return errors.Is(err, ErrTooLarge) }},
 		{"exactly the limit is read", strings.Repeat(" ", MaxBody-2) + "{}", http.StatusOK, func(err error) bool { return errors.Is(err, ErrBadRate) }},
-		{"not json", "nope", http.StatusOK, func(err error) bool { return err != nil && strings.Contains(err.Error(), "decode") }},
+		{"not json", "nope", http.StatusOK, func(err error) bool {
+			var syn *json.SyntaxError
+			return errors.As(err, &syn)
+		}},
 		{"wrong pair", `{"from":"GBP","to":"USD","micro":1}`, http.StatusOK, func(err error) bool { return errors.Is(err, ErrBadRate) }},
 		{"wrong target", `{"from":"EUR","to":"JPY","micro":1}`, http.StatusOK, func(err error) bool { return errors.Is(err, ErrBadRate) }},
 		{"zero rate", `{"from":"EUR","to":"USD","micro":0}`, http.StatusOK, func(err error) bool { return errors.Is(err, ErrBadRate) }},

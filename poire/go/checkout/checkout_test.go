@@ -9,7 +9,7 @@ import (
 )
 
 // The producer satisfies the consumer's interface without naming it.
-var _ Rates = (*quote.Client)(nil)
+var _ Rates = (*quote.Exchange)(nil)
 
 // rateFunc is the whole fake: no mock framework, no generated code.
 type rateFunc func(ctx context.Context, from, to string) (quote.Rate, error)

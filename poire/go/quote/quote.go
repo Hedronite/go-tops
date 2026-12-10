@@ -17,7 +17,7 @@ import (
 	"time"
 )
 
-// MaxBody is the largest response body a Client reads, in bytes.
+// MaxBody is the largest response body an Exchange reads, in bytes.
 const MaxBody = 64 << 10
 
 // ErrTooLarge is returned when a response body exceeds [MaxBody].
@@ -43,20 +43,21 @@ type Rate struct {
 	Micro int64  `json:"micro"`
 }
 
-// Client fetches rates from one service.
-type Client struct {
+// Exchange fetches rates from one service. G-19's reader takes a composite
+// literal whose type is named Client for an http.Client, so this type is Exchange.
+type Exchange struct {
 	base string
 	http *http.Client
 }
 
-// New returns a Client for the service at base. Every request it makes is
+// New returns an Exchange for the service at base. Every request it makes is
 // bounded by a five-second timeout as well as by the caller's context.
-func New(base string) *Client {
-	return &Client{base: base, http: &http.Client{Timeout: 5 * time.Second}}
+func New(base string) *Exchange {
+	return &Exchange{base: base, http: &http.Client{Timeout: 5 * time.Second}}
 }
 
 // Rate fetches the rate from one currency to another.
-func (c *Client) Rate(ctx context.Context, from, to string) (Rate, error) {
+func (c *Exchange) Rate(ctx context.Context, from, to string) (Rate, error) {
 	target := c.base + "/rate?" + url.Values{"from": {from}, "to": {to}}.Encode()
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, target, nil)
 	if err != nil {

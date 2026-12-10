@@ -216,10 +216,11 @@ jobs:
   # The Go-POIRE exemplars (poire/go/): a nested module with its own go.mod, so
   # the gate job above never reaches it. Every code block in Go-POIRE is an
   # excerpt from it. It runs the kit's gate, built from this checkout, inside the
-  # module, and holds it to the same bar as the kit: under advisory until M5, the
-  # report must show hygiene, tests, coverage and crap `pass`, mutation `pass` or
-  # `vacuous`, and every required law `not-evaluated` for `no_reader`. The
-  # lintproof test runs golangci-lint, so the linter is installed first.
+  # module, and holds it to the kit's bar under enforce: hard (GO_TOPS.md §17):
+  # hygiene, tests, coverage and crap `pass`, mutation `pass` or `vacuous`,
+  # laws.judged 17, required_not_evaluated 0, and every library-core tier-1 law
+  # (the kit's sixteen plus G-42) allowed. The lintproof test runs golangci-lint,
+  # so the linter is installed first.
   poire-go:
     name: poire-go
     if: ${{ github.event_name == 'pull_request' || github.event_name == 'push' }}
@@ -273,6 +274,12 @@ jobs:
           problems="$(jq -r '
             def layer($id): [.layers[] | select(.id == $id)] | if length == 1 then .[0] else null end;
             [
+              ( select(.summary.outcome != "pass")
+                | "summary.outcome is \(.summary.outcome // "null"), want pass" ),
+              ( select(.summary.enforced != true)
+                | "summary.enforced is \(.summary.enforced), want true under hard" ),
+              ( select(.enforce != "hard")
+                | "enforce is \(.enforce), want hard" ),
               ( ("hygiene", "tests", "coverage", "crap") as $id
                 | layer($id) as $l
                 | select($l == null or $l.outcome != "pass")
@@ -281,20 +288,20 @@ jobs:
                 | layer($id) as $l
                 | select($l == null or ($l.outcome != "pass" and $l.outcome != "vacuous"))
                 | "\($id): outcome \($l.outcome // "absent"), want pass or vacuous" ),
-              ( select(.laws.required < 1 or .laws.required_not_evaluated != .laws.required)
-                | "laws: \(.laws.required_not_evaluated) of \(.laws.required) required laws are not-evaluated, want all" ),
-              # library-core applies G-22, a tier 3 law: at tier 1 it is out of range,
-              # not-evaluated for input_missing. Any other reason is a failure.
-              ( (.laws.out_of_range // []) as $oor
-                | (.laws.results // [])[]
-                | .id as $law
-                | select(.verdict != "not-evaluated"
-                    or (.reason != "no_reader" and (.reason != "input_missing" or ($oor | index($law)) == null)))
-                | "law \(.id): \(.verdict) \(.reason // ""), want not-evaluated with no_reader (or input_missing when out of range)" ),
-              ( select(.summary.enforced != false)
-                | "summary.enforced is \(.summary.enforced), want false under advisory" ),
-              ( select(.enforce != "advisory")
-                | "enforce is \(.enforce), want advisory" ),
+              ( select((.laws.judged // 0) != 17)
+                | "laws: judged \(.laws.judged // 0), want 17" ),
+              ( select(.laws.required_not_evaluated != 0)
+                | "laws: required_not_evaluated \(.laws.required_not_evaluated), want 0" ),
+              ( (.laws.results // [])[] as $r
+                | select( ($r.id | test("^G-(02|07|08|11|12|16|17|18|19|25|26|33|34|37|38|40|42)$"))
+                  and (($r.verdict | IN("allow","refuse")) | not) )
+                | "law \($r.id): \($r.verdict) \($r.reason // ""), want allow or refuse" ),
+              ( (.laws.results // [])[] as $r
+                | select( ($r.id | test("^G-(02|07|08|11|12|16|17|18|19|25|26|33|34|37|38|40|42)$"))
+                  and ($r.verdict == "refuse") )
+                | "law \($r.id): verdict refuse" ),
+              ( select((.summary.failed // []) | index("laws"))
+                | "summary.failed includes laws" ),
               ( select(.layer_counts.ran != .layer_counts.enabled_in_range)
                 | "layers: \(.layer_counts.ran) ran of \(.layer_counts.enabled_in_range) enabled in range" )
             ] | .[]' .go-tops/report.json)"

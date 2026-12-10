@@ -12,7 +12,7 @@ import (
 	"github.com/Hedronite/go-tops/poire/go/quote"
 )
 
-// Rates is what checkout needs from an exchange-rate source. [*quote.Client]
+// Rates is what checkout needs from an exchange-rate source. [*quote.Exchange]
 // satisfies it; a test passes a function.
 type Rates interface {
 	Rate(ctx context.Context, from, to string) (quote.Rate, error)
