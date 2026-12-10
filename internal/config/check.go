@@ -1,6 +1,7 @@
 package config
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"go/version"
@@ -41,8 +42,8 @@ type Result struct {
 // root (GO_TOPS.md §12.1 `check`): the schema first, then each semantic rule.
 // Issues are configuration failures (exit 2). The error is an environment
 // failure (exit 3): an unreadable file, or a repository git cannot read.
-func Check(root string, opts Options) (Result, error) {
-	c := &checker{root: root, laws: opts.Laws}
+func Check(ctx context.Context, root string, opts Options) (Result, error) {
+	c := &checker{ctx: ctx, root: root, laws: opts.Laws}
 	now := opts.Now
 	if now == nil {
 		now = time.Now
@@ -59,6 +60,7 @@ func Check(root string, opts Options) (Result, error) {
 }
 
 type checker struct {
+	ctx    context.Context
 	root   string
 	laws   Laws
 	today  time.Time
@@ -104,7 +106,7 @@ func (c *checker) loadAndCheck(data []byte) error {
 	}
 	c.cfg = cfg
 	for _, rule := range []func() error{
-		c.identity, c.toolchain, c.limits, c.switches, c.lawsRequired,
+		c.identity, c.toolchain, c.limits, c.switches, c.lawsRequired, c.lawsReleaseRequired, c.benchHost,
 		c.tighten, c.exemptions, c.ledgers, c.baseline,
 	} {
 		if err := rule(); err != nil {
@@ -219,6 +221,7 @@ func (c *checker) switches() error {
 		{"/gates/mutation", g.Mutation.Enabled, g.Mutation.Reason, g.Mutation.Expires, true},
 		{"/layers/fuzz", l.Fuzz.Enabled, l.Fuzz.Reason, "", false},
 		{"/layers/stress", l.Stress.Enabled, l.Stress.Reason, "", false},
+		{"/layers/allocs", l.Allocs.Enabled, l.Allocs.Reason, "", false},
 		{"/layers/bench", l.Bench.Enabled, l.Bench.Reason, "", false},
 	} {
 		off := s.enabled != nil && !*s.enabled
@@ -254,6 +257,39 @@ func (c *checker) lawsRequired() error {
 			c.add("laws-required", ptr, "%s has no reader yet, so it cannot be required (§3.3)", id)
 		case info.Tier > 1:
 			c.add("laws-required", ptr, "%s is read at tier %d; a required law is read at tier 1 or below (§12.1)", id, info.Tier)
+		}
+	}
+	return nil
+}
+
+// benchHost rejects a benchmark label equal to this machine's host name (§7).
+func (c *checker) benchHost() error {
+	host := c.cfg.Layers.Bench.Host
+	if host == "" {
+		return nil
+	}
+	name, err := os.Hostname()
+	if err == nil && strings.EqualFold(host, name) {
+		c.add("bench-host", "/layers/bench/host", "%q is this machine's host name; use a bench- role label (§7)", host)
+	}
+	return nil
+}
+
+// lawsReleaseRequired: each release-required law is in the catalog, applies to
+// the class, and is read at tier 3.
+func (c *checker) lawsReleaseRequired() error {
+	for i, id := range c.cfg.Laws.ReleaseRequired {
+		ptr := "/laws/release_required/" + strconv.Itoa(i)
+		info, ok := c.laws.Lookup(id, c.cfg.Class)
+		switch {
+		case !ok:
+			c.add("laws-release-required", ptr, "%s is not in the catalog (§8.2)", id)
+		case !info.Applies:
+			c.add("laws-release-required", ptr, "%s does not apply to class %s (§8.3)", id, c.cfg.Class)
+		case !info.HasReader:
+			c.add("laws-release-required", ptr, "%s has no reader yet, so it cannot be release-required (§3.3)", id)
+		case info.Tier != 3:
+			c.add("laws-release-required", ptr, "%s is read at tier %d; a release-required law is read at tier 3 (§3.3)", id, info.Tier)
 		}
 	}
 	return nil
@@ -415,7 +451,7 @@ func (c *checker) baseline() error {
 			return nil
 		}
 	}
-	problem, err := baselineProblem(c.root, rel)
+	problem, err := baselineProblem(c.ctx, c.root, rel)
 	if err != nil {
 		return err
 	}

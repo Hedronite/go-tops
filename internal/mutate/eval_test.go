@@ -5,7 +5,6 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
-	"strings"
 	"testing"
 	"time"
 
@@ -131,13 +130,14 @@ func TestEvaluationStatusesLedgerAndExemptions(t *testing.T) {
 	if err := os.Remove(ledgerFile); err != nil {
 		t.Fatal(err)
 	}
+	errCorruptLedger := errors.New("corrupt survivor ledger")
 	DefaultLedger = func(_, gotPath string, _ time.Time) (Ledger, error) {
 		if gotPath != ".go-tops/survivors.yaml" {
 			t.Fatalf("ledgerPath = %q, want slash-separated", gotPath)
 		}
-		return nil, errors.New("corrupt survivor ledger")
+		return nil, errCorruptLedger
 	}
-	if _, err := accounted(t, dir, cfg, today); err == nil || !strings.Contains(err.Error(), "corrupt survivor ledger") {
+	if _, err := accounted(t, dir, cfg, today); !errors.Is(err, errCorruptLedger) {
 		t.Fatalf("expected loader error, got %v", err)
 	}
 
@@ -265,7 +265,7 @@ func TestEvalHelpersAndBoundaries(t *testing.T) {
 	if l, err := loadConfiguredLedger(dir, "does-not-exist.yaml", time.Now()); err != nil || l != nil {
 		t.Fatalf("missing ledger got (%v,%v)", l, err)
 	}
-	if _, err := loadConfiguredLedger(dir, "oob.go", time.Now()); err == nil || !strings.Contains(err.Error(), "no ledger reader") {
+	if _, err := loadConfiguredLedger(dir, "oob.go", time.Now()); !errors.Is(err, ErrNoLedgerReader) {
 		t.Fatalf("existing ledger without reader got %v", err)
 	}
 
@@ -283,5 +283,57 @@ func TestEvalHelpersAndBoundaries(t *testing.T) {
 	var nv Evaluation
 	if err := recordMutant(&nv, "oob.go", MutantOutcome{Type: "ARITHMETIC_BASE", Status: "NOT VIABLE", Line: 3, Column: 25}, src, idx, exempt.MutationResult{}, nil); err != nil || nv.Dropped != 1 {
 		t.Fatalf("NOT VIABLE got nv=%+v err=%v", nv, err)
+	}
+}
+
+func TestE28OutOfBuildBinaryAndUnaryMinusNotMeasured(t *testing.T) {
+	dir := t.TempDir()
+	const rel = "e28_linux.go"
+	src := "//go:build linux\n\npackage p\n\nfunc F(a, b, x int) int {\n\ty := a - b\n\treturn -x\n}\n"
+	if err := os.WriteFile(filepath.Join(dir, rel), []byte(src), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "go.mod"), []byte("module example.com/e28\n\ngo 1.26\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	diff := DiffResult{
+		Base: "main", BaseSHA: "abc",
+		OutOfBuildFiles: map[string]map[int]bool{rel: {6: true, 7: true}},
+	}
+	ev, err := EvaluateOverlayEmpty(gate.MutationConfig{Engine: "overlay"}, nil, diff, dir, time.Now())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if ev.NotMeasured != 2 {
+		t.Fatalf("NotMeasured = %d, want 2", ev.NotMeasured)
+	}
+}
+
+// A capped mutant is counted and listed, and importers are aggregated once.
+func TestCappedAndImporterAccounting(t *testing.T) {
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, "p.go"), []byte(accountingSource), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	diff := DiffResult{Base: "origin/main", BaseSHA: "abc123"}
+	ev, ec, err := prepareEvaluation(gate.MutationConfig{}, nil, diff, dir, time.Now())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := recordMutant(&ev, "p.go", MutantOutcome{Type: "CONDITIONALS_BOUNDARY", Status: "CAPPED", Line: 4, Column: 7}, []byte(accountingSource), ec.idx, ec.exRes, ec.ledger); err != nil {
+		t.Fatal(err)
+	}
+	if ev.Capped != 1 || ev.Killed != 1 || ev.Mutants != 1 || len(ev.CappedKeys) != 1 {
+		t.Fatalf("capped accounting = %+v", ev)
+	}
+	ev, err = record(ev, ec, dir, []FileOutcome{
+		{File: "p.go", MutantOutcome: MutantOutcome{Type: "CONDITIONALS_BOUNDARY", Status: "KILLED", Line: 4, Column: 7}, Importers: []string{"b", "b"}},
+		{File: "p.go", MutantOutcome: MutantOutcome{Type: "CONDITIONALS_NEGATION", Status: "KILLED", Line: 4, Column: 7}},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(ev.Importers) != 1 || ev.Importers[0] != "b" {
+		t.Fatalf("importers = %v", ev.Importers)
 	}
 }

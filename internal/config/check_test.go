@@ -1,6 +1,7 @@
 package config_test
 
 import (
+	"context"
 	"os"
 	"path/filepath"
 	"strings"
@@ -94,6 +95,7 @@ func TestPlantedConfigsFail(t *testing.T) {
 		{name: "crap off with blank reason", mut: offCrap(doc{"reason": "   ", "expires": "2027-03-01"}), want: want{rule: "reason", pointer: ptr("/gates/crap/reason")}},
 		{name: "bench off without reason", mut: set("layers.bench", doc{"enabled": false}), want: want{rule: "schema", pointer: ptr("/layers/bench")}},
 		{name: "fuzz off with blank reason", mut: set("layers.fuzz", doc{"enabled": false, "reason": " "}), want: want{rule: "reason", pointer: ptr("/layers/fuzz/reason")}},
+		{name: "allocs off with blank reason", mut: set("layers.allocs", doc{"enabled": false, "reason": " "}), want: want{rule: "reason", pointer: ptr("/layers/allocs/reason")}},
 
 		// A disabled crap or mutation needs an expires that has not passed.
 		{name: "crap off without expires", mut: offCrap(doc{"reason": "lands at M2"}), want: want{rule: "schema", pointer: ptr("/gates/crap")}},
@@ -110,7 +112,7 @@ func TestPlantedConfigsFail(t *testing.T) {
 		// laws.required: whatever the profile requires stays.
 		{name: "required removes a profile law", mut: set("laws.required", []any{"G-02"}), want: want{rule: "loosens-profile", pointer: ptr("/laws/required"), contains: "G-07"}},
 		{name: "required emptied", mut: set("laws.required", []any{}), want: want{rule: "loosens-profile", pointer: ptr("/laws/required")}},
-		{name: "required law not in the catalog", mut: func(d doc) { setPath(d, "laws.required", append(profileLaws(t), "G-99")) }, want: want{rule: "laws-required", pointer: ptr("/laws/required/16"), contains: "catalog"}},
+		{name: "required law not in the catalog", mut: func(d doc) { setPath(d, "laws.required", append(profileLaws(t), "G-99")) }, want: want{rule: "laws-required", pointer: ptr("/laws/required/17"), contains: "catalog"}},
 		{name: "required duplicate", mut: func(d doc) { setPath(d, "laws.required", append(profileLaws(t), "G-02")) }, want: want{rule: "schema", pointer: ptr("/laws/required")}},
 
 		// Exemptions: well formed and unexpired (§6.8).
@@ -308,8 +310,8 @@ func TestLaunchProfilesAgreeWithTheClassTable(t *testing.T) {
 			if p.Gates.Coverage.StatementsFloor == nil || *p.Gates.Coverage.StatementsFloor != lim.Floor {
 				t.Errorf("profile floor %v, table %v", p.Gates.Coverage.StatementsFloor, lim.Floor)
 			}
-			if len(p.Laws.Required) != 16 {
-				t.Errorf("profile requires %d laws, want the 16 of the v0.1 set", len(p.Laws.Required))
+			if len(p.Laws.Required) != 17 {
+				t.Errorf("profile requires %d laws, want the 17 of the v0.1 set", len(p.Laws.Required))
 			}
 		})
 	}
@@ -360,7 +362,7 @@ func (c catalog) Lookup(id, class string) (config.LawInfo, bool) {
 func TestRequiredLawsAreJudgedAgainstTheCatalog(t *testing.T) {
 	cat := catalog{
 		"G-41": {Applies: true, HasReader: false, Tier: 1},
-		"G-42": {Applies: true, HasReader: true, Tier: 2},
+		"G-43": {Applies: true, HasReader: true, Tier: 2},
 		"G-01": {Applies: false, HasReader: true, Tier: 1},
 		"G-50": {Applies: true, HasReader: true, Tier: 0},
 	}
@@ -369,7 +371,7 @@ func TestRequiredLawsAreJudgedAgainstTheCatalog(t *testing.T) {
 		wantErr string
 	}{
 		{"G-41", "no reader"},
-		{"G-42", "tier 2"},
+		{"G-43", "tier 2"},
 		{"G-01", "does not apply"},
 		{"G-99", "catalog"},
 		{"G-50", ""},
@@ -379,7 +381,7 @@ func TestRequiredLawsAreJudgedAgainstTheCatalog(t *testing.T) {
 			d := baseDoc(t)
 			setPath(d, "laws.required", append(profileLaws(t), tt.id))
 			dir := writeModule(t, d, nil)
-			res, err := config.Check(dir, config.Options{Now: fixedNow, Laws: cat})
+			res, err := config.Check(context.Background(), dir, config.Options{Now: fixedNow, Laws: cat})
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -389,7 +391,7 @@ func TestRequiredLawsAreJudgedAgainstTheCatalog(t *testing.T) {
 				}
 				return
 			}
-			expect(t, res.Issues, want{rule: "laws-required", pointer: ptr("/laws/required/16"), contains: tt.wantErr})
+			expect(t, res.Issues, want{rule: "laws-required", pointer: ptr("/laws/required/17"), contains: tt.wantErr})
 		})
 	}
 }

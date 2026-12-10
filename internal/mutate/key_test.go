@@ -3,6 +3,7 @@ package mutate
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -82,6 +83,30 @@ func TestMutatedLineHashStabilityAndColDistinction(t *testing.T) {
 	}
 	if _, err := MutatedLineHash([]byte(early), 3, 11, "UNKNOWN_MUTATOR"); err == nil {
 		t.Fatal("expected error for unknown mutator")
+	}
+}
+
+// A mutant on a file's last line has the key of the same line with code after
+// it: the end of the file ends the scan as the next line does.
+func TestSurvivorKeyOfAMutantOnTheLastLine(t *testing.T) {
+	const line = "var f = func(x int) bool { return x < 5 }"
+	const head = "package p\n\n"
+	key := func(src, mutator string) SurvivorKey {
+		t.Helper()
+		m := MutantOutcome{Type: mutator, Line: 3, Column: strings.Index(line, "<") + 1}
+		k, err := buildKey("p.go", m, []byte(src), &ModuleIndex{})
+		if err != nil {
+			t.Fatalf("buildKey(%q, %s): %v", src, mutator, err)
+		}
+		return k
+	}
+	for _, mutator := range []string{"CONDITIONALS_BOUNDARY", "CONDITIONALS_NEGATION"} {
+		want := key(head+line+"\n\nvar after = 1\n", mutator)
+		for _, src := range []string{head + line, head + line + "\n"} {
+			if got := key(src, mutator); got != want {
+				t.Errorf("%s on %q: key %+v, want %+v", mutator, src, got, want)
+			}
+		}
 	}
 }
 
@@ -172,10 +197,10 @@ func f(p *int, a, b int) bool {
 		t.Fatal(err)
 	}
 	// Line 3: `*int` pointer (0). Line 4: `==` (1). Line 5: `<`(2)+`&&`(1)+`>`(2)=5.
-	// Line 7: `<`(2)+`++`(1)=3. Line 8: `+=`(0 enabled)+unary `-`(2: INVERT_NEGATIVES+ARITHMETIC_BASE)=2.
-	// Line 9: `break`(0 enabled). Total = 11.
-	if got != 11 {
-		t.Fatalf("CountMutantsOnLines = %d, want 11", got)
+	// Line 7: `<`(2)+`++`(1)=3. Line 8: `+=`(0 enabled)+unary `-`(1: INVERT_NEGATIVES only)=1.
+	// Line 9: `break`(0 enabled). Total = 10 (E28).
+	if got != 10 {
+		t.Fatalf("CountMutantsOnLines = %d, want 10", got)
 	}
 }
 
@@ -203,5 +228,27 @@ func TestPhysicalPositionsIgnoreLineDirectivesAndDetectThem(t *testing.T) {
 	srcIndented := "package p\nfunc F() {\n\t//line not a directive\n}\n"
 	if _, _, found3, err := FindLineDirective([]byte(srcIndented)); err != nil || found3 {
 		t.Fatalf("indented comment falsely matched line directive: found=%v err=%v", found3, err)
+	}
+}
+
+func TestUnaryMinusIsInvertNegativesOnly(t *testing.T) {
+	src := "package p\n\nfunc f(x int) int { return -x }\n"
+	by, err := CountMutantsByLine([]byte(src), map[int]bool{3: true}, EnabledMutators())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if by[3] != 1 {
+		t.Fatalf("unary minus line count = %d, want 1 (INVERT_NEGATIVES only)", by[3])
+	}
+}
+
+func TestBinaryMinusIsArithmeticBaseOnly(t *testing.T) {
+	src := "package p\n\nfunc f(a, b int) int { return a - b }\n"
+	by, err := CountMutantsByLine([]byte(src), map[int]bool{3: true}, EnabledMutators())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if by[3] != 1 {
+		t.Fatalf("binary minus line count = %d, want 1 (ARITHMETIC_BASE only)", by[3])
 	}
 }

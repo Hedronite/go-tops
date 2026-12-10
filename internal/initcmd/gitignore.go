@@ -13,6 +13,9 @@ const (
 	ignoreBegin    = "# go-tops:begin"
 	ignoreEnd      = "# go-tops:end"
 	ignoreRulesTxt = `.go-tops/*
+# Saved fuzz crashers and benchmark results, named so a narrower rule keeps them out.
+.go-tops/fuzz/
+.go-tops/bench.out
 !.go-tops/baseline.json
 !.go-tops/acks.yaml
 !.go-tops/survivors.yaml

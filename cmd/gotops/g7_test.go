@@ -72,16 +72,16 @@ func TestReportRendersTheLastReport(t *testing.T) {
 	}
 }
 
-func TestReportJunitAndSarifExitTwoNamingM7(t *testing.T) {
+func TestReportJunitAndSarifRender(t *testing.T) {
 	dir := t.TempDir()
 	writeFile(t, dir, ".go-tops/report.json", repoFile(t, "config/gate-report.example.json"))
-	for _, f := range []string{"junit", "sarif"} {
+	for f, prefix := range map[string]string{"junit": "<", "sarif": "{"} {
 		code, stdout, stderr := runIn(t, dir, nil, "report", "--format", f)
-		if code != 2 || stdout != "" || !strings.Contains(stderr, "M7") {
+		if code != 0 || !strings.HasPrefix(stdout, prefix) {
 			t.Errorf("%s: exit %d, stdout %q, stderr %q", f, code, stdout, stderr)
 		}
 	}
-	if code, _, stderr := runIn(t, dir, nil, "report", "--format", "xml"); code != 2 || !strings.Contains(stderr, "text or json") {
+	if code, _, stderr := runIn(t, dir, nil, "report", "--format", "xml"); code != 2 || !strings.Contains(stderr, "want text, json, junit or sarif") {
 		t.Errorf("xml: exit %d, %q", code, stderr)
 	}
 }

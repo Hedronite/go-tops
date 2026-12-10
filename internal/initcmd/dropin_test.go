@@ -1,6 +1,7 @@
 package initcmd
 
 import (
+	"context"
 	"regexp"
 	"slices"
 	"strings"
@@ -165,7 +166,7 @@ func TestOfflineNoteExplainsTheCachePathCaveat(t *testing.T) {
 	}
 	// online, the tidy writes tools/go.sum, so the caveat is not printed
 	o := opts(newModule(t, "github.com/acme/demo", "1.26"), "binary-cli")
-	o.Offline, o.Tidy = false, func(string) error { return nil }
+	o.Offline, o.Tidy = false, func(context.Context, string) error { return nil }
 	if _, out, _ := run(o); strings.Contains(out, "cache-dependency-path") {
 		t.Errorf("an online init must not print the offline caveat:\n%s", out)
 	}
@@ -403,14 +404,15 @@ func TestBaselineStepsRunInitAndUploadTheFile(t *testing.T) {
 	if steps[initStep].Run != "go tool -modfile=tools/go.mod gotops baseline --init" || steps[initStep].Env["GOTOOLCHAIN"] != "local" {
 		t.Errorf("init step %q env %v", steps[initStep].Run, steps[initStep].Env)
 	}
-	// refresh is the plain lowering write, and --accept-regression is never run in CI.
+	// refresh is the plain lowering write. The one --accept-regression CI runs is
+	// the narrowed write of newly judged law rows (section 11).
 	refresh := indexOf2(steps, func(s step) bool { return s.Name == "refresh the ledger" })
 	if refresh < install || refresh > upload || !strings.HasPrefix(steps[refresh].Run, "go tool -modfile=tools/go.mod gotops baseline\n") || steps[refresh].Env["GOTOOLCHAIN"] != "local" {
 		t.Errorf("the refresh step is the plain baseline write between the install and the upload: %d %+v", refresh, steps[refresh])
 	}
 	for _, s := range steps {
-		if strings.Contains(s.Run, "--accept-regression") {
-			t.Errorf("--accept-regression is manual, but step %q runs it", s.Name)
+		if strings.Contains(s.Run, "--accept-regression") && (s.Name != "write the newly judged law rows on the ledger leg" || strings.Count(s.Run, "--accept-regression --new-laws") != 1 || strings.Count(s.Run, "--accept-regression") != 1) {
+			t.Errorf("--accept-regression is manual apart from --new-laws, but step %q runs it", s.Name)
 		}
 		if strings.Contains(s.Run, "inputs") || strings.Contains(s.Run, "${{") {
 			t.Errorf("step %q puts an expression in a command; inputs only pick a step: %q", s.Name, s.Run)

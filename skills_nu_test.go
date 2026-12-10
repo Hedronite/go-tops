@@ -4,6 +4,7 @@ package gotops
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"os"
 	"os/exec"
@@ -36,7 +37,7 @@ func needNu(t *testing.T) {
 	if err != nil {
 		t.Fatalf("nu is required under -tags skills: %v", err)
 	}
-	out, err := exec.Command(path, "--version").Output()
+	out, err := exec.CommandContext(context.Background(), path, "--version").Output()
 	if err != nil {
 		t.Fatalf("nu --version: %v", err)
 	}
@@ -59,7 +60,7 @@ func skillScript(t *testing.T, skill string) string {
 func runSkill(t *testing.T, skill, dir string, env []string, args ...string) envelope {
 	t.Helper()
 	needNu(t)
-	cmd := exec.Command("nu", append([]string{skillScript(t, skill)}, args...)...)
+	cmd := exec.CommandContext(context.Background(), "nu", append([]string{skillScript(t, skill)}, args...)...)
 	cmd.Dir = dir
 	cmd.Env = append(os.Environ(), env...)
 	var stdout, stderr bytes.Buffer
@@ -297,6 +298,7 @@ var gateCases = []gateCase{
 	{"a law that is not required and not evaluated is a gap, not a failure", addResult("G-40", "not-evaluated"), "1", nil, true, ""},
 	{"advisory with a failing layer", both(func(r report) { r["enforce"] = "advisory"; delete(r, "ratchet") }, setLayer("crap", "fail"), failedItems("crap"), setExit(0)), "0", nil, false, "crap"},
 	{"advisory with the required laws alone", both(func(r report) { r["enforce"] = "advisory"; delete(r, "ratchet") }, setExit(0)), "0", nil, true, ""},
+	{"C9 retired: laws failed with every required law judged", both(setLaw("judged", 16), setLaw("required_not_evaluated", 0), failedItems("laws"), setExit(0)), "0", nil, false, "C9 has retired"},
 	{"ratchet fail", both(setRatchet("fail"), failedItems("ratchet", "laws")), "1", nil, false, "ratchet"},
 	{"ratchet fail listed nowhere", setRatchet("fail"), "1", nil, false, "ratchet"},
 	{"no ratchet outcome under enforce ratchet", dropKey("ratchet"), "1", nil, false, "ratchet outcome"},
@@ -305,11 +307,11 @@ var gateCases = []gateCase{
 	{"a layer was not run", setLayer("coverage", "not-run"), "1", nil, false, "coverage"},
 	{"a failed item besides the laws", failedItems("coverage", "laws"), "1", nil, false, "coverage"},
 	{"exit 1 with nothing failed", failedItems(), "1", nil, false, "no failed item"},
-	{"a required law was evaluated", setLaw("required_not_evaluated", 15), "1", nil, false, "required law"},
-	{"no law is required", both(setLaw("required", 0), setLaw("required_not_evaluated", 0)), "1", nil, false, "no law is required"},
-	{"a law was judged", setLaw("judged", 1), "1", nil, false, "judged"},
-	{"a law is refused", addResult("G-41", "refuse"), "1", nil, false, "G-41"},
-	{"a refused law beside a judged one", both(setLaw("judged", 1), addResult("G-30", "refuse")), "1", nil, false, "refused"},
+	{"a required law was evaluated", setLaw("required_not_evaluated", 15), "1", nil, false, "ruling C9"},
+	{"no law is required", both(setLaw("required", 0), setLaw("required_not_evaluated", 0)), "1", nil, false, "ruling C9"},
+	{"a law was judged", setLaw("judged", 1), "1", nil, false, "ruling C9"},
+	{"a law is refused", addResult("G-41", "refuse"), "1", nil, false, "ruling C9"},
+	{"a refused law beside a judged one", both(setLaw("judged", 1), addResult("G-30", "refuse")), "1", nil, false, "ruling C9"},
 	{"the run was partial", both(func(r report) { r.obj("summary")["outcome"] = "partial" }, failedItems(), setExit(0)), "0", nil, false, "partial"},
 	{"a layer in range did not run", func(r report) { r.obj("layer_counts")["ran"] = 3 }, "1", nil, false, "partial"},
 	{"exit 0 while the report names a failed layer", both(setLayer("tests", "fail"), failedItems("tests"), setExit(0)), "0", nil, false, "tests"},
@@ -348,7 +350,7 @@ func mutationDetails(killed, explained, unexplained, dropped int, rows []any) ma
 		"base": "origin/main", "base_sha": strings.Repeat("0", 40),
 		"mutants": killed + explained + unexplained, "killed": killed, "survived_explained": explained,
 		"survived_unexplained": unexplained, "max": 0, "timed_out": 0, "timed_out_keys": []any{},
-		"dropped": dropped, "not_measured": 0, "exempt": []any{}, "survivors": rows,
+		"capped": 0, "capped_keys": []any{}, "dropped": dropped, "not_measured": 0, "exempt": []any{}, "survivors": rows,
 	}
 }
 
@@ -521,6 +523,9 @@ func TestGateSkillReportsEachLayerAndLaw(t *testing.T) {
 		t.Errorf("layers = %d, want the 6 of the report", len(layers))
 	}
 	laws := asObj(got.Data["laws"])
+	if lbl := asStr(laws["judged_label"]); lbl != "0 of 43 laws judged" {
+		t.Errorf("judged_label = %q, want 0 of 43 laws judged", lbl)
+	}
 	gaps := asList(laws["gaps"])
 	if len(gaps) == 0 {
 		t.Error("the not-evaluated laws are not listed as gaps")
@@ -625,7 +630,7 @@ func TestAdoptSkillRefusesWhatItCannotRun(t *testing.T) {
 		t.Run(c.name, func(t *testing.T) {
 			f := newFake(t)
 			dir := t.TempDir()
-			cmd := exec.Command("nu", append([]string{skillScript(t, "go-tops-adopt")}, c.args...)...)
+			cmd := exec.CommandContext(context.Background(), "nu", append([]string{skillScript(t, "go-tops-adopt")}, c.args...)...)
 			cmd.Dir, cmd.Env = dir, append(os.Environ(), f.env...)
 			out, err := cmd.Output()
 			if c.err == "" {

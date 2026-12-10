@@ -31,12 +31,12 @@ import (
 //
 //	go test -tags adoption -run TestAdoption -timeout 20m ./cmd/gotops
 //
-// What "the gate passes under ratchet" means at M2 (ruling C9): the report has
-// ratchet.outcome pass and every tier 0 to 1 layer (hygiene, tests, coverage,
-// CRAP) pass, and the only failing item is the class's required laws, reported as
-// required and not evaluated until M5. A class with no required laws exits 0.
-// The test asserts that from report.json, the pattern of the kit's own assertion
-// step, because the exit code is 1 on those laws until then.
+// What "the gate passes under ratchet" means at M5: the report has
+// ratchet.outcome pass, every tier 0 to 1 layer (hygiene, tests, coverage, CRAP)
+// passes, every required law has a reader (judged, and none required left
+// unevaluated), no law is refused, and the gate exits 0 with summary.failed
+// empty. The test asserts that from report.json, the pattern of the kit's own
+// assertion step.
 
 // branches writes n ifs on a with distinct conditions (a > 0, a > 1, ...), each
 // adding one to n: complexity grows by n, and a call with a small a runs only
@@ -158,17 +158,24 @@ func adAssertPasses(t *testing.T, code int, rep map[string]any, when string) {
 	lw := object(t, rep["laws"])
 	required, notEvaluated := lw["required"], lw["required_not_evaluated"]
 	failed := failed(t, rep)
-	if required == float64(0) {
-		if code != 0 || len(failed) != 0 {
-			t.Errorf("%s: a class with no required laws exits 0 with nothing failed: exit %d, failed %v", when, code, failed)
+	// M5: every required law has a reader. A run with no new violation exits 0
+	// and fails nothing (§6.7, §11), and the laws entry still shows a full
+	// judgment: nothing required left unevaluated, nothing refused.
+	if n, ok := required.(float64); ok && n > 0 {
+		if ne, ok := notEvaluated.(float64); !ok || ne != 0 {
+			t.Errorf("%s: %v required laws, %v required not evaluated: every required law has a reader at M5", when, required, notEvaluated)
 		}
-		return
+		if j, ok := lw["judged"].(float64); !ok || j < n {
+			t.Errorf("%s: judged %v of %v required laws", when, lw["judged"], required)
+		}
+		for _, r := range array(t, lw["results"]) {
+			if m := object(t, r); m["verdict"] == "refuse" {
+				t.Errorf("%s: law %v is refused: %v", when, m["id"], m["reason"])
+			}
+		}
 	}
-	if notEvaluated != required {
-		t.Errorf("%s: %v required laws, %v not evaluated: until M5 every required law is reported not evaluated", when, required, notEvaluated)
-	}
-	if len(failed) != 1 || failed[0] != "laws" || code != 1 {
-		t.Errorf("%s: exit %d, failed %v: the only failing item must be the required laws", when, code, failed)
+	if code != 0 || len(failed) != 0 {
+		t.Errorf("%s: exit %d, failed %v: a run with no new violation exits 0 and fails nothing", when, code, failed)
 	}
 }
 

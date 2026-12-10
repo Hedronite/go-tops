@@ -27,19 +27,13 @@ func exampleReport(t *testing.T) Report {
 }
 
 func TestParseFormat(t *testing.T) {
-	for in, want := range map[string]Format{"text": FormatText, "json": FormatJSON} {
+	for in, want := range map[string]Format{"text": FormatText, "json": FormatJSON, "junit": FormatJUnit, "sarif": FormatSARIF} {
 		if got, err := ParseFormat(in); err != nil || got != want {
 			t.Errorf("ParseFormat(%q) = %q, %v", in, got, err)
 		}
 	}
-	for _, in := range []string{"junit", "sarif"} {
-		_, err := ParseFormat(in)
-		if !errors.Is(err, ErrNotYet) || !strings.Contains(err.Error(), "M7") {
-			t.Errorf("ParseFormat(%q) = %v, want an error that names M7", in, err)
-		}
-	}
-	if _, err := ParseFormat("xml"); err == nil || errors.Is(err, ErrNotYet) {
-		t.Errorf("an unknown format is a plain error: %v", err)
+	if _, err := ParseFormat("xml"); err == nil {
+		t.Error("an unknown format is an error")
 	}
 }
 
@@ -107,7 +101,7 @@ func TestRenderTextShowsEveryLayerAndTheVerdict(t *testing.T) {
 			t.Errorf("text lacks layer %s %s:\n%s", l.ID, l.Outcome, text)
 		}
 	}
-	for _, want := range []string{r.Module, "failed: crap", "FAIL (exit 1)", "16 of 43 judged"} {
+	for _, want := range []string{r.Module, "failed: crap", "FAIL (exit 1)", "17 of 43 judged"} {
 		if !strings.Contains(text, want) {
 			t.Errorf("text lacks %q:\n%s", want, text)
 		}

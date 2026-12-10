@@ -1,0 +1,149 @@
+name: release
+
+# A pushed SemVer tag runs the release gate before anything is published. This
+# workflow never creates or pushes a tag: a human cuts it. The gate job is
+# read-only and never sees the tap secret; the publish job gets the write
+# permissions and binds the tap secret only to the GoReleaser step.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  CURRENT_GO: "1.27.4"
+  GORELEASER_VERSION: "2.15.0"
+  CYCLONEDX_GOMOD_VERSION: "1.9.0"
+
+jobs:
+  gate:
+    name: gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: ${{ env.CURRENT_GO }}
+          cache-dependency-path: |
+            go.sum
+            tools/go.sum
+
+      - name: install golangci-lint v2.15.0
+        env:
+          VERSION: 2.15.0
+          SHA256: 9b7fe6a6bf6334b98decf8d86b11415ea7889afdabdd1959fdce23af2a9ebcea
+        run: |
+          set -euo pipefail
+          archive="${RUNNER_TEMP}/golangci-lint.tar.gz"
+          curl --fail --silent --show-error --location --output "${archive}" \
+            "https://github.com/golangci/golangci-lint/releases/download/v${VERSION}/golangci-lint-${VERSION}-linux-amd64.tar.gz"
+          echo "${SHA256}  ${archive}" | shasum -a 256 -c -
+          mkdir -p "${RUNNER_TEMP}/golangci-lint"
+          tar -xzf "${archive}" --strip-components=1 -C "${RUNNER_TEMP}/golangci-lint"
+          echo "${RUNNER_TEMP}/golangci-lint" >> "${GITHUB_PATH}"
+
+      # Tier 1 runs as CI, so a partial range is refused. Then the four
+      # release layers run one at a time: a bare --max-tier 3 would also run
+      # the whole-module Tier 2 mutation layer. CI is cleared only for those
+      # selective invocations, whose expected range is partial.
+      - name: tier 1 gate
+        env:
+          CGO_ENABLED: "1"
+          GOTOOLCHAIN: local
+        run: |
+          set -euo pipefail
+          go build -o "${RUNNER_TEMP}/gotops" ./cmd/gotops
+          "${RUNNER_TEMP}/gotops" gate --max-tier 1
+
+      - name: release layers
+        env:
+          CGO_ENABLED: "1"
+          GOTOOLCHAIN: local
+          CI: "false"
+        run: |
+          set -euo pipefail
+          for layer in reproducible binary-vuln api-compat sbom-sig; do
+            "${RUNNER_TEMP}/gotops" gate --max-tier 3 --only "${layer}"
+          done
+
+      - name: upload the report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: go-tops-release
+          path: |
+            .go-tops/report.json
+            .go-tops/release/
+          if-no-files-found: warn
+
+  publish:
+    name: publish
+    needs: [gate]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: ${{ env.CURRENT_GO }}
+          cache-dependency-path: |
+            go.sum
+            tools/go.sum
+
+      - name: install GoReleaser and cyclonedx-gomod
+        run: |
+          set -euo pipefail
+          go install "github.com/goreleaser/goreleaser/v2@v${GORELEASER_VERSION}"
+          go install "github.com/CycloneDX/cyclonedx-gomod/cmd/cyclonedx-gomod@v${CYCLONEDX_GOMOD_VERSION}"
+
+      # This step never prints the token; it only says whether one exists.
+      - name: check tap token
+        id: tap
+        env:
+          TAP_TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [ -n "${TAP_TOKEN}" ]; then
+            echo "present=true" >> "${GITHUB_OUTPUT}"
+          else
+            echo "present=false" >> "${GITHUB_OUTPUT}"
+          fi
+
+      - name: GoReleaser
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          HOMEBREW_TAP_TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN }}
+        run: goreleaser release --clean
+
+      - name: attest release artifacts
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: |
+            dist/*.tar.gz
+            dist/checksums.txt
+
+      - name: upload the rendered formula when the tap token is absent
+        if: ${{ steps.tap.outputs.present != 'true' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: gotops-homebrew-formula
+          path: dist/homebrew/Formula/gotops.rb
+          if-no-files-found: error

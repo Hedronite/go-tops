@@ -4,6 +4,140 @@ All notable changes to this project are listed here. The protocol version and th
 
 ## [Unreleased]
 
+### M7 done: release tier, distribution and Protocol 1.0.0
+
+- **M7 is done.** The kit merges are G1 `3578da1` (Protocol 0.6.0), G2 `4572315` (M6 carries), G3 `7ccfd5a` (Tier 3 layers and the release drop-in), G4 `7c54b40` (SARIF/JUnit), G5 `19825cb` (GoReleaser, Homebrew, Nix and `go tool`) and G6 `0b4c15b` (Protocol 1.0.0 freeze and the adoption/distribution guide).
+- **Green kit runs.** Kit main `0b4c15b`: `ci` 47867110903, docs 47867122162, deep 47867250180.
+- **All three adopters are on Protocol 1.0.0**, pinned to `v0.0.0-20261207162932-0b4c15b50e3f`: `simplex` (#55, `8602c7b`, deep 47887074853), `augur` (#26, `9567f9e`, deep 47888656929) and `vigil` (#73, `8bb788c`, deep 47917578814). Vigil's first deep run found a real boundary-test gap in `internal/signals/note.go:28`, fixed in vigil#74 (`cc55475c`); the re-dispatch is green.
+- **M6 carries closed.** Tier 3, SARIF/JUnit, distribution, law-ID freeze and the M6 carry fixes are in. Future work is the remaining catalog laws, the shared `tops-core` sync, `library-core` recalibration and a dedicated benchmark host.
+- **Release candidate.** The package is ready for the human signed `v0.1.0` tag (D1 a). No agent tag, GitHub Release or Homebrew tap push has happened.
+
+### Protocol 1.0.0 (M7 G6): law-ID freeze and distribution
+
+- **Protocol 1.0.0.** `GO_TOPS.md`, the three schemas, the three launch profiles, the kit config and lock, the examples and the `init` goldens move from `0.6.0` to `1.0.0`. The package version remains separate: `v0.1.0` is a later human tag.
+- **Law IDs frozen.** `G-01` through `G-43` are permanent. A law is retired in place, never renumbered or reused; §8.2 and §16 state the freeze.
+- **§19 criterion met.** `vigil` (`1d75d3e`), `simplex` (`831902b`) and `augur` (`9f2933b`) are gated under `ratchet` at tier 1 on the `binary-service` profile; `calibration/2026-12-m6/` records the measurement and moves no cap or floor.
+- **Adoption and distribution guide.** §1.4 covers the pinned module tool, the three static GoReleaser targets, the Homebrew tap, the Nix flake, the `v0.1.0` package pin transition, and a pinned GitHub Code Scanning SARIF upload.
+- **Carry-forwards.** The G-22 and G-35 rationales no longer describe a missing M7 G3 reader; `CI=false` in the release workflow is scoped to the selective Tier 3 loop, so the tier-1 gate runs under `CI=true`.
+
+### Package (M7 G5): GoReleaser, Homebrew, Nix and `go tool`
+
+- **GoReleaser.** `.goreleaser.yaml` builds static `darwin/arm64`, `linux/amd64` and `linux/arm64` archives only, with `CGO_ENABLED=0 -trimpath -buildvcs=false` and `-X main.packageVersion={{ .Version }}`, a `checksums.txt`, cyclonedx-gomod SBOMs, and a `Hedronite/homebrew-tap` `Formula/gotops.rb` with an explicit release `url_template`. The formula push is skipped when the tap secret is absent, so a snapshot and a tokenless release render it as an artifact.
+- **Release workflow.** A `v*` tag runs the Tier 3 gate first, then GoReleaser; it attests the archives and checksums, pushes the tap only with `HOMEBREW_TAP_TOKEN`, and otherwise uploads the rendered formula. It never creates or pushes a tag.
+- **Nix.** `flake.nix` and `flake.lock` follow the single `nixpkgs` input, three-system, `callPackage`, apps, checks, devShells and `nixfmt-tree` layout; `nix/gotops.nix` packages `cmd/gotops` with `buildGoModule`.
+- **CI.** A distribution job checks the GoReleaser snapshot (three archives, no Windows, injected version), the rendered formula with `ruby -c`, a clean `go get -tool` consumer, and `nix flake check` plus `nix build`.
+
+### Package (M7 G4): SARIF and JUnit renderers
+
+- **`gotops report --format sarif`.** Renders SARIF v2.1.0 with the driver `gotops` and its package version, a rule for each failing layer, failed hygiene check, CRAP violation, unexplained mutation survivor and refused or held law, and results with the artifact URI and line the report carries. Module-level findings carry a logical location instead of a fabricated line. The document validates against the official SARIF 2.1.0 schema in tests.
+- **`gotops report --format junit`.** Renders JUnit XML with one testsuite per layer and per law result, preserving failures, skipped checks with their reasons, counts and the run's total time.
+- **CLI.** `ParseFormat` accepts `text`, `json`, `junit` and `sarif`; the `ErrNotYet` placeholder and its M7 wording are gone, and `report --help` lists all four formats.
+
+### Package (M7 G3): Tier 3 layers and the release workflow
+
+- **Tier 3 layers run at `--max-tier 3`.** `reproducible` builds every `layers.reproducible.packages` main package twice under `CGO_ENABLED=0 -trimpath -buildvcs=false`, keeps the first binary in `.go-tops/release/`, and compares SHA-256; a clock ldflag in `GOFLAGS` fails before any build. `binary-vuln` scans each release binary with `govulncheck -mode=binary -format=json` and fails on a reachable finding. `api-compat` runs pinned `gorelease` for `library-core`, passes with a reason when no previous release exists, and fails on incompatible output. `sbom-sig` requires a build-info SBOM for every release binary and, when signatures are required, a matching `.sig`.
+- **Law evidence.** The release layers feed G-35 (all classes) and G-22 (`library-core`) through `release_required`, so a tier 1 run stays non-partial and a tier 3 run judges both.
+- **Drop-in release workflow.** `init` writes `.github/workflows/go-tops-release.yml`, tag-triggered, SHA-pinned, with `contents: read` and no tag push; goldens for all three classes carry it. The kit self-host enables `reproducible` for `./cmd/gotops` and optional SBOM signatures.
+- **Verification.** Tier 1 remains `hard` and green (69/69 mutants killed, 17/17 required laws judged). The four tier 3 layers pass selectively on the kit and together on a small `library-core` fixture; timestamp, vulnerable-binary and breaking-API plants each fail tier 3.
+
+### Protocol 0.6.0 (M7 G1): release tier and the M6 carries
+
+- **Protocol 0.6.0.** Tier 3 is defined: `reproducible` (G-35; double build with `CGO_ENABLED=0 -trimpath -buildvcs=false`, SHA-256), `binary-vuln` (`govulncheck -mode=binary -format json`, parsing `finding` objects and never its exit code), `api-compat` (G-22; `gorelease`/`apidiff` stdout, skip with reason for non-library/pre-v1/`base=none`) and `sbom-sig` (SBOM plus signature/attestation), with the tag-triggered `go-tops-release.yml` contract (§3.2, §7, §11).
+- **Tier 3 law scoping.** `laws.release_required` is separate from `laws.required`; G-35 gains every class and G-22 stays `library-core`. A `--max-tier 1` run stays non-partial and judges 17 of 43; a tier 3 run must judge its release-required laws (§3.3, profiles, `laws/G-22.yaml`, `laws/G-35.yaml`).
+- **G-43 input.** `layers.fuzz.calls` is the `package:glob` over functions under test; `layers.fuzz.targets` keeps its `Fuzz*` meaning (§7, §8.2, §9, `laws/G-43.yaml`).
+- **Mutation.** `gates.mutation.max_rss_mb` (integer ≥ 64, default 4096) with the `CAPPED` status, `capped` and `capped_keys` in the report; a package with no test files is judged by up to four direct importers with `-coverpkg=<mutated package>`, and is `NOT COVERED` only when none has tests (§6.4, both schemas).
+- **Bench and reports.** `layers.bench.host` must be a `bench-` role label, never a machine name; `gotops report --format sarif|junit` is locked as SARIF v2.1.0 and JUnit XML over the last report (§7, §12.1).
+- **Schema and config.** `schema/go-tops.schema.json`, `schema/gate-report.schema.json` and `schema/lock.schema.json` carry protocol `0.6.0`; profiles, kit config, lock and examples move with them. The kit's Go config types and `check` understand `release_required` and the new keys; the report writes `capped: 0` and `capped_keys: []` until the M7 G2 runner can produce a capped mutant.
+
+### Package (M6c G8): M6 done
+
+- **M6 is done** (GO_TOPS.md §19): three Hedronite repositories are gated. `vigil` (#68, merged as `1d75d3e`), `simplex` (#54, `831902b`) and `augur` (#23, `9f2933b`) run `binary-service` under `ratchet` at the M6c pin, kit `9ae2824`, each with a green deep run on its merge commit (47576249654, 47543235828 and 47556011782).
+- **M6c in the kit:** protocol 0.5.0 (`6b9b607`), the G-42 leak-check reader and 17 of 43 laws judged (`dec7aaa`), the `fuzz`, `stress`, `allocs` and `bench` layers (`9ae6369`), whole-module mutation, the `survivors` kind and the deep job (`7bba6d4`), the adopter ledger route (`9ae2824`) and the threshold review (`9221588`), which moved no cap or floor.
+- **Next was M7.** What M6 carried into it was tracked in `README.md` under "Carried to M7"; those carries are closed by M7.
+
+### Protocol 0.5.0 text (M6c G7): threshold review
+
+- **No cap or floor moves.** `calibration/2026-12-m6/` measures the four trees gated at the end of M6c (this repository, simplex, augur and vigil) with the gate's own CRAP, complexity, coverage and mutation figures and sets them beside the 2026-11 records. The CRAP caps stay 10, 10 and 8 and the coverage floors 70, 75 and 85 for `binary-cli`, `binary-service` and `library-core`; no tree of `library-core` was measured, so its cap stays provisional. The bench threshold of 5% holds only on a dedicated host. The profiles are unchanged, and adopters keep their pin.
+- **Corrections to `GO_TOPS.md`.** No rule changes, so the protocol version stays 0.5.0:
+  - §6.4, §6.7 and §7 no longer say that the `survivors` kind and the four deep layers are still to ship.
+  - §11 puts the `survivors` write jobs in the deep workflow, states that workflow's `pull_request` trigger, and states that a raised or re-recorded `survivors` record is checked for equality again.
+  - §7 states what the G-42 reader checks: for the `goroutineleak` form it is positional and does not follow `Count()` into the exit status; `go` statements in generated files count. The profile form stays accepted, with its blind spots stated; `goleak` is the form to prefer.
+  - §7 and §9 state that the tier 2 `fuzz` layer matches `layers.fuzz.targets` against `Fuzz*` function names, and that G-43 reads the same key over the functions under test; the two are to be reconciled before G-43 has a reader (M7). **G-43 does not change:** its §8.2 row and `laws/G-43.yaml` are as before, and the judged count stays 17.
+  - The example target in §9 and in `config/go-tops.example.yaml` is now `./internal/spec:FuzzParse*`. The old `./internal/spec:Parse*` matches no `Fuzz*` name, so a config that copied it would have had the `fuzz` layer read `not-run`.
+  - §5.2 states that `library-core`'s cap and floor stay provisional until a tree of the class is measured.
+
+### Package (M6c G5): the adopter ledger route
+
+- **Two writes ride a `protocol-change` pull request** (GO_TOPS.md §11). Each runs on the ledger leg's build, uploads `go-tops-baseline` and fails the run until the file is committed unchanged. Without the label the run fails and names it.
+  - **Law rows:** `baseline --status` reports `law-rows-due` under `ratchet` and names the laws. The `ubuntu` leg of `go-tops.yml` runs `baseline --accept-regression --new-laws`, with the pull request's title as the reason and the CODEOWNERS owner of `/.go-tops/`. The write records the rows of the newly judged laws, their `//tops:ack` rows included, adds the laws to `judged` and changes nothing else.
+  - **Survivors:** the drop-in `go-tops-deep.yml` now runs on pull requests too, and records the kind from its shard jobs while `survivors-due`.
+- **`judged`:** `baseline --init` records the IDs of the laws it judged. A baseline without the key holds the laws 0.4.x judged, so under `ratchet` an earlier ledger reports `law-rows-due` for G-42 once the pin moves.
+- **Re-recording `survivors`,** under `hard` as under `ratchet`: dispatch `go-tops-deep` on a pull request's branch with `raise` when a count rose, which writes what the run measures, or `lower` when none did. Deleting the baseline fails the gate. The drop-in's provisional lookup checks a record again after a write that raises it, and counts only scheduled and dispatched runs of the default branch.
+- **`mutation-shard`** with the mutation gate off runs no mutant, writes no result and says why; the drop-in's shard job then uploads none.
+- **Re-pinning:** run `init --force`, because both workflows change. An earlier drop-in stops on `law-rows-due`.
+- **M6c pin candidate:** the `main` commit that merges this entry. Adopters pin it by commit; it has no git tag.
+
+### Package (M6c G4): tier 2 mutation and the deep job
+
+- **Tier 2 mutation** (GO_TOPS.md §6.4): at `--max-tier 2` the mutation layer runs every production line of the module, with tier 1's mutators, statuses and keys. The engine now interleaves packages in its queue at both tiers.
+  - `gotops mutation-shard --shard i/n` runs one shard and writes its result. The assignment depends only on the tree and `n`.
+  - `gate --max-tier 2 --mutation-shards <dir>` reads the results. It fails on a missing or doubled shard, another `HEAD` or build, a file in two shards or none, or a missing mutant.
+- **The `survivors` kind** (§6.7): `baseline --init --kind survivors` records it, `--kind survivors` lowers it and `--accept-regression` raises it, on the ledger build only. A tier 2 run holds each file to its entry; `--first-record survivors` checks a provisional record for equality, allowing only its recorded timed-out keys.
+  - `gate` fails a raised or added entry, a changed `survivors_timed_out` list without the write's record, and a removed kind, under `hard` as under `ratchet`.
+  - `baseline --status` reports `survivors-due`.
+- **The deep job:** `init` writes `.github/workflows/go-tops-deep.yml` and owns it in CODEOWNERS. The gate workflow proceeds while only the survivors record is due. The kit has its own deep workflow, which records the kit's first survivors on a `protocol-change` pull request.
+- **`init`** pins `benchstat`, and its class layers are off with a reason that no longer names a milestone.
+- **Smaller fixes:** `--dry-run` shows a layer that would skip itself here, such as `bench` off the named host; a `stress` run that hits `-timeout` says so.
+- **Killing a step:** a step that times out or is cancelled has its process group signalled again until nothing is left in it. A process being started as the first signal was sent could survive it and hold the step's output.
+
+### Package (M6c G3): the class layers run
+
+- **`fuzz`, `stress`, `allocs` and `bench` replace their stubs** (GO_TOPS.md §7). A layer that is on with nothing to run is `not-run`; one that is off, or may not run here, is `skip` with the reason. The gate report types each layer's details.
+  - **`fuzz` (tier 2):** one run per `Fuzz` function that a `layers.fuzz.targets` glob matches, for `timed.duration` (default `30s`). A glob that matches none is `not-run`, and a run that executed nothing fails. A crasher fails, and its input moves to `.go-tops/fuzz/<package>/<Name>/`.
+  - **`stress` (tier 2):** `go test -race -count=<count> -timeout=<timeout> ./...`, by default `10` and `60m`.
+  - **`allocs` (tier 1):** each budget is a ceiling on `allocs/op` over one iteration; a budget whose benchmark the run does not report fails. The layer has its own switch, no longer `layers.bench`'s, and is skipped with "no allocation budgets declared" when there are none.
+  - **`bench` (tier 2):** only where `GOTOPS_BENCH_HOST` equals `layers.bench.host`. `benchstat` compares `-count=10` results with the baseline. It fails on a significant rise in time per op above `regression_pct`, on a baseline benchmark the run did not measure, on a side with fewer than 4 samples and when nothing was compared. `host`, `regression_pct` and `baseline` are all needed, else `not-run`.
+- **Kit tests:** `internal/cli` passes at any `-count`; its default-registry probe registered itself on every run.
+
+### Package (M6b): augur, the third adopter
+
+- **`Hedronite/augur` is gated by Go-TOPS.** [#19](https://github.com/Hedronite/augur/pull/19) merged `05aa5af` as `65d9099` on 2026-12-04 UTC, onto `e36ab1a`, as `binary-service` under `ratchet` with a Go 1.26 floor. With `vigil` and `simplex` that is 3 of 3 Hedronite repositories, which meets §19's M6 adopter bar. M6 is not done: M6c (leak and time laws, tier 2) is next. The 1.0 criterion also asks for CRAP caps recalibrated from the adopters' data, which is not done.
+  - **The drop-in set:** `go-tops.yaml`, `go-tops.lock`, `tools/go.mod` and `tools/go.sum` (pinned to `v0.0.0-20261130121019-18bbfb18c54f`, kit `18bbfb1`), `AGENTS.md`, `GO-TOPS.md`, `.go-tops/golangci.yml`, the `.gitignore` block, `.github/workflows/go-tops.yml`, `.github/CODEOWNERS`, `justfile` and the first ledger: 12 files, +897. #19 changes no augur Go, `go.mod`, `go.sum`, `.golangci.yml`, `Makefile`, `scripts/`, `testdata/`, `docs/` or existing workflow.
+  - **The ledger** is the `go-tops-baseline` artifact of the pull request's own ubuntu ledger leg, committed unchanged: build `linux/amd64` with cgo on, `judged_laws: 16`, 22 functions over the cap, one package under the floor (`cmd/augur`, 0%) and 58 law instances over 23 (law, file) rows. `gate (ubuntu)` reads it under `ratchet` (`pass`, exit 0), `gate (macos)` passes with the ratchet skipped for its build, and `gate (floor)` builds and tests on Go 1.26.
+  - **The probe** measured the tree first: 22 CRAP functions over the cap, `cmd/augur` at 0% against the 75% floor, and five laws `held` (G-11, G-12, G-17, G-19, G-37). No value moved between runs on the unchanged tree.
+  - **The plant** (on a throwaway clone of the pull request head, not in the tree): a new file with one G-17 instance gives `refuse` and exit 1.
+  - **Fixed in augur on the way:** the adoption pull request's `FuzzPolicySchema` job failed on an older augur bug that also failed on `main`. Its harness showed the schema a rewritten form of `expires_at`, and the schema's pattern also accepted a leap second that the parser refused. [#20](https://github.com/Hedronite/augur/pull/20) fixed both separately and merged as `e36ab1a` before #19.
+  - **Carried (kit):** the gate's tests layer always runs with `-race`, so a test that skips under the race detector never runs under the gate. In augur that is `TestSoak`, which augur's own CI runs without `-race`. The two text gaps listed for `init` and `baseline --init` under M6a showed up again.
+
+### Package (M6a): simplex, the second adopter
+
+- **`Hedronite/simplex` is gated by Go-TOPS.** [#51](https://github.com/Hedronite/simplex/pull/51) merged `8bbfb0e` as `236d927` on 2026-11-30, off `91d60f1`: the drop-in set from `gotops init --class binary-service --owner @VirtualMachinist`, the tools pin and the first ledger. Two of the three Hedronite repositories §19 names are gated; M6b (`augur`) and M6c (leak and time laws, tier 2) are next.
+  - **The drop-in set:** `go-tops.yaml`, `go-tops.lock`, `tools/go.mod` and `tools/go.sum` (pinned to `v0.0.0-20261129051326-412437d94977`, kit `412437d`), `AGENTS.md`, `GO-TOPS.md`, `.go-tops/golangci.yml`, the `.gitignore` block, `.github/workflows/go-tops.yml`, `.github/CODEOWNERS` and `justfile` — 12 files, +918, and nothing else: no simplex Go, `go.mod`, `go.sum`, `.golangci.yml`, `scripts/` or existing-workflow change.
+  - **The ledger** is the `go-tops-baseline` artifact of the pull request's own ubuntu ledger leg: build `linux/amd64` with cgo on, `judged_laws: 16`, 30 functions over the cap, one package under the floor and 174 law instances over 45 (law, file) rows, committed unchanged. `gate (ubuntu)` reads it under `ratchet` (`pass`, exit 0), and `gate (macos)` and `gate (floor)` join it.
+  - **The plant** (on a throwaway clone of the pushed head, not in the tree): a new file with one G-17 instance gives `refuse` and exit 1.
+  - **The probe** measured the tree first: 30 CRAP functions over the cap, `internal/vantage` at 51.43% against the 75% floor, seven laws `held` (G-08, G-11, G-12, G-16, G-17, G-19, G-37).
+  - **Carried (simplex):** the ledger leg can go red, about one run in six, when `internal/check.Run`'s coverage shifts with test timing (12.20 against the 12.08 entry; 12.02 is under the entry and passes); a red run is judged and rerun only for that cause, and a deterministic test in simplex is carried. Refresh simplex's ledger only from a run whose `internal/check.Run` reads 12.08: a refresh that lowers it to 12.02 makes the common value fail.
+  - **Carried (kit text, not code):** `init`'s next step does not say a local `check` and `gate` exit 2 until the CI ledger is committed; `baseline --init`'s summary says `findings 0` while the law rows hold the mapped style findings; and `gotops check` does not compare the `gotops` pin line in `GO-TOPS.md` item 3 with `tools/go.mod`, so a mismatch is caught only by reading.
+
+### Package (M5): laws, ratchet glue, custody
+
+- **Laws layer, protocol 0.4.7 and its errata.** Compiled from the step READYs on kit `main` (**G6** #56 → `cd0bd73`, then **G5b** #58 → `06198d7` and **G5c** #59 → `f6fe6e1`, 2026-11-28/29 UTC). **16 of 43** laws are judged at tier 1, the kit gates itself **`hard`** with no exemptions, the ledger ratchets law rows down, and a filed instance the ledger already carries is reported **`held`**.
+  - **Protocol 0.4.7 (G1e, #47) and three errata (#48, #52, #57):** the law catalog schema; `//tops:ack` and `.go-tops/acks.yaml`, where an R law is never ackable; `gotops laws list|explain|run`; the C9 retirement; the interim C9 while only part of the required set is judged; and the `held` verdict in the core schema.
+  - **Catalog and CLI (G1, #49):** 43 `laws/G-NN.yaml` embedded as the single applicability source, and the docs checker holds them to GO_TOPS.md §8.2.
+  - **Delegated lint pass (G2, #50):** the kit-owned `laws.golangci.yml` runs isolated into `.go-tops/lint-laws.json`; a missing or unreadable document fails closed; the gate-1 hygiene results feed G-34 and G-40.
+  - **Fact laws and analyzers (G3, #53):** G-26 and G-33 as fact laws; six in-process `go/analysis` analyzers (G-08, G-11, G-17, G-19, G-25, G-38) with `// want` true-positive and true-negative fixtures.
+  - **Fixtures, drop-in and skills (G4, #54):** `testdata/lints/` breaking every delegated lint law once with a marker diff; the C9 carve-out retired in the drop-in and the gate skill; the review skill prints CRAP figures per touched function.
+  - **Law ratchet and acks (G5, #55):** laws are judged before the ratchet, which holds law counts and `judged_laws` under custody; `//tops:ack` and `.go-tops/acks.yaml` are wired (an R law is never ackable), and `Execute`/`assemble` sit under CRAP 10 with no exemptions.
+  - **Custody (G6, #56):** `/laws/` in CODEOWNERS; the `law-diff`, `laws-fixtures` and cheat-suite checks in CI; the kit under `enforce: hard` with zero exemptions; a planted violation turned CI red and its revert turned it green.
+  - **Held refusals under `ratchet` (G5b, #58):** an instance the in-tree ledger carries is `held` on every leg rather than `refuse`; a count over its entry, or a new file, still refuses.
+  - **The ledger records the laws (G5c, #59):** `--init` writes, a plain `baseline` lowers and removes, and `--accept-regression` records the law rows the ratchet reads; one instance is one row (a finding the law pass counted is not also a `findings` row); a write refuses when the law pass did not judge every required law; both lint passes allow serial runners; and the analyzer driver counts a finding once.
+  - **Adopter (`Hedronite/vigil` #42, merged as `3aa33f2`):** pinned to `v0.0.0-20261129040633-f6fe6e126e55`, `judged_laws: 16`, 42 held law rows from one `--accept-regression` on a native linux/amd64 runner, and the gate passes with six laws `held`; no vigil Go code, `ci.yml`, `.golangci.yml`, `go.mod` or `go.sum` changes.
+  - **Carried to M6 and beyond:**
+    - Tier-2 whole-module laws run and `survivors`-style ledger kinds.
+    - `go-tops-review` figures only above the CRAP cap (F18); `gates.tests.tags` (B16).
+    - Engine / mutation: a heavy-host `TIMED OUT` as killed with `timed_out_keys` (E24); a `switch` without a tag reported `NOT COVERED`.
+    - `go/types` race: a rare flake through `x/tools/go/packages` concurrent test-variant loading (LAWS-PROBE L18); a red run is judged against that stack before any rerun, and M6 looks for an upstream fix or splits the analyzer load.
+
 ### Package (M4.5): overlay cutover
 
 - **The native engine is the only one.** `internal/mutate` mutates through `go test -overlay` (#45), and protocol 0.4.6 (below) makes it the engine. The external adapter, its tests and its pin are gone from the code and from `tools/go.mod` (12 indirect modules with it); the `mutation` layer needs only `go`.
@@ -122,13 +256,22 @@ All notable changes to this project are listed here. The protocol version and th
 
 ### Changed
 
+- **Protocol 0.5.0** (`GO_TOPS.md`, `schema/`, `profiles/`, `config/`, `laws/G-08.yaml`, `laws/G-42.yaml`). Leak law and deep layers (M6c). The text lands first; the analyzer, the four layers, the tier 2 run and the ledger writes follow in M6c.
+  - **G-42:** `goleak.VerifyTestMain` on any Go release, or on Go 1.27 and later the `goroutineleak` profile written with `WriteTo` before `Count()` is read (read alone, `Count()` stays 0 for a real leak). The profile form's blind spots are stated. One finding per non-test `go` statement, and a `TestMain` in the external test package counts (§7, §8.2). G-42 joins `laws.required` of the three launch profiles with its reader: 17 of 43 laws.
+  - **G-08:** the fix text depends on the module's `go` line and names `synctest.Sleep` for 1.27; the law's verdicts are unchanged, a sleep inside a bubble included.
+  - **Allocation budgets** are ceilings, not exact counts, with their own switch and keys (`layers.allocs`). `layers.stress.timeout` is new. `layers.bench.host` is a label matched with `GOTOPS_BENCH_HOST`, never a host name (§7, §9).
+  - **Tier 2:** the `deep` job (`go-tops-deep.yml`); whole-module mutation sharded with `mutation-shard` and `gate --mutation-shards`, by package and by file only for a package over a shard's share, never sampled; the `deep` matrix tests on `ubuntu-latest` and `macos-latest` and compiles `linux/arm64` and `darwin/amd64` (§6.4, §11).
+  - **Ledger:** a recorded `survivors` kind stays when empty, is read under `hard` too, and a raised or added entry without a `regressions` record fails `gate`; `baseline --kind survivors` lowers it and, with `--accept-regression`, raises it, from a dispatch of the `deep` workflow; the first record is provisional until the first `deep` run on the default branch applies the first-ledger check, with `survivors_timed_out` as its only allowance; the baseline records `judged`; `baseline --accept-regression --new-laws` changes only newly judged laws' rows; `baseline --status` adds `law-rows-due` and `survivors-due`, written by the ledger leg on a `protocol-change` pull request, whose label events start the run (§6.7, §11, §12.1).
+
 - **Protocol 0.4.7** (`GO_TOPS.md`, `schema/`, `profiles/`, `config/`, `init`, skills drop-in). Laws v0.1 protocol locks (M5 G1e), text only until G1–G3 implement readers.
   - D10 (a): custom `go/analysis` laws run in-process in `gotops`; optional `cmd/gotops-laws` multichecker for `go vet -vettool` (§8.1).
   - Law lint pass: embedded `laws.golangci.yml` must set `issues.max-issues-per-linter: 0`, `max-same-issues: 0`, `uniq-by-line: false` (§8.1).
   - Acknowledgements: inline `//tops:ack G-NN <reason>` (≥3 words); `.go-tops/acks.yaml` entries carry reason and owner; R-severity laws are never ackable (§3.3).
   - CLI: `gotops laws list | explain G-NN | run` with exit codes in §12.1.
   - `schema/law.schema.json` for `laws/G-NN.yaml`; CRAP report `details.functions` lists every scored function with `cc`, `cov_pct`, `crap`, `cap`, `baseline` (F18).
+  - **Errata (0.4.7):** **C9 interim** (§11) — while `0 < laws.judged < laws.required`, a run whose only `summary.failed` item is `laws` passes when no law is `refuse`, every judged required law is `allow` or `ack`, and every unjudged required law is `not-evaluated` with `no_reader`; at `judged == required`, C9 retires as before.
   - **Errata (0.4.7):** `schema/law.schema.json` — `classes` requires at least one entry only when `status: active` and `v01: true`; retired catalog rows and laws with no launch class may use `classes: []`.
+  - **Errata (0.4.7):** **`held` law verdict** (§3.3) — under `ratchet`, instances at or under the ledger `laws` entry for a law and file are `held`, not `refuse`; `schema/core.schema.json` `verdict` enum; §6.7 `laws` row and retired C9 (§11) cross-references.
   - Ruling C9: the drop-in judge reads `.laws` (`judged`, `required`, `required_not_evaluated`, `results[].verdict`) and `summary.failed`, not a `laws` layer in `layers[]` (§11). C9 retires when `laws.judged` equals `laws.required` and `laws.required_not_evaluated` is `0`; implementation in G4.
   - Version 0.4.7 in the header, the §2 row, the schema constants, the profiles, the examples, the kit config and lock, the README, `AGENTS.md`, the 12 init goldens, and the docs checker fixtures.
   - **Repos on 0.4.6:** set `protocol: "0.4.7"` in `go-tops.yaml` and `go-tops.lock` and re-run `gotops init --force` when the drop-in workflow changes.

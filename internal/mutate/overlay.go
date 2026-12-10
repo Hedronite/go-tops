@@ -22,26 +22,36 @@ import (
 	"github.com/Hedronite/go-tops/internal/gobuild"
 )
 
+// ErrBaselineCoverage means a per-package baseline coverage or compile step failed.
+var ErrBaselineCoverage = errors.New("baseline coverage run failed")
+
+// ErrCompileTimedOut means a compile step hit its deadline.
+var ErrCompileTimedOut = errors.New("compile timed out")
+
 // OverlayOptions configures native go test -overlay mutation testing.
 type OverlayOptions struct {
 	Workers           int           // <= 0 defaults to boundWorkers(runtime.GOMAXPROCS(0))
 	TimeoutCoeff      int           // <= 0 defaults to 5
 	MinTimeout        time.Duration // <= 0 defaults to 10s for mutant test execution
 	MinCompileTimeout time.Duration // <= 0 defaults to 60s for go test -c compile check
+	MaxRSSMB          int           // per-mutant group RSS ceiling in MiB; 0 means no cap
 	Today             time.Time     // zero defaults to time.Now()
 }
 
 type overlayPkgMeta struct {
 	modulePath string
 	gorootBin  string
-	byRelDir   map[string]string // slash-rel dir -> import path
-	pkgDirs    map[string]string // import path -> on-disk package dir
+	byRelDir   map[string]string   // slash-rel dir -> import path
+	pkgDirs    map[string]string   // import path -> on-disk package dir
+	hasTests   map[string]bool     // import path -> it has test files
+	importers  map[string][]string // target -> direct importers with tests, sorted
 }
 
 type overlayJob struct {
 	rel         string
 	pkgImport   string
 	pkgDir      string
+	judges      []string
 	mutator     string
 	line        int
 	col         int
@@ -68,22 +78,36 @@ func RunOverlay(ctx context.Context, env gate.Env, diff DiffResult, build gobuil
 	if err != nil {
 		return Evaluation{}, err
 	}
-	if !diff.HasChangedProdLines() || len(diff.InBuildFiles) == 0 {
+	if !diff.HasChangedProdLines() {
 		return ev, nil
+	}
+	outcomes, err := Outcomes(ctx, env, diff, build, opts)
+	if err != nil {
+		return Evaluation{}, err
+	}
+	return record(ev, ec, env.Dir, outcomes)
+}
+
+// Outcomes runs every mutant on the in-build lines of the scope and says what
+// became of each. It judges nothing: a shard of a tier 2 run stops here (§6.4).
+func Outcomes(ctx context.Context, env gate.Env, diff DiffResult, build gobuild.Build, opts OverlayOptions) ([]FileOutcome, error) {
+	opts = normalizeOverlayOpts(opts)
+	if len(diff.InBuildFiles) == 0 {
+		return []FileOutcome{}, nil
 	}
 	ex := overlayExecutor(env.Exec)
 	meta, err := readOverlayPkgMeta(ctx, ex, env.Dir, build)
 	if err != nil {
-		return Evaluation{}, err
+		return nil, err
 	}
 	tmpDir, err := os.MkdirTemp("", "gotops-overlay-*")
 	if err != nil {
-		return Evaluation{}, err
+		return nil, err
 	}
 	defer func() {
 		_ = os.RemoveAll(tmpDir) //nolint:errcheck // best-effort cleanup of temp scratch directory
 	}()
-	return executeOverlayRun(ctx, ex, env.Dir, tmpDir, meta, diff, build, opts, ec, ev)
+	return executeOverlayRun(ctx, ex, env.Dir, tmpDir, meta, diff, build, opts)
 }
 
 func normalizeOverlayOpts(opts OverlayOptions) OverlayOptions {
@@ -112,42 +136,65 @@ func overlayExecutor(ex gate.Executor) gate.Executor {
 	return gate.OS{}
 }
 
-func executeOverlayRun(ctx context.Context, ex gate.Executor, dir, tmpDir string, meta overlayPkgMeta, diff DiffResult, build gobuild.Build, opts OverlayOptions, ec evalContext, ev Evaluation) (Evaluation, error) {
+func executeOverlayRun(ctx context.Context, ex gate.Executor, dir, tmpDir string, meta overlayPkgMeta, diff DiffResult, build gobuild.Build, opts OverlayOptions) ([]FileOutcome, error) {
 	pkgs, err := overlayTargetPackages(diff.InBuildFiles, meta.byRelDir)
 	if err != nil {
-		return Evaluation{}, err
+		return nil, err
 	}
-	blocks, pkgDurs, err := runOverlayPkgCoverage(ctx, ex, dir, tmpDir, meta.modulePath, pkgs, build)
+	judges := overlayJudges(pkgs, meta)
+	blocks, judgeDurs, err := runOverlayPkgCoverage(ctx, ex, dir, tmpDir, meta.modulePath, pkgs, judges, build)
 	if err != nil {
-		return Evaluation{}, err
+		return nil, err
 	}
-	baseBins, err := verifyUnmutatedOverlayBinaries(ctx, ex, dir, tmpDir, meta, pkgs, build, opts, pkgDurs)
+	baseBins, err := verifyUnmutatedOverlayBinaries(ctx, ex, dir, tmpDir, meta, pkgs, judges, build, opts, judgeDurs)
 	if err != nil {
-		return Evaluation{}, err
+		return nil, err
 	}
 	plan, err := buildOverlayJobs(dir, tmpDir, meta, diff.InBuildFiles, blocks)
 	if err != nil {
-		return Evaluation{}, err
+		return nil, err
 	}
-	for _, u := range plan.uncovered {
-		if err := recordMutant(&ev, u.rel, toMutation(u, "NOT COVERED"), u.src, ec.idx, ec.exRes, ec.ledger); err != nil {
-			return Evaluation{}, err
-		}
-	}
-	statuses, ranPkgs, runErr := runOverlayWorkers(ctx, ex, dir, meta.gorootBin, build, opts, pkgDurs, plan.jobs)
+	attachJudges(&plan, judges)
+	statuses, ranJudges, runErr := runOverlayWorkers(ctx, ex, dir, meta.gorootBin, build, opts, judgeDurs, meta, plan.jobs)
 	if runErr != nil {
-		return Evaluation{}, runErr
+		return nil, runErr
 	}
-	if err := verifyPostflightOverlayBinaries(ctx, ex, meta, pkgs, baseBins, ranPkgs, build, opts, pkgDurs); err != nil {
-		return Evaluation{}, err
+	if err := verifyPostflightOverlayBinaries(ctx, ex, meta, baseBins, ranJudges, build, opts, judgeDurs); err != nil {
+		return nil, err
+	}
+	out := make([]FileOutcome, 0, len(plan.uncovered)+len(plan.jobs))
+	for _, u := range plan.uncovered {
+		out = append(out, overlayOutcome(u, "NOT COVERED"))
 	}
 	for i, job := range plan.jobs {
-		if err := recordMutant(&ev, job.rel, toMutation(job, statuses[i]), job.src, ec.idx, ec.exRes, ec.ledger); err != nil {
-			return Evaluation{}, err
-		}
+		out = append(out, overlayOutcome(job, statuses[i]))
 	}
-	sortEvaluation(&ev)
-	return ev, nil
+	return out, nil
+}
+
+func overlayJudges(pkgs []string, meta overlayPkgMeta) map[string][]string {
+	judges := make(map[string][]string, len(pkgs))
+	for _, pkg := range pkgs {
+		judges[pkg] = meta.judges(pkg)
+	}
+	return judges
+}
+
+func attachJudges(plan *fileMutantPlan, judges map[string][]string) {
+	for i := range plan.uncovered {
+		plan.uncovered[i].judges = judges[plan.uncovered[i].pkgImport]
+	}
+	for i := range plan.jobs {
+		plan.jobs[i].judges = judges[plan.jobs[i].pkgImport]
+	}
+}
+
+func overlayOutcome(j overlayJob, status string) FileOutcome {
+	out := FileOutcome{File: j.rel, MutantOutcome: toMutation(j, status)}
+	if len(j.judges) > 0 && j.judges[0] != j.pkgImport {
+		out.Importers = append([]string(nil), j.judges...)
+	}
+	return out
 }
 
 func toMutation(j overlayJob, status string) MutantOutcome {
@@ -168,7 +215,7 @@ func readOverlayPkgMeta(ctx context.Context, ex gate.Executor, dir string, build
 	if err != nil {
 		return overlayPkgMeta{}, err
 	}
-	listOut, err := runGoMetaCmd(ctx, ex, dir, "list packages for overlay", []string{"go", "list", "-f", "{{.ImportPath}}\t{{.Dir}}", "./..."}, env)
+	listOut, err := runGoMetaCmd(ctx, ex, dir, "list packages for overlay", []string{"go", "list", "-f", "{{.ImportPath}}\t{{.Dir}}\t{{len .TestGoFiles}}\t{{len .XTestGoFiles}}\t{{join .Imports \",\"}}\t{{join .TestImports \",\"}}\t{{join .XTestImports \",\"}}", "./..."}, env)
 	if err != nil {
 		return overlayPkgMeta{}, err
 	}
@@ -197,19 +244,76 @@ func parseOverlayPkgMeta(dir, modPath, gorootBin, listOut string) overlayPkgMeta
 		gorootBin:  gorootBin,
 		byRelDir:   map[string]string{},
 		pkgDirs:    map[string]string{},
+		hasTests:   map[string]bool{},
+		importers:  map[string][]string{},
 	}
+	infos := map[string]pkgInfo{}
 	for _, line := range nonEmptyLines(listOut) {
-		fields := strings.SplitN(line, "\t", 2)
-		if len(fields) != 2 {
+		pl, ok := parsePkgLine(line)
+		if !ok {
 			continue
 		}
-		imp, pkgDir := fields[0], fields[1]
-		meta.pkgDirs[imp] = pkgDir
-		if rel, err := filepath.Rel(absRoot, resolvedPath(pkgDir)); err == nil {
-			meta.byRelDir[filepath.ToSlash(rel)] = imp
+		meta.pkgDirs[pl.imp] = pl.dir
+		if rel, err := filepath.Rel(absRoot, resolvedPath(pl.dir)); err == nil {
+			meta.byRelDir[filepath.ToSlash(rel)] = pl.imp
+		}
+		meta.hasTests[pl.imp] = pl.tests
+		infos[pl.imp] = pkgInfo{imports: pl.imports, tests: pl.tests}
+	}
+	meta.linkImporters(infos)
+	return meta
+}
+
+type pkgInfo struct {
+	imports map[string]bool
+	tests   bool
+}
+
+func hasTestCount(s string) bool { return s != "" && s != "0" }
+
+type overlayPkgLine struct {
+	imp     string
+	dir     string
+	tests   bool
+	imports map[string]bool
+}
+
+func parsePkgLine(line string) (overlayPkgLine, bool) {
+	fields := strings.Split(line, "\t")
+	if len(fields) < 2 {
+		return overlayPkgLine{}, false
+	}
+	fields = append(fields, make([]string, 5)...)
+	imports := map[string]bool{}
+	for _, list := range fields[4:7] {
+		for _, dep := range strings.Split(list, ",") {
+			if dep != "" {
+				imports[dep] = true
+			}
 		}
 	}
-	return meta
+	return overlayPkgLine{imp: fields[0], dir: fields[1], tests: hasTestCount(fields[2]) || hasTestCount(fields[3]), imports: imports}, true
+}
+
+func (m *overlayPkgMeta) linkImporters(infos map[string]pkgInfo) {
+	for imp, info := range infos {
+		if !info.tests {
+			continue
+		}
+		for dep := range info.imports {
+			m.importers[dep] = append(m.importers[dep], imp)
+		}
+	}
+	for target := range m.importers {
+		slices.Sort(m.importers[target])
+	}
+}
+
+func (m overlayPkgMeta) judges(target string) []string {
+	if m.hasTests[target] || len(m.importers[target]) == 0 {
+		return []string{target}
+	}
+	return m.importers[target][:min(len(m.importers[target]), 4)]
 }
 
 func overlayTargetPackages(inBuild map[string]map[int]bool, byRelDir map[string]string) ([]string, error) {
@@ -233,30 +337,38 @@ func overlayTargetPackages(inBuild map[string]map[int]bool, byRelDir map[string]
 // runOverlayPkgCoverage runs targeted per-package baseline tests (without -coverpkg)
 // so coverage reflects same-package tests only, verifies unmutated baseline pass,
 // and measures each package's baseline duration.
-func runOverlayPkgCoverage(ctx context.Context, ex gate.Executor, dir, tmpDir, modPath string, pkgs []string, build gobuild.Build) (map[string][]cover.Block, map[string]time.Duration, error) {
+func runOverlayPkgCoverage(ctx context.Context, ex gate.Executor, dir, tmpDir, modPath string, pkgs []string, judges map[string][]string, build gobuild.Build) (map[string][]cover.Block, map[string]time.Duration, error) {
 	byFile := map[string][]cover.Block{}
-	pkgDurs := make(map[string]time.Duration, len(pkgs))
-	for i, pkg := range pkgs {
-		covPath := filepath.Join(tmpDir, fmt.Sprintf("cover-%d.out", i))
-		argv := []string{"go", "test", "-vet=off", "-count=1", "-coverprofile=" + covPath, pkg}
-		t0 := time.Now()
-		res, err := ex.Run(ctx, gate.Cmd{Dir: dir, Argv: argv, Env: build.Env()})
-		pkgDurs[pkg] = time.Since(t0)
-		if err != nil {
-			return nil, nil, fmt.Errorf("baseline coverage run failed for %s: %w", pkg, err)
-		}
-		if res.ExitCode != 0 {
-			msg := strings.TrimSpace(string(res.Stdout) + "\n" + string(res.Stderr))
-			return nil, nil, fmt.Errorf("baseline coverage run failed for %s (exit %d): %s", pkg, res.ExitCode, msg)
-		}
-		if _, statErr := os.Stat(covPath); errors.Is(statErr, os.ErrNotExist) {
-			continue
-		}
-		if err := mergeCoverFile(covPath, modPath, byFile); err != nil {
-			return nil, nil, err
+	durs := map[string]time.Duration{}
+	seq := 0
+	for _, target := range pkgs {
+		for _, judge := range judges[target] {
+			seq++
+			covPath := filepath.Join(tmpDir, fmt.Sprintf("cover-%d.out", seq))
+			argv := []string{"go", "test", "-vet=off", "-count=1", "-coverprofile=" + covPath}
+			if judge != target {
+				argv = append(argv, "-coverpkg="+target)
+			}
+			argv = append(argv, judge)
+			t0 := time.Now()
+			res, err := ex.Run(ctx, gate.Cmd{Dir: dir, Argv: argv, Env: build.Env()})
+			durs[judge] = max(durs[judge], time.Since(t0))
+			if err != nil {
+				return nil, nil, fmt.Errorf("%w for %s judged by %s: %w", ErrBaselineCoverage, target, judge, err)
+			}
+			if res.ExitCode != 0 {
+				msg := strings.TrimSpace(string(res.Stdout) + "\n" + string(res.Stderr))
+				return nil, nil, fmt.Errorf("%w for %s judged by %s (exit %d): %s", ErrBaselineCoverage, target, judge, res.ExitCode, msg)
+			}
+			if _, statErr := os.Stat(covPath); errors.Is(statErr, os.ErrNotExist) {
+				continue
+			}
+			if err := mergeCoverFile(covPath, modPath, byFile); err != nil {
+				return nil, nil, err
+			}
 		}
 	}
-	return byFile, pkgDurs, nil
+	return byFile, durs, nil
 }
 
 func mergeCoverFile(path, modPath string, byFile map[string][]cover.Block) error {
@@ -282,15 +394,24 @@ func mergeCoverFile(path, modPath string, byFile map[string][]cover.Block) error
 
 // verifyUnmutatedOverlayBinaries builds and executes the unmutated compiled test binary
 // with GOROOT/bin first on PATH and -test.paniconexit0 before judging any mutant (V2).
-func verifyUnmutatedOverlayBinaries(ctx context.Context, ex gate.Executor, dir, tmpDir string, meta overlayPkgMeta, pkgs []string, build gobuild.Build, opts OverlayOptions, pkgDurs map[string]time.Duration) (map[string]string, error) {
-	bins := make(map[string]string, len(pkgs))
-	for i, pkg := range pkgs {
-		binPath := filepath.Join(tmpDir, fmt.Sprintf("base-%d%s", i, testBinExt(build)))
-		kept, err := verifyOneUnmutatedBinary(ctx, ex, dir, meta, pkg, binPath, build, opts, pkgDurs[pkg])
-		if err != nil {
-			return nil, err
+func verifyUnmutatedOverlayBinaries(ctx context.Context, ex gate.Executor, dir, tmpDir string, meta overlayPkgMeta, pkgs []string, judges map[string][]string, build gobuild.Build, opts OverlayOptions, pkgDurs map[string]time.Duration) (map[string]string, error) {
+	bins := map[string]string{}
+	seen := map[string]bool{}
+	seq := 0
+	for _, target := range pkgs {
+		for _, judge := range judges[target] {
+			if seen[judge] {
+				continue
+			}
+			seen[judge] = true
+			seq++
+			binPath := filepath.Join(tmpDir, fmt.Sprintf("base-%d%s", seq, testBinExt(build)))
+			kept, err := verifyOneUnmutatedBinary(ctx, ex, dir, meta, judge, binPath, build, opts, pkgDurs[judge])
+			if err != nil {
+				return nil, err
+			}
+			bins[judge] = kept
 		}
-		bins[pkg] = kept
 	}
 	return bins, nil
 }
@@ -318,12 +439,12 @@ func verifyOneUnmutatedBinary(ctx context.Context, ex gate.Executor, dir string,
 
 // verifyPostflightOverlayBinaries re-runs the unmutated binary after mutant execution for any
 // package that ran >=1 mutant binary so leftover test/artifact state fails the layer (F8).
-func verifyPostflightOverlayBinaries(ctx context.Context, ex gate.Executor, meta overlayPkgMeta, pkgs []string, baseBins map[string]string, ranPkgs map[string]bool, build gobuild.Build, opts OverlayOptions, pkgDurs map[string]time.Duration) error {
-	for _, pkg := range pkgs {
-		if !ranPkgs[pkg] || baseBins[pkg] == "" {
+func verifyPostflightOverlayBinaries(ctx context.Context, ex gate.Executor, meta overlayPkgMeta, baseBins map[string]string, ran map[string]bool, build gobuild.Build, opts OverlayOptions, pkgDurs map[string]time.Duration) error {
+	for judge, bin := range baseBins {
+		if !ran[judge] || bin == "" {
 			continue
 		}
-		if err := runUnmutatedBinary(ctx, ex, meta, pkg, baseBins[pkg], build, opts, pkgDurs[pkg], "postflight"); err != nil {
+		if err := runUnmutatedBinary(ctx, ex, meta, judge, bin, build, opts, pkgDurs[judge], "postflight"); err != nil {
 			return err
 		}
 	}
@@ -333,7 +454,7 @@ func verifyPostflightOverlayBinaries(ctx context.Context, ex gate.Executor, meta
 func runUnmutatedBinary(ctx context.Context, ex gate.Executor, meta overlayPkgMeta, pkg, binPath string, build gobuild.Build, opts OverlayOptions, pkgDur time.Duration, stage string) error {
 	execTO := scaledTimeout(pkgDur, opts.TimeoutCoeff, opts.MinTimeout)
 	label := stage + " unmutated baseline " + pkg
-	status, err := runCompiledTestBinary(ctx, ex, meta.pkgDirs[pkg], binPath, meta.gorootBin, build, execTO, label)
+	status, err := runCompiledTestBinary(ctx, ex, meta.pkgDirs[pkg], binPath, meta.gorootBin, build, execTO, 0, label)
 	if err != nil {
 		return err
 	}
@@ -348,7 +469,7 @@ func checkCompileOutcome(parentCtx, cctx context.Context, label string, res gate
 		return parentCtx.Err()
 	}
 	if errors.Is(cctx.Err(), context.DeadlineExceeded) {
-		return fmt.Errorf("compile %s timed out", label)
+		return fmt.Errorf("compile %s: %w", label, ErrCompileTimedOut)
 	}
 	if err != nil {
 		return fmt.Errorf("compile %s: %w", label, err)
@@ -692,32 +813,29 @@ func blockContainsPos(b cover.Block, line, col int) bool {
 	return afterStart && beforeEnd
 }
 
-func runOverlayWorkers(ctx context.Context, ex gate.Executor, dir, gorootBin string, build gobuild.Build, opts OverlayOptions, pkgDurs map[string]time.Duration, jobs []overlayJob) ([]string, map[string]bool, error) {
+func runOverlayWorkers(ctx context.Context, ex gate.Executor, dir, gorootBin string, build gobuild.Build, opts OverlayOptions, pkgDurs map[string]time.Duration, meta overlayPkgMeta, jobs []overlayJob) ([]string, map[string]bool, error) {
 	statuses := make([]string, len(jobs))
-	ranPkgs := map[string]bool{}
+	ran := map[string]bool{}
 	if len(jobs) == 0 {
-		return statuses, ranPkgs, nil
+		return statuses, ran, nil
 	}
-	ranBins := make([]bool, len(jobs))
 	pkgLocks := makePkgMutexes(jobs)
 	ch := make(chan int, len(jobs))
-	for i := range jobs {
+	for _, i := range interleave(jobs) {
 		ch <- i
 	}
 	close(ch)
 	var firstErr error
 	var mu sync.Mutex
+	var ranMu sync.Mutex
 	var wg sync.WaitGroup
 	for range min(opts.Workers, len(jobs)) {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
+			localRan := map[string]bool{}
 			for idx := range ch {
-				job := jobs[idx]
-				pkgDur := pkgDurs[job.pkgImport]
-				compTO := scaledTimeout(pkgDur, opts.TimeoutCoeff, opts.MinCompileTimeout)
-				execTO := scaledTimeout(pkgDur, opts.TimeoutCoeff, opts.MinTimeout)
-				status, ran, err := executeOneOverlayMutant(ctx, ex, dir, gorootBin, build, compTO, execTO, idx, job, pkgLocks[job.pkgImport])
+				status, ranJudges, err := executeOneOverlayMutant(ctx, ex, dir, gorootBin, build, opts, pkgDurs, meta, idx, jobs[idx], pkgLocks)
 				if err != nil {
 					mu.Lock()
 					if firstErr == nil {
@@ -727,7 +845,14 @@ func runOverlayWorkers(ctx context.Context, ex gate.Executor, dir, gorootBin str
 					return
 				}
 				statuses[idx] = status
-				ranBins[idx] = ran
+				for judge := range ranJudges {
+					localRan[judge] = true
+				}
+			}
+			ranMu.Lock()
+			defer ranMu.Unlock()
+			for judge := range localRan {
+				ran[judge] = true
 			}
 		}()
 	}
@@ -735,36 +860,107 @@ func runOverlayWorkers(ctx context.Context, ex gate.Executor, dir, gorootBin str
 	if firstErr != nil {
 		return nil, nil, firstErr
 	}
-	for i, ran := range ranBins {
-		if ran {
-			ranPkgs[jobs[i].pkgImport] = true
+	return statuses, ran, nil
+}
+
+func interleave(jobs []overlayJob) []int {
+	var pkgs []string
+	byPkg := map[string][]int{}
+	for i, job := range jobs {
+		if _, ok := byPkg[job.pkgImport]; !ok {
+			pkgs = append(pkgs, job.pkgImport)
+		}
+		byPkg[job.pkgImport] = append(byPkg[job.pkgImport], i)
+	}
+	order := make([]int, 0, len(jobs))
+	for round := 0; len(order) < len(jobs); round++ {
+		for _, pkg := range pkgs {
+			if round < len(byPkg[pkg]) {
+				order = append(order, byPkg[pkg][round])
+			}
 		}
 	}
-	return statuses, ranPkgs, nil
+	return order
 }
 
 func makePkgMutexes(jobs []overlayJob) map[string]*sync.Mutex {
 	locks := make(map[string]*sync.Mutex)
 	for _, job := range jobs {
-		if _, ok := locks[job.pkgImport]; !ok {
-			locks[job.pkgImport] = &sync.Mutex{}
+		for _, judge := range job.judges {
+			if _, ok := locks[judge]; !ok {
+				locks[judge] = &sync.Mutex{}
+			}
 		}
 	}
 	return locks
 }
 
-func executeOneOverlayMutant(ctx context.Context, ex gate.Executor, dir, gorootBin string, build gobuild.Build, compTO, execTO time.Duration, seq int, job overlayJob, pkgMu *sync.Mutex) (string, bool, error) {
+type mutantTally struct {
+	anyBin, compileFailed, killed, capped, timed bool
+}
+
+func (t *mutantTally) add(status string) {
+	switch status {
+	case "KILLED":
+		t.killed = true
+	case "CAPPED":
+		t.capped = true
+	case "TIMED OUT":
+		t.timed = true
+	case "NOT VIABLE":
+		t.compileFailed = true
+	}
+}
+
+func (t mutantTally) status() string {
+	switch {
+	case t.killed:
+		return "KILLED"
+	case t.capped:
+		return "CAPPED"
+	case t.timed:
+		return "TIMED OUT"
+	case t.anyBin:
+		return "LIVED"
+	case t.compileFailed:
+		return "NOT VIABLE"
+	default:
+		return "NOT COVERED"
+	}
+}
+
+func executeOneOverlayMutant(ctx context.Context, ex gate.Executor, dir, gorootBin string, build gobuild.Build, opts OverlayOptions, pkgDurs map[string]time.Duration, meta overlayPkgMeta, seq int, job overlayJob, locks map[string]*sync.Mutex) (string, map[string]bool, error) {
+	ran := map[string]bool{}
+	if len(job.judges) == 0 {
+		return "NOT COVERED", ran, nil
+	}
+	var tally mutantTally
+	for j, judge := range job.judges {
+		status, ranJudge, err := judgeOneMutant(ctx, ex, dir, gorootBin, build, opts, pkgDurs, meta, seq, j, job, judge, locks[judge])
+		if err != nil {
+			return "", ran, err
+		}
+		if ranJudge {
+			ran[judge] = true
+			tally.anyBin = true
+		}
+		tally.add(status)
+	}
+	return tally.status(), ran, nil
+}
+
+func judgeOneMutant(ctx context.Context, ex gate.Executor, dir, gorootBin string, build gobuild.Build, opts OverlayOptions, pkgDurs map[string]time.Duration, meta overlayPkgMeta, seq, judgeIdx int, job overlayJob, judge string, lock *sync.Mutex) (string, bool, error) {
+	pkgDur := pkgDurs[judge]
+	compTO := scaledTimeout(pkgDur, opts.TimeoutCoeff, opts.MinCompileTimeout)
+	execTO := scaledTimeout(pkgDur, opts.TimeoutCoeff, opts.MinTimeout)
 	cctx, cancelCompile := context.WithTimeout(ctx, compTO)
-	defer cancelCompile()
-	binPath := filepath.Join(filepath.Dir(job.overlayPath), fmt.Sprintf("mut-%d%s", seq, testBinExt(build)))
-	defer func() {
-		_ = os.Remove(binPath) //nolint:errcheck // best-effort cleanup in MkdirTemp removed on function exit
-	}()
+	binPath := filepath.Join(filepath.Dir(job.overlayPath), fmt.Sprintf("mut-%d-%d%s", seq, judgeIdx, testBinExt(build)))
 	compileRes, err := ex.Run(cctx, gate.Cmd{
 		Dir:  dir,
-		Argv: []string{"go", "test", "-vet=off", "-overlay=" + job.overlayPath, "-c=true", "-o", binPath, job.pkgImport},
+		Argv: []string{"go", "test", "-vet=off", "-overlay=" + job.overlayPath, "-c=true", "-o", binPath, judge},
 		Env:  build.Env(),
 	})
+	cancelCompile()
 	if err := checkMutantCompileOutcome(ctx, cctx, job, compTO, compileRes, err); err != nil {
 		return "", false, err
 	}
@@ -772,13 +968,15 @@ func executeOneOverlayMutant(ctx context.Context, ex gate.Executor, dir, gorootB
 		return "NOT VIABLE", false, nil
 	}
 	if _, statErr := os.Stat(binPath); errors.Is(statErr, os.ErrNotExist) {
-		return "NOT COVERED", false, nil
+		return "", false, nil
 	}
-	runDir := job.pkgDir
+	runDir := meta.pkgDirs[judge]
 	if runDir == "" {
 		runDir = filepath.Dir(job.overlayPath)
 	}
-	status, err := runLockedCompiledBinary(ctx, pkgMu, ex, runDir, binPath, gorootBin, build, execTO, fmt.Sprintf("mutant %s:%d", job.rel, job.line))
+	status, err := runLockedCompiledBinary(ctx, lock, ex, runDir, binPath, gorootBin, build, execTO, opts.MaxRSSMB, fmt.Sprintf("mutant %s:%d judged by %s", job.rel, job.line, judge))
+	//nolint:errcheck // best-effort cleanup in MkdirTemp removed on function exit
+	os.Remove(binPath)
 	if err != nil {
 		return "", true, err
 	}
@@ -790,7 +988,7 @@ func checkMutantCompileOutcome(ctx, cctx context.Context, job overlayJob, compTO
 		return ctx.Err()
 	}
 	if errors.Is(cctx.Err(), context.DeadlineExceeded) {
-		return fmt.Errorf("compile mutant %s:%d timed out after %s", job.rel, job.line, compTO)
+		return fmt.Errorf("compile mutant %s:%d: %w after %s", job.rel, job.line, ErrCompileTimedOut, compTO)
 	}
 	if err != nil {
 		return fmt.Errorf("compile mutant %s:%d: %w", job.rel, job.line, err)
@@ -798,13 +996,13 @@ func checkMutantCompileOutcome(ctx, cctx context.Context, job overlayJob, compTO
 	return nil
 }
 
-func runLockedCompiledBinary(ctx context.Context, mu *sync.Mutex, ex gate.Executor, runDir, binPath, gorootBin string, build gobuild.Build, execTO time.Duration, label string) (string, error) {
+func runLockedCompiledBinary(ctx context.Context, mu *sync.Mutex, ex gate.Executor, runDir, binPath, gorootBin string, build gobuild.Build, execTO time.Duration, maxRSSMB int, label string) (string, error) {
 	mu.Lock()
 	defer mu.Unlock()
-	return runCompiledTestBinary(ctx, ex, runDir, binPath, gorootBin, build, execTO, label)
+	return runCompiledTestBinary(ctx, ex, runDir, binPath, gorootBin, build, execTO, maxRSSMB, label)
 }
 
-func runCompiledTestBinary(ctx context.Context, ex gate.Executor, runDir, binPath, gorootBin string, build gobuild.Build, execTO time.Duration, label string) (string, error) {
+func runCompiledTestBinary(ctx context.Context, ex gate.Executor, runDir, binPath, gorootBin string, build gobuild.Build, execTO time.Duration, maxRSSMB int, label string) (string, error) {
 	mctx, cancel := context.WithTimeout(ctx, execTO)
 	defer cancel()
 	strip, env := testBinaryEnv(build, gorootBin)
@@ -813,9 +1011,13 @@ func runCompiledTestBinary(ctx context.Context, ex gate.Executor, runDir, binPat
 		Argv:     []string{binPath, "-test.failfast", "-test.paniconexit0", "-test.timeout=" + execTO.String()},
 		Env:      env,
 		StripEnv: strip,
+		MaxRSSMB: maxRSSMB,
 	})
 	if ctx.Err() != nil {
 		return "", ctx.Err()
+	}
+	if res.Capped {
+		return "CAPPED", nil
 	}
 	if errors.Is(mctx.Err(), context.DeadlineExceeded) {
 		return "TIMED OUT", nil

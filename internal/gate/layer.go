@@ -5,6 +5,11 @@ import (
 	"fmt"
 	"sort"
 	"sync"
+
+	"github.com/Hedronite/go-tops/internal/gobuild"
+
+	"github.com/Hedronite/go-tops/internal/lawpass"
+	"github.com/Hedronite/go-tops/internal/report"
 )
 
 // Layer is one gate of §3.1 or one class layer of §7.
@@ -35,6 +40,14 @@ func hasCommand(l Layer) bool {
 	return !ok || c.HasCommand()
 }
 
+// Skipper is implemented by a layer that can find that it may not run here,
+// such as the benchmark gate on a host that is not the named one (§7). The
+// runner, which alone decides a skip, asks before it runs the layer. An empty
+// reason means the layer runs.
+type Skipper interface {
+	SkipHere(env *Env) string
+}
+
 // Preflighter is implemented by a layer that can find, before any layer runs,
 // that the run cannot start: a lock mismatch (*LockError, exit 2) or an
 // environment fault such as a missing C compiler (*EnvError, exit 3).
@@ -49,11 +62,27 @@ type Env struct {
 	Base   string
 	Exec   Executor
 	Tools  Resolver
+	// Build is the run's gobuild.Build, set by the tests layer; zero before it
+	// runs, which a reader may take as the environment's own build.
+	Build gobuild.Build
+	// MaxTier is the run's range; MutationShards and FirstRecord are its tier 2
+	// options (Options).
+	MaxTier        int
+	MutationShards string
+	FirstRecord    bool
+	// RatchetLaws holds ApplicableJudged for baseline/ratchet parity (§6.7, M5 G2).
+	RatchetLaws report.Laws
+	// RatchetLawRefusals holds per-file law refusal counts for the ledger (M5 G5).
+	RatchetLawRefusals map[string]map[string]int
+	// RatchetLawFindings holds the law pass's own findings, with positions: the
+	// gate's ledger measure subtracts exactly these from the adopter lint's
+	// findings, so a run and a ledger write measure the same rows (M5-R9 F2, R4).
+	RatchetLawFindings []lawpass.LintIssue
 }
 
 // order is the §3.1 gate order. A registered layer takes its place here; one
 // not listed runs after them, in registration order.
-var order = []string{"hygiene", "tests", "coverage", "crap", "mutation", "allocs", "fuzz", "stress", "bench"}
+var order = []string{"hygiene", "tests", "coverage", "crap", "mutation", "allocs", "fuzz", "stress", "bench", "reproducible", "binary-vuln", "api-compat", "sbom-sig"}
 
 var (
 	mu       sync.Mutex

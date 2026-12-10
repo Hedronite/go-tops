@@ -45,7 +45,9 @@ type Ledger struct {
 	Nolint     Counts // suppressions.nolint
 	Ack        Counts // suppressions.ack
 	Exemptions int
-	Survivors  map[string]int
+	// Survivors is the tier 2 kind. Nil means it is not recorded; once recorded
+	// it stays, empty or not (§6.7).
+	Survivors map[string]int
 }
 
 // Regression is one accepted regression, written by --accept-regression. Kind
@@ -92,6 +94,12 @@ type File struct {
 	Ledger      Ledger
 	JudgedLaws  int
 	Regressions []Regression
+	// Judged are the IDs of the laws the writing run judged, sorted. Nil is a
+	// file written before protocol 0.5.0 (§6.7).
+	Judged []string
+	// SurvivorsTimedOut are the timed_out_keys of the run that last wrote the
+	// survivors kind: the one allowance of the check its provisional record gets.
+	SurvivorsTimedOut []string
 }
 
 // RefusalError is a request the ledger rules refuse: nothing was written. The
@@ -110,6 +118,9 @@ type wire struct {
 	JudgedLaws  *int         `json:"judged_laws"`
 	Ledger      *wireLedger  `json:"ledger"`
 	Regressions []wireRecord `json:"regressions"`
+
+	Judged            []string `json:"judged"`
+	SurvivorsTimedOut []string `json:"survivors_timed_out"`
 }
 
 type wireBuild struct {
@@ -200,11 +211,14 @@ func (w wire) file() File {
 		Build:       Build{GOOS: *b.GOOS, GOARCH: *b.GOARCH, Tags: *b.Tags, CGOEnabled: *b.CGOEnabled},
 		Ledger:      w.Ledger.ledger(),
 		Regressions: recordsOf(w.Regressions),
+
+		Judged:            w.Judged,
+		SurvivorsTimedOut: nonEmptyList(w.SurvivorsTimedOut),
 	}
 }
 
 func (l *wireLedger) ledger() Ledger {
-	out := Ledger{Functions: nonEmpty(l.Functions), Packages: packagesOf(l.Packages), Findings: nonEmptyCounts(l.Findings), Laws: nonEmptyCounts(l.Laws), Exemptions: l.Exemptions, Survivors: nonEmpty(l.Survivors)}
+	out := Ledger{Functions: nonEmpty(l.Functions), Packages: packagesOf(l.Packages), Findings: nonEmptyCounts(l.Findings), Laws: nonEmptyCounts(l.Laws), Exemptions: l.Exemptions, Survivors: l.Survivors}
 	if s := l.Suppressions; s != nil {
 		out.Nolint, out.Ack = nonEmptyCounts(s.Nolint), nonEmptyCounts(s.Ack)
 	}
@@ -235,6 +249,13 @@ func nonEmpty[V any](m map[string]V) map[string]V {
 		return nil
 	}
 	return m
+}
+
+func nonEmptyList(l []string) []string {
+	if len(l) == 0 {
+		return nil
+	}
+	return l
 }
 
 func nonEmptyCounts(c Counts) Counts {
@@ -340,13 +361,34 @@ func ledgerNode(l Ledger) node {
 		{"functions", obj(fns...)},
 		{"laws", countsNode(l.Laws)},
 		{"packages", obj(pkgs...)},
-		{"survivors", obj(surv...)},
+		{"survivors", survivorsNode(l.Survivors, surv)},
 		{"suppressions", obj(kid{"ack", countsNode(l.Ack)}, kid{"nolint", countsNode(l.Nolint)})},
 	}
 	if l.Exemptions > 0 {
 		kids = append(kids, kid{"exemptions", lit(strconv.Itoa(l.Exemptions))})
 	}
 	return obj(kids...)
+}
+
+// survivorsNode keeps the key of a recorded kind that holds nothing, so that a
+// run which found no survivor is not read as a run that never happened (§6.7).
+func survivorsNode(recorded map[string]int, entries []kid) node {
+	if recorded != nil && len(entries) == 0 {
+		return lit("{}")
+	}
+	return obj(entries...)
+}
+
+// timedOutBlock is the survivors_timed_out member, one key per line.
+func timedOutBlock(keys []string) string {
+	if len(keys) == 0 {
+		return ""
+	}
+	var quoted []string
+	for _, k := range sortedUnique(keys) {
+		quoted = append(quoted, "    "+quote(k))
+	}
+	return ",\n  \"survivors_timed_out\": [\n" + strings.Join(quoted, ",\n") + "\n  ]"
 }
 
 // Marshal writes the file as it is committed: keys sorted at every level, one
@@ -363,6 +405,7 @@ func Marshal(f File) []byte {
 		tags = append(tags, quote(tag))
 	}
 	b.WriteString("    \"tags\": [" + strings.Join(tags, ", ") + "]\n  },\n")
+	b.WriteString(judgedBlock(f.Judged))
 	b.WriteString("  \"judged_laws\": " + strconv.Itoa(f.JudgedLaws) + ",\n  \"ledger\": ")
 	emit(&b, "  ", ledgerNode(f.Ledger))
 	if recs := sortedRecords(f.Regressions); len(recs) > 0 {
@@ -381,8 +424,25 @@ func Marshal(f File) []byte {
 		}
 		b.WriteString("  ]")
 	}
+	b.WriteString(timedOutBlock(f.SurvivorsTimedOut))
 	b.WriteString("\n}\n")
 	return b.Bytes()
+}
+
+// judgedBlock is the judged member, one ID per line; nothing for a file that
+// has none, and an empty array for a run that judged no law.
+func judgedBlock(ids []string) string {
+	switch {
+	case ids == nil:
+		return ""
+	case len(ids) == 0:
+		return "  \"judged\": [],\n"
+	}
+	var quoted []string
+	for _, id := range sortedUnique(ids) {
+		quoted = append(quoted, "    "+quote(id))
+	}
+	return "  \"judged\": [\n" + strings.Join(quoted, ",\n") + "\n  ],\n"
 }
 
 func sortedRecords(in []Regression) []Regression {

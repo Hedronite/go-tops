@@ -2,6 +2,7 @@ package initcmd
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"fmt"
 	"os"
@@ -63,7 +64,7 @@ func (p *printer) Printf(format string, a ...any) { fmt.Fprintf(&p.Builder, form
 
 func run(o Options) (int, string, string) {
 	var out, errp printer
-	code := Run(o, &out, &errp)
+	code := Run(context.Background(), o, &out, &errp)
 	return code, out.String(), errp.String()
 }
 
@@ -102,7 +103,7 @@ func listing(t *testing.T, dir string) []string {
 // The file set of §12.1 and §4.1, for every launch class, and no baseline.
 func TestInitWritesTheDropInSet(t *testing.T) {
 	want := []string{
-		".github/CODEOWNERS", ".github/workflows/go-tops.yml", ".gitignore", ".go-tops/golangci.yml", "AGENTS.md", "GO-TOPS.md",
+		".github/CODEOWNERS", ".github/workflows/go-tops-deep.yml", ".github/workflows/go-tops-release.yml", ".github/workflows/go-tops.yml", ".gitignore", ".go-tops/golangci.yml", "AGENTS.md", "GO-TOPS.md",
 		"go-tops.lock", "go-tops.yaml", "go.mod", "justfile", "tools/go.mod",
 	}
 	for _, class := range launchClasses {
@@ -270,7 +271,7 @@ func TestCrapAndMutationAreOn(t *testing.T) {
 // An existing file is never overwritten without --force, and a refusal writes
 // nothing at all (§12.1).
 func TestExistingFilesAreRefusedWithoutForce(t *testing.T) {
-	for _, victim := range []string{"go-tops.yaml", "go-tops.lock", ".go-tops/golangci.yml", ".github/workflows/go-tops.yml", ".github/CODEOWNERS", "justfile", "GO-TOPS.md"} {
+	for _, victim := range []string{"go-tops.yaml", "go-tops.lock", ".go-tops/golangci.yml", ".github/workflows/go-tops.yml", ".github/workflows/go-tops-deep.yml", ".github/CODEOWNERS", "justfile", "GO-TOPS.md"} {
 		t.Run(victim, func(t *testing.T) {
 			dir := newModule(t, "github.com/acme/demo", "1.26")
 			write(t, dir, victim, "mine\n")
@@ -400,8 +401,9 @@ func TestWorkflowIsThePinnedDropIn(t *testing.T) {
 	if err := yaml.Unmarshal([]byte(text), &wf); err != nil {
 		t.Fatal(err)
 	}
-	if !reflect.DeepEqual(wf.Permissions, map[string]string{"contents": "read"}) {
-		t.Errorf("permissions %v, want contents: read only", wf.Permissions)
+	// pull-requests: read, because the law-row write reads the label (M6c-R10).
+	if !reflect.DeepEqual(wf.Permissions, map[string]string{"contents": "read", "pull-requests": "read"}) {
+		t.Errorf("permissions %v, want contents and pull-requests read only", wf.Permissions)
 	}
 	pin := regexp.MustCompile(`^[^@\s]+@[0-9a-f]{40}$`)
 	for name, j := range wf.Jobs {
@@ -457,7 +459,7 @@ func TestDevelopmentBuildLeavesGotopsOutWithANote(t *testing.T) {
 // its failure is a failure of the run, not of the files (§12.1).
 func TestTidyRunsUnlessOffline(t *testing.T) {
 	var calls []string
-	tidy := func(dir string) error { calls = append(calls, dir); return nil }
+	tidy := func(_ context.Context, dir string) error { calls = append(calls, dir); return nil }
 	dir := newModule(t, "github.com/acme/demo", "1.26")
 	o := opts(dir, "binary-cli")
 	o.Offline, o.Tidy = true, tidy
@@ -472,7 +474,7 @@ func TestTidyRunsUnlessOffline(t *testing.T) {
 	}
 	dir3 := newModule(t, "github.com/acme/demo", "1.26")
 	o3 := opts(dir3, "binary-cli")
-	o3.Offline, o3.Tidy = false, func(string) error { return fmt.Errorf("no network") }
+	o3.Offline, o3.Tidy = false, func(context.Context, string) error { return fmt.Errorf("no network") }
 	if code, _, errs := run(o3); code != ExitFailure || !strings.Contains(errs, "no network") {
 		t.Fatalf("a tidy failure must exit %d, got %d:\n%s", ExitFailure, code, errs)
 	}
@@ -529,7 +531,7 @@ func TestInitPrintsTheBaselineNextStep(t *testing.T) {
 			next = l
 		}
 	}
-	for _, want := range []string{"gotops baseline --init", "ledger leg", "commit", ".go-tops/baseline.json"} {
+	for _, want := range []string{"gotops baseline --init", "ledger leg", "commit", ".go-tops/baseline.json", "exits 2"} {
 		if !strings.Contains(next, want) {
 			t.Errorf("the next-step line %q lacks %q\n%s", next, want, out)
 		}

@@ -13,11 +13,11 @@ func renderPlan(cfg Config, opts Options, plan []planned, results []laws.Result)
 	fmt.Fprintf(&b, "gotops gate --dry-run: %s, class %s, max tier %d. Nothing ran.\n", cfg.Module, cfg.Class, opts.MaxTier)
 	for _, p := range plan {
 		state := "out of range"
-		switch {
-		case p.inRange && !p.enabled():
-			state = "skip: " + p.cfg.Reason
-		case p.inRange:
+		if p.inRange {
 			state = "would run"
+			if reason, skipped := p.skip(&Env{Config: cfg}); skipped {
+				state = "skip: " + reason
+			}
 		}
 		fmt.Fprintf(&b, "  %-12s tier %d  %s\n", p.layer.ID(), p.layer.Tier(), state)
 	}

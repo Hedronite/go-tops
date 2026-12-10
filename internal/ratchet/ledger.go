@@ -49,6 +49,8 @@ type Ledger struct {
 	Survivors   map[string]int
 	JudgedLaws  int
 	Regressions []Regression
+	// SurvivorsTimedOut moves only through a survivors write (§6.7).
+	SurvivorsTimedOut []string
 }
 
 // FromFile is the judge's view of a parsed baseline file.
@@ -59,6 +61,7 @@ func FromFile(f baseline.File) *Ledger {
 		Findings: l.Findings, Laws: l.Laws, Nolint: l.Nolint, Ack: l.Ack,
 		Exemptions: l.Exemptions, Survivors: l.Survivors,
 		JudgedLaws: f.JudgedLaws, Regressions: f.Regressions,
+		SurvivorsTimedOut: f.SurvivorsTimedOut,
 	}
 }
 
@@ -71,6 +74,7 @@ func (l *Ledger) File() baseline.File {
 			Nolint: l.Nolint, Ack: l.Ack, Exemptions: l.Exemptions, Survivors: l.Survivors,
 		},
 		JudgedLaws: l.JudgedLaws, Regressions: l.Regressions,
+		SurvivorsTimedOut: l.SurvivorsTimedOut,
 	}
 }
 

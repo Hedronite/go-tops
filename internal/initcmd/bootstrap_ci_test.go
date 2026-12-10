@@ -4,6 +4,7 @@ package initcmd
 
 import (
 	"bytes"
+	"context"
 	"fmt"
 	"os"
 	"os/exec"
@@ -70,8 +71,12 @@ type workflowRun struct {
 
 var exprRe = regexp.MustCompile(`\$\{\{\s*([a-z_.]+)\s*\}\}`)
 
+// labelsExpr is the one expression with a function that the workflow reads.
+const labelsExpr = "${{ toJson(github.event.pull_request.labels.*.name) }}"
+
 // resolve replaces each ${{ name }} of a value with its value in the run.
 func (w *workflowRun) resolve(v string) string {
+	v = strings.ReplaceAll(v, labelsExpr, w.ctx[labelsExpr])
 	return exprRe.ReplaceAllStringFunc(v, func(m string) string {
 		name := exprRe.FindStringSubmatch(m)[1]
 		if out, ok := strings.CutPrefix(name, "steps."); ok {
@@ -169,7 +174,7 @@ func (w *workflowRun) script(s step, name string) {
 	for k, v := range s.Env {
 		env = append(env, k+"="+w.resolve(v))
 	}
-	cmd := exec.Command("bash", "-e", "-c", s.Run)
+	cmd := exec.CommandContext(context.Background(), "bash", "-e", "-c", s.Run)
 	cmd.Dir, cmd.Env = w.dir, env
 	var buf bytes.Buffer
 	cmd.Stdout, cmd.Stderr = &buf, &buf
@@ -207,8 +212,15 @@ func (w *workflowRun) did(name string) bool {
 	return false
 }
 
-// pullRequestRun runs the ubuntu leg's steps of the job for a pull_request.
+// pullRequestRun runs the ubuntu leg's steps of the job for an unlabeled
+// pull_request.
 func pullRequestRun(t *testing.T, dir, shim, temp string, skip map[string]bool) *workflowRun {
+	t.Helper()
+	return labeledRun(t, dir, shim, temp, skip, "[]", "adopt the gate")
+}
+
+// labeledRun is pullRequestRun for a pull request with these labels and title.
+func labeledRun(t *testing.T, dir, shim, temp string, skip map[string]bool, labels, title string) *workflowRun {
 	t.Helper()
 	platform := "linux-amd64"
 	if runtime.GOOS == "darwin" {
@@ -219,6 +231,7 @@ func pullRequestRun(t *testing.T, dir, shim, temp string, skip map[string]bool) 
 		ctx: map[string]string{
 			"matrix.leg": "ubuntu", "github.event_name": "pull_request", "matrix.lint_platform": platform,
 			"matrix.go": strings.TrimPrefix(toolchain, "go"), "github.base_ref": "main",
+			"github.event.pull_request.title": title, labelsExpr: labels,
 		},
 		outputs:  map[string]map[string]string{},
 		artifact: map[string]string{},
@@ -232,7 +245,7 @@ func pullRequestRun(t *testing.T, dir, shim, temp string, skip map[string]bool) 
 // sh runs a command in dir and fails the test unless it succeeds.
 func sh(t *testing.T, dir string, env []string, name string, args ...string) string {
 	t.Helper()
-	cmd := exec.Command(name, args...)
+	cmd := exec.CommandContext(context.Background(), name, args...)
 	cmd.Dir = dir
 	cmd.Env = append(os.Environ(), env...)
 	out, err := cmd.CombinedOutput()
@@ -348,8 +361,11 @@ func TestFirstLedgerBootstrapOnAPullRequest(t *testing.T) {
 	if second.failed != "" {
 		t.Fatalf("run 2 failed at %q after the ledger was committed; ran: %v", second.failed, second.ran)
 	}
-	if got := second.outputs["status"]["code"]; got != "1" {
-		t.Errorf("baseline --status exited %q with a ledger present, want 1", got)
+	// The ledger records no survivors kind yet, so that write is due. Only the
+	// deep workflow waits for it: this one proceeds.
+	got := second.outputs["status"]
+	if got["code"] != "0" || got["state"] != "survivors-due" || got["action"] != "proceed" {
+		t.Errorf("baseline --status step with a ledger present: %v, want 0, survivors-due, proceed", got)
 	}
 	if !second.did("judge the gate") || second.did("write the first ledger") {
 		t.Errorf("run 2 ran %v: it must judge the gate and write no ledger", second.ran)

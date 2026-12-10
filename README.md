@@ -10,7 +10,7 @@ A written spec, a JSON Schema, per-class profiles, and a thin orchestrator (`got
 <p align="center">
   <a href="https://go.dev"><img alt="Go 1.26 language floor" src="https://img.shields.io/badge/go-1.26-00ADD8?style=flat-square&logo=go&logoColor=white&labelColor=0A0A0A" /></a>
   <a href="https://github.com/Hedronite"><img alt="Hedronite" src="https://img.shields.io/badge/org-Hedronite-08ACF0?style=flat-square&logo=github&logoColor=white&labelColor=0A0A0A" /></a>
-  <a href="GO_TOPS.md"><img alt="Protocol 0.4.7" src="https://img.shields.io/badge/protocol-0.4.7-08ACF0?style=flat-square&labelColor=0A0A0A" /></a>
+  <a href="GO_TOPS.md"><img alt="Protocol 1.0.0" src="https://img.shields.io/badge/protocol-1.0.0-08ACF0?style=flat-square&labelColor=0A0A0A" /></a>
   <a href="LICENSE"><img alt="License: MIT OR Apache-2.0" src="https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-08ACF0?style=flat-square&labelColor=0A0A0A" /></a>
   <a href="https://github.com/Hedronite/go-tops/actions/workflows/ci.yml"><img alt="CI workflow: ci" src="https://img.shields.io/github/actions/workflow/status/Hedronite/go-tops/ci.yml?branch=main&style=flat-square&label=ci&labelColor=0A0A0A&color=08ACF0" /></a>
   <a href="https://github.com/Hedronite/go-tops/actions/workflows/docs.yml"><img alt="Docs workflow" src="https://img.shields.io/github/actions/workflow/status/Hedronite/go-tops/docs.yml?branch=main&style=flat-square&label=docs&labelColor=0A0A0A&color=08ACF0" /></a>
@@ -35,15 +35,15 @@ A written spec, a JSON Schema, per-class profiles, and a thin orchestrator (`got
 
 Go-TOPS (Go Testing and Optimization Protocol Suite) is a protocol: a written spec, a JSON Schema, per-class profiles, and the `gotops` CLI that runs the Go tools you already use. This repository is the public kit for that protocol.
 
-It is for authors of Go libraries and binaries, and for the people who own their CI, who want one gate order: hygiene, tests, coverage, CRAP and mutation on the changed lines, then the later layers the class names once those layers land. A legacy repository can adopt it under `ratchet`, where a debt ledger holds the line and counts only fall.
+It is for authors of Go libraries and binaries, and for the people who own their CI, who want one gate order: hygiene, tests, coverage, CRAP and mutation on the changed lines, then the **laws** layer (17 of 43 laws at tier 1 today), with allocation budgets where a repository declares them; and at tier 2, on a schedule, timed fuzzing, stress, benchmark regression and whole-module mutation. A legacy repository can adopt it under `ratchet`, where a debt ledger holds the line and counts only fall.
 
-The package is unreleased (`0.0.0-dev`). There is no git tag and no module version to install. Run `gotops` from this tree. One public repository, [`vigil`](https://github.com/Hedronite/vigil), runs the gate beside its own CI under `ratchet`; the kit is not yet a release you can pin.
+The package is ready for its human `v0.1.0` tag (`0.0.0-dev` until then). Three public repositories, [`vigil`](https://github.com/Hedronite/vigil), [`simplex`](https://github.com/Hedronite/simplex) and [`augur`](https://github.com/Hedronite/augur), run the gate and the deep job beside their own CI under `ratchet`, pinned to the Protocol 1.0.0 kit candidate.
 
 ## Pins
 
 | Plane | Pin | Where |
 | --- | --- | --- |
-| Protocol | 0.4.7 | [`GO_TOPS.md`](GO_TOPS.md), [`go-tops.yaml`](go-tops.yaml), [`go-tops.lock`](go-tops.lock), and the schema `protocol` constants |
+| Protocol | 1.0.0 | [`GO_TOPS.md`](GO_TOPS.md), [`go-tops.yaml`](go-tops.yaml), [`go-tops.lock`](go-tops.lock), and the schema `protocol` constants |
 | Package | 0.0.0-dev | `gotops version`. No tag exists. A release will set this at link time |
 | Language floor | Go 1.26 | [`go.mod`](go.mod) and `toolchain.go_floor` in [`go-tops.yaml`](go-tops.yaml) |
 | Toolchain | go1.27.4 | [`go-tops.lock`](go-tops.lock) |
@@ -59,7 +59,7 @@ go run ./cmd/gotops check
 go run ./cmd/gotops gate
 ```
 
-`check` validates `go-tops.yaml` and `go-tops.lock` against their schemas, then the semantic rules. `gate` runs every enabled layer at tier 1 (hygiene, tests, coverage, CRAP, mutation) and writes `.go-tops/report.json`. This repository's CI runs `go run ./cmd/gotops gate` and then asserts the report.
+`check` validates `go-tops.yaml` and `go-tops.lock` against their schemas, then the semantic rules. `gate` runs every enabled layer at tier 1 (hygiene, tests, coverage, CRAP, mutation, **laws**) and writes `.go-tops/report.json`. This repository's CI runs `go run ./cmd/gotops gate` and then asserts the report, including law bars in §17.
 
 To adopt it in another module, `gotops init --class` accepts `binary-cli`, `binary-service`, or `library-core`, and `gotops baseline --init` writes the first `.go-tops/baseline.json` ledger for the `ratchet` mode. A new configuration has mutation on: a mutant that survives on a changed line fails the gate until a test kills it or `gotops survivors explain` records why it is accepted. The `go-tops-adopt`, `go-tops-gate` and `go-tops-review` skills under [`.agents/skills/`](.agents/skills/) walk an agent through the same steps.
 
@@ -67,21 +67,23 @@ To adopt it in another module, `gotops init --class` accepts `binary-cli`, `bina
 
 | | `go test` and linters alone | This kit |
 | --- | --- | --- |
-| Contract | Docs and tests you arrange | Protocol 0.4.7 and JSON Schemas for the config, the gate report, and the tool lock |
+| Contract | Docs and tests you arrange | Protocol 1.0.0 and JSON Schemas for the config, the gate report, and the tool lock |
 | Class floors | None | Three launch profiles |
-| Orchestrator | You sequence the commands | `gotops` `version`, `check`, `init`, `gate`, `report`, `lock`, `doctor`, `baseline`, `survivors` |
+| Orchestrator | You sequence the commands | `gotops` `version`, `check`, `init`, `gate`, `report`, `lock`, `doctor`, `baseline`, `survivors`, `laws` |
 | CRAP | A separate tool, if any | Native CRAP on every production function: complexity, guard-neutral coverage, exemptions |
 | Mutation | A separate tool, if any | Mutants on the lines a change touches, run by `gotops` itself over `go test -overlay`, with a survivor ledger whose entries expire |
+| Deep layers | Jobs you write | Timed fuzzing, stress, benchmark regression and whole-module mutation at tier 2, in a deep workflow `init` writes; allocation budgets at tier 1 |
+| Laws | Ad hoc `go vet` / linter rules | 17 of 43 laws at tier 1, in-process in `gotops`; kit gates itself under **`enforce: hard`** |
 | Legacy code | All or nothing | `ratchet`: a debt ledger records only what is over the line, and counts only fall |
-| CI on this repo | — | A `gate` job (Linux, macOS, and the language floor) with a report assertion, jobs for the skills, the first-ledger route and the mutation fixture, and docs CI |
+| CI on this repo | — | `gate` (Linux, macOS, language floor), `skills`, `bootstrap`, `mutation`, `law-diff`, `laws-fixtures`, `cheat-suite`, weekly `adoption`, the `go-tops-deep` job, and docs CI |
 
 ### What you do not get
 
 | Claim | Reality |
 | --- | --- |
-| A released module or tag | The package is `0.0.0-dev`. Nothing is published |
-| Whole-module mutation | The gate mutates the changed lines only. The whole-module run is a deep layer (M6) |
-| A laws layer that judges this repo | Analyzer laws land at M5. Until then this repository gates itself under `advisory`, and CI asserts the gates that exist |
+| A released module or tag | The package is ready for the human `v0.1.0` tag; no tag has been pushed by an agent |
+| Whole-module mutation on every change | The merge gate mutates the changed lines only. The whole module runs in the tier 2 deep job, on a schedule or by dispatch |
+| The whole law catalog | Tier 1 judges **17 of 43 laws**. A law that is not judged is reported as not evaluated, never as a pass |
 | A test framework | `gotops` runs `go test` and the pinned tools; it does not replace them |
 
 ## How it works
@@ -92,13 +94,14 @@ Write the oracle from the contract, then the smallest production code that meets
 
 | Path | Role |
 | --- | --- |
-| [`GO_TOPS.md`](GO_TOPS.md) | The protocol, 0.4.7 |
+| [`GO_TOPS.md`](GO_TOPS.md) | The protocol, 1.0.0 |
 | [`schema/`](schema/) | JSON Schemas: configuration, gate report, tool lock, and shared core definitions |
 | [`cmd/gotops/`](cmd/gotops/), [`internal/`](internal/) | The `gotops` CLI: one file per command, and the layers, CRAP, ratchet, runner, lock, report and `init` packages behind them |
 | [`go-tops.yaml`](go-tops.yaml), [`go-tops.lock`](go-tops.lock), [`tools/`](tools/) | This repository gating itself: configuration, tool pins, and module tools |
-| [`.github/workflows/ci.yml`](.github/workflows/ci.yml) | The `gate`, `skills`, `bootstrap` and `mutation` jobs, and a weekly `adoption` job |
+| [`.github/workflows/ci.yml`](.github/workflows/ci.yml) | `gate`, `skills`, `bootstrap`, `mutation`, `law-diff`, `laws-fixtures`, `cheat-suite`, weekly `adoption` |
+| [`.github/workflows/go-tops-deep.yml`](.github/workflows/go-tops-deep.yml) | The deep job: tier 2 on a schedule and by hand |
 | [`profiles/`](profiles/) | Launch profiles |
-| [`calibration/`](calibration/) | The calibration records behind the CRAP caps: the 2026-11 probe and the native CRAP re-measure |
+| [`calibration/`](calibration/) | The calibration records behind the caps and floors: the 2026-11 probe, the native CRAP re-measure and the 2026-12 threshold review |
 | [`.agents/skills/`](.agents/skills/) | The adopt, gate and review skills (mirrored for other agent harnesses) |
 | [`scripts/docs/`](scripts/docs/) | The docs checker that docs CI runs |
 | [`config/AGENTS.template.md`](config/AGENTS.template.md) | The `AGENTS.md` section `gotops init` writes into an adopting repo |
@@ -106,9 +109,11 @@ Write the oracle from the contract, then the smallest production code that meets
 
 ## Status
 
-Draft. Protocol **0.4.7**. Package **0.0.0-dev**. No tag.
+Protocol **1.0.0**. Package **0.0.0-dev**, ready for the human `v0.1.0` tag. No tag has been pushed by an agent.
 
-Milestones M1 to M4 are done. The `gotops` CLI judges hygiene, tests, coverage, native CRAP and diff-scoped mutation at tier 1, and under `ratchet` it holds a legacy repo to a debt ledger. This repository gates itself with `go run ./cmd/gotops gate`, mutation included, and runs `advisory` until the laws layer lands. [`vigil`](https://github.com/Hedronite/vigil), the first adopter, runs the gate beside its own CI under `ratchet`. The laws layer does not run yet, and nothing here is released.
+**M7 is done.** The kit gates itself **`hard`** at tier 1 (17 of 43 laws judged, 0 exemptions) and its deep job runs tier 2. Tier 3 release layers, SARIF/JUnit reports, GoReleaser archives, the Homebrew tap and a Nix flake are in place. The law IDs `G-01`–`G-43` are frozen. The M7 kit merges are G1 `3578da1` (Protocol 0.6.0), G2 `4572315` (M6 carries), G3 `7ccfd5a` (Tier 3 and the release drop-in), G4 `7c54b40` (SARIF/JUnit), G5 `19825cb` (distribution) and G6 `0b4c15b` (Protocol 1.0.0 freeze). Kit `main` `0b4c15b` has green `ci` (47867110903), docs (47867122162) and deep (47867250180).
+
+All three adopters are on Protocol 1.0.0, pinned to `v0.0.0-20261207162932-0b4c15b50e3f`: `simplex` (#55, `8602c7b`, deep 47887074853), `augur` (#26, `9567f9e`, deep 47888656929) and `vigil` (#73, `8bb788c`, deep 47917578814). Vigil's initial deep run found a real boundary-test gap in `internal/signals/note.go:28`, fixed in vigil#74 (`cc55475c`); the re-dispatch is green. That meets §19's 1.0 criterion, including [`calibration/2026-12-m6/`](calibration/2026-12-m6/README.md), which moved no cap or floor.
 
 | Milestone | Contents |
 | --- | --- |
@@ -117,8 +122,19 @@ Milestones M1 to M4 are done. The `gotops` CLI judges hygiene, tests, coverage, 
 | **M2** CRAP and ratchet (done) | Native CRAP: complexity, guard-neutral coverage, exemptions; `baseline` and the ratchet judge; Go-TOPS gates itself with CRAP on |
 | **M3** first adopter (done) | `vigil` gated under `ratchet`; the first ledger written on the pull request; the adopt, gate and review skills |
 | **M4** mutation (done) | An external-engine adapter judged on gotops' own diff, the survivor ledger, mutation on in this repository and in `vigil` |
-| M5 (next) | Laws v0.1: 16 of 43 laws judged by analyzers; the kit switches its own gate to `hard` |
-| M6–M7 | Deep layers and the second and third adopters; the release tier and protocol 1.0 |
+| **M5** laws and custody (done) | Protocol 0.4.7 and errata 1–3; the ✓ laws at tier 1; `gotops laws`; the law ratchet and acks; the `held` verdict; `/laws/` custody in CI; the kit under `enforce: hard` |
+| **M6** deep layers, second and third adopters (done) | The leak law G-42; fuzz, stress, benchmark and allocation layers; whole-module mutation, the survivor ledger and the deep job; `simplex` and `augur` adopted; the threshold review |
+| **M7** release tier and 1.0 (done) | Tier 3, SARIF/JUnit, distribution through `go tool`, binaries, Homebrew and Nix; law IDs frozen, Protocol 1.0.0 declared; all three adopters re-pinned |
+
+### After 1.0
+
+The M6 carries are closed. Future work, not part of the 1.0 release:
+
+- Judge the remaining catalog laws beyond `G-22` and `G-35` (Laws v0.2+).
+- Sync the shared `tops-core` definitions when the build-room spec lands.
+- Recalibrate the `library-core` cap once a real Go library adopter exists.
+- Turn on `layers.bench` on a dedicated benchmark host.
+- Fix the minor `go-tops-release.yml` `# v4.6.2` comment nit in the kit template.
 
 The full roadmap is in [`GO_TOPS.md` §19](GO_TOPS.md#19-roadmap). Version history is in [`CHANGELOG.md`](CHANGELOG.md).
 

@@ -12,10 +12,12 @@ type Measure struct {
 	Functions  map[string]float64 // CRAP score of each function over the cap
 	Packages   map[string]Package // each package under the coverage floor
 	Findings   Counts             // lint findings no law maps, per linter and file
+	Laws       Counts             // law refusals, per law ID and file
 	Nolint     Counts             // //nolint comments, per linter and file
 	Ack        Counts             // //tops:ack comments and acks.yaml entries, per law and file
 	Exemptions int                // live exemption records
 	JudgedLaws int                // laws the run judged
+	Judged     []string           // their IDs, sorted; Init records them
 	Build      Build              // the build the run measured; Init records it
 }
 
@@ -32,6 +34,7 @@ const (
 	kindAck           = "suppressions.ack"
 	kindExemptions    = "exemptions"
 	kindSurvivors     = "survivors"
+	kindTimedOut      = "survivors_timed_out"
 	kindJudgedLaws    = "judged_laws"
 	keyExemptions     = "exemptions"
 	keyJudgedLaws     = "judged_laws"
@@ -78,6 +81,11 @@ func flat(f File) map[ekey]float64 {
 	}
 	if l.Exemptions > 0 {
 		out[ekey{kindExemptions, keyExemptions}] = float64(l.Exemptions)
+	}
+	// The list of timed-out keys moves as one number, named by its digest, so
+	// that a change to it is a change that needs a record (§6.7).
+	if n := len(f.SurvivorsTimedOut); n > 0 {
+		out[ekey{kindTimedOut, listDigest(f.SurvivorsTimedOut)}] = float64(n)
 	}
 	return out
 }
@@ -154,7 +162,8 @@ func putSurvivor(l *Ledger, _ map[ekey]float64, k ekey, v float64) {
 // trip through the flat form copies every map and drops counts of zero.
 func (m Measure) asFile() File {
 	return unflat(flat(File{JudgedLaws: m.JudgedLaws, Ledger: Ledger{
-		Functions: m.Functions, Packages: m.Packages, Findings: m.Findings, Nolint: m.Nolint, Ack: m.Ack, Exemptions: m.Exemptions,
+		Functions: m.Functions, Packages: m.Packages, Findings: m.Findings, Laws: m.Laws,
+		Nolint: m.Nolint, Ack: m.Ack, Exemptions: m.Exemptions,
 	}}), nil)
 }
 
@@ -162,6 +171,7 @@ func (m Measure) asFile() File {
 func Init(m Measure) File {
 	f := m.asFile()
 	f.Build = m.Build
+	f.Judged = slices.Clone(m.Judged)
 	return f
 }
 
@@ -178,8 +188,8 @@ func Lower(old File, m Measure) File {
 	fo, fm := flat(old), flat(m.asFile())
 	out := map[ekey]float64{}
 	for k, ov := range fo {
-		if k.kind == kindLaws || k.kind == kindSurvivors {
-			out[k] = ov
+		if k.kind == kindSurvivors || k.kind == kindTimedOut {
+			out[k] = ov // survivors are fed by the mutation run, not by this measure
 			continue
 		}
 		mv, measured := fm[k]
@@ -190,6 +200,7 @@ func Lower(old File, m Measure) File {
 	}
 	f := unflat(out, prune(old.Regressions, out))
 	f.Build = old.Build
+	carry(&f, old)
 	return f
 }
 
@@ -268,6 +279,8 @@ func Accept(old File, m Measure, reason, owner string) (File, error) {
 	}
 	out := unflat(fl, sortedRecords(recs))
 	out.Build = old.Build
+	carry(&out, old)
+	out.Judged = withJudged(old.Judged, m.Judged)
 	return out, nil
 }
 
@@ -312,6 +325,11 @@ func Raised(old, cur File) []Change {
 	fo, fc := flat(old), flat(cur)
 	var out []Change
 	for k, cv := range fc {
+		// A base without the survivors kind has nothing to raise: the change that
+		// first records it is its first ledger (§6.7).
+		if old.Ledger.Survivors == nil && (k.kind == kindSurvivors || k.kind == kindTimedOut) {
+			continue
+		}
 		ov, had := fo[k]
 		switch {
 		case !had:
@@ -461,5 +479,6 @@ func recordIsOf(kind Kind, recordKind string) bool {
 func copyFile(f File) File {
 	out := unflat(flat(f), append([]Regression(nil), f.Regressions...))
 	out.Build = f.Build
+	carry(&out, f)
 	return out
 }

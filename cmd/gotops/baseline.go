@@ -19,9 +19,14 @@ import (
 	"github.com/Hedronite/go-tops/internal/crap"
 	"github.com/Hedronite/go-tops/internal/gate"
 	"github.com/Hedronite/go-tops/internal/gobuild"
+	"github.com/Hedronite/go-tops/internal/lawpass"
+	"github.com/Hedronite/go-tops/internal/laws"
 	"github.com/Hedronite/go-tops/internal/layers/tests"
 	"github.com/Hedronite/go-tops/internal/report"
 )
+
+// testLawPass is set by baseline tests to stub the law lint pass.
+var testLawPass func(context.Context, *gate.Env) (lawpass.LintResult, error)
 
 func init() {
 	cli.Register(cli.Command{
@@ -34,8 +39,12 @@ func init() {
 const baselineUsage = `usage: gotops baseline --init
        gotops baseline
        gotops baseline --accept-regression --reason TEXT --owner HANDLE
+       gotops baseline --accept-regression --new-laws --reason TEXT --owner HANDLE
        gotops baseline --rename OLD NEW
        gotops baseline --status [--base REF]
+       gotops baseline --init --kind survivors [--mutation-shards DIR]
+       gotops baseline --kind survivors [--mutation-shards DIR]
+       gotops baseline --kind survivors --accept-regression --reason TEXT --owner HANDLE
 
 The only command that writes .go-tops/baseline.json (GO_TOPS.md §6.7).
   --init                 measure and write the first ledger: the feeding layers run and
@@ -50,15 +59,27 @@ The only command that writes .go-tops/baseline.json (GO_TOPS.md §6.7).
                          ledger, and lower judged_laws, each recorded under
                          regressions with --reason (three words or more) and --owner.
                          The PR carries the protocol-change label.
+                         With --new-laws it records only the rows of the laws the
+                         run judges and the ledger's judged list does not hold,
+                         adds those IDs and raises judged_laws; nothing else
+                         changes. Only under enforce: ratchet.
   --rename OLD NEW       rewrite one function or package key and never a value. Refused
                          unless OLD has vanished from the code and NEW exists.
-  --status               write nothing: print one JSON line saying whether a first ledger is
-                         due, which is when neither the diff base (--base, default
-                         origin/main) nor the tree has one. Exit 0 when it is due, 1 when
-                         it is not (present, deleted, or not-ratchet: only enforce: ratchet reads a
-                         ledger), 2 when the base cannot be
-                         read (a shallow clone, an unknown ref, a copy that does not
-                         parse) or the configuration is invalid.
+  --kind survivors       write the tier 2 survivors kind from a whole-module mutation
+                         run on the ledger build, or from the shard results under
+                         --mutation-shards: --init records it, a plain write lowers it,
+                         --accept-regression raises it. No other kind changes.
+  --status               write nothing: print one JSON line saying whether a write is
+                         due. Its state, with exit 0, is first-ledger-due (enforce:
+                         ratchet, and neither the diff base, --base, default
+                         origin/main, nor the tree has a ledger), law-rows-due (enforce:
+                         ratchet, and the class has a judged law the ledger's judged
+                         list does not hold; "laws" names them) or survivors-due (the
+                         mutation gate is on and the ledger records no survivors kind,
+                         under ratchet or hard); or present, deleted or not-ratchet,
+                         with exit 1. Exit 2 when the base cannot be read (a shallow
+                         clone, an unknown ref, a copy that does not parse) or the
+                         configuration is invalid.
 Every write is refused under enforce: advisory.
 Exit codes:
   0  written, or nothing to change
@@ -67,6 +88,9 @@ Exit codes:
   2  usage error, invalid configuration, or a missing or invalid ledger
   3  environment error
 `
+
+// defaultLedgerRel is the baseline's path unless go-tops.yaml names another.
+const defaultLedgerRel = ".go-tops/baseline.json"
 
 // Exit codes of the command (§12.2): a refusal is 1, a usage error or an invalid
 // custody is 2, an environment error is 3.
@@ -108,40 +132,60 @@ var (
 
 type baselineArgs struct {
 	init, accept, rename bool
-	status               bool
+	status, newLaws      bool
 	reason, owner, base  string
 	oldKey, newKey       string
+	kind, shards         string
 }
 
 // newArgSet registers the flags of the command on a.
-func newArgSet(a *baselineArgs, kind *string) *flag.FlagSet {
+func newArgSet(a *baselineArgs) *flag.FlagSet {
 	set := flag.NewFlagSet("baseline", flag.ContinueOnError)
 	set.SetOutput(io.Discard)
 	set.BoolVar(&a.init, "init", false, "")
 	set.BoolVar(&a.accept, "accept-regression", false, "")
 	set.BoolVar(&a.rename, "rename", false, "")
 	set.BoolVar(&a.status, "status", false, "")
+	set.BoolVar(&a.newLaws, "new-laws", false, "")
 	set.StringVar(&a.base, "base", "", "")
 	set.StringVar(&a.reason, "reason", "", "")
 	set.StringVar(&a.owner, "owner", "", "")
-	set.StringVar(kind, "kind", "", "")
+	set.StringVar(&a.kind, "kind", "", "")
+	set.StringVar(&a.shards, "mutation-shards", "", "")
 	return set
 }
 
 // argRule says what is wrong with a set of arguments: nil when nothing is.
-type argRule func(a baselineArgs, kind string, rest []string) error
+type argRule func(a baselineArgs, rest []string) error
 
 // argRules are the rules of the command line, in the order they are checked.
-var argRules = []argRule{ruleKind, ruleOneMode, ruleRenameKeys, ruleNoStrays, ruleAcceptFlagsOnly, ruleBaseOnly, ruleAcceptFlags}
+var argRules = []argRule{ruleKind, ruleNewLaws, ruleOneMode, ruleRenameKeys, ruleNoStrays, ruleAcceptFlagsOnly, ruleBaseOnly, ruleAcceptFlags}
 
-func ruleKind(_ baselineArgs, kind string, _ []string) error {
-	if kind != "" {
-		return fmt.Errorf("--kind %s: the survivors kind is recorded from a tier 2 run, which lands at M6", kind)
+func ruleKind(a baselineArgs, _ []string) error {
+	switch {
+	case a.kind != "" && a.kind != survivorsKind:
+		return fmt.Errorf("--kind %s: the one kind with a write of its own is survivors", a.kind)
+	case a.kind != "" && (a.rename || a.status):
+		return errors.New("--kind goes with --init, --accept-regression or a plain write")
+	case a.kind == "" && a.shards != "":
+		return errors.New("--mutation-shards belongs to --kind survivors")
 	}
 	return nil
 }
 
-func ruleOneMode(a baselineArgs, _ string, _ []string) error {
+// ruleNewLaws: --new-laws narrows --accept-regression to the rows of laws,
+// which the survivors write does not have.
+func ruleNewLaws(a baselineArgs, _ []string) error {
+	switch {
+	case a.newLaws && !a.accept:
+		return errors.New("--new-laws goes with --accept-regression")
+	case a.newLaws && a.kind != "":
+		return errors.New("--new-laws records law rows and --kind survivors does not; give one")
+	}
+	return nil
+}
+
+func ruleOneMode(a baselineArgs, _ []string) error {
 	modes := 0
 	for _, on := range []bool{a.init, a.accept, a.rename, a.status} {
 		if on {
@@ -154,28 +198,28 @@ func ruleOneMode(a baselineArgs, _ string, _ []string) error {
 	return nil
 }
 
-func ruleRenameKeys(a baselineArgs, _ string, rest []string) error {
+func ruleRenameKeys(a baselineArgs, rest []string) error {
 	if a.rename && len(rest) != 2 {
 		return errors.New("--rename takes the old key and the new key")
 	}
 	return nil
 }
 
-func ruleNoStrays(a baselineArgs, _ string, rest []string) error {
+func ruleNoStrays(a baselineArgs, rest []string) error {
 	if !a.rename && len(rest) > 0 {
 		return fmt.Errorf("unexpected argument %q", rest[0])
 	}
 	return nil
 }
 
-func ruleAcceptFlagsOnly(a baselineArgs, _ string, _ []string) error {
+func ruleAcceptFlagsOnly(a baselineArgs, _ []string) error {
 	if !a.accept && (a.reason != "" || a.owner != "") {
 		return errors.New("--reason and --owner belong to --accept-regression")
 	}
 	return nil
 }
 
-func ruleBaseOnly(a baselineArgs, _ string, _ []string) error {
+func ruleBaseOnly(a baselineArgs, _ []string) error {
 	if !a.status && a.base != "" {
 		return errors.New("--base belongs to --status")
 	}
@@ -184,7 +228,7 @@ func ruleBaseOnly(a baselineArgs, _ string, _ []string) error {
 
 // ruleAcceptFlags is the ledger's own rule for a reason and an owner, so the
 // command and the write cannot disagree.
-func ruleAcceptFlags(a baselineArgs, _ string, _ []string) error {
+func ruleAcceptFlags(a baselineArgs, _ []string) error {
 	if a.accept {
 		return baseline.CheckAcceptArgs(a.reason, a.owner)
 	}
@@ -193,14 +237,13 @@ func ruleAcceptFlags(a baselineArgs, _ string, _ []string) error {
 
 func parseBaselineArgs(args []string) (baselineArgs, error) {
 	var a baselineArgs
-	var kind string
-	set := newArgSet(&a, &kind)
+	set := newArgSet(&a)
 	if err := set.Parse(args); err != nil {
 		return a, err
 	}
 	rest := set.Args()
 	for _, rule := range argRules {
-		if err := rule(a, kind, rest); err != nil {
+		if err := rule(a, rest); err != nil {
 			return a, err
 		}
 	}
@@ -249,12 +292,21 @@ type baselineRun struct {
 }
 
 func baselineMain(ctx context.Context, env cli.Env, a baselineArgs) error {
+	if a.kind == survivorsKind {
+		return survivorsMain(ctx, env, a)
+	}
 	r, err := openBaseline(ctx, env, a)
 	if err != nil {
 		return err
 	}
 	if a.rename {
 		return r.renameKey()
+	}
+	var due []string
+	if a.newLaws {
+		if due, err = r.lawsToRecord(); err != nil {
+			return err
+		}
 	}
 	m, err := measure(ctx, r.dir, r.cfg, r.acks, r.build)
 	if err != nil {
@@ -263,6 +315,8 @@ func baselineMain(ctx context.Context, env cli.Env, a baselineArgs) error {
 	switch {
 	case a.init:
 		return r.initLedger(m)
+	case a.newLaws:
+		return r.acceptNewLaws(m, due)
 	case a.accept:
 		return r.acceptRegressions(m)
 	}
@@ -276,7 +330,7 @@ func openBaseline(ctx context.Context, env cli.Env, a baselineArgs) (*baselineRu
 	if err != nil {
 		return nil, bfail(baselineEnv, "%v", err)
 	}
-	cfg, acks, rel, err := loadBaselineConfig(dir)
+	cfg, acks, rel, err := loadBaselineConfig(ctx, dir)
 	if err != nil {
 		return nil, err
 	}
@@ -284,11 +338,11 @@ func openBaseline(ctx context.Context, env cli.Env, a baselineArgs) (*baselineRu
 		return nil, bfail(baselineRefused, "refused under enforce: advisory: the baseline cannot be written (GO_TOPS.md §6.7)")
 	}
 	r := &baselineRun{env: env, a: a, dir: dir, rel: rel, path: filepath.Join(dir, filepath.FromSlash(rel)), acks: acks, cfg: cfg}
-	if err := r.findLedger(); err != nil {
+	if err := r.findLedger(ctx); err != nil {
 		return nil, err
 	}
 	if !a.init {
-		if err := r.requireClean(); err != nil {
+		if err := r.requireClean(ctx); err != nil {
 			return nil, err
 		}
 	}
@@ -301,10 +355,10 @@ func openBaseline(ctx context.Context, env cli.Env, a baselineArgs) (*baselineRu
 // findLedger reads the ledger a plain write, an accept or a rename changes, and
 // refuses --init when one exists: in the tree or at HEAD, because deleting the
 // file is not a reset.
-func (r *baselineRun) findLedger() error {
+func (r *baselineRun) findLedger(ctx context.Context) error {
 	old, exists, err := readLedger(r.path, r.rel)
 	switch {
-	case r.a.init && (exists || trackedAtHead(r.dir, r.rel)):
+	case r.a.init && (exists || trackedAtHead(ctx, r.dir, r.rel)):
 		return bfail(baselineRefused, "%s exists, in the tree or at HEAD: --init writes a first ledger only, and deleting the file is not a reset (GO_TOPS.md §6.7). A later write is `gotops baseline`", r.rel)
 	case !r.a.init && !exists:
 		return bfail(baselineCustody, "%s does not exist: under ratchet a missing baseline is a custody failure. The first ledger is `gotops baseline --init`", r.rel)
@@ -318,8 +372,8 @@ func (r *baselineRun) findLedger() error {
 // requireClean refuses a write when the ledger in the working tree is not the
 // copy at HEAD, whatever the enforcement mode: a hand edit would otherwise be
 // lowered back to a value above the committed one, with no record.
-func (r *baselineRun) requireClean() error {
-	why := ledgerProblem(r.dir, r.rel)
+func (r *baselineRun) requireClean(ctx context.Context) error {
+	why := ledgerProblem(ctx, r.dir, r.rel)
 	if why == "" {
 		return nil
 	}
@@ -329,8 +383,8 @@ func (r *baselineRun) requireClean() error {
 // ledgerProblem says why the ledger is not the copy at HEAD, or "" when it is
 // tracked and unchanged, or when the directory is not a git repository (check
 // settles that under ratchet). It is the rule `check` applies to the baseline.
-func ledgerProblem(dir, rel string) string {
-	if gitExit(dir, "rev-parse", "--is-inside-work-tree") != 0 {
+func ledgerProblem(ctx context.Context, dir, rel string) string {
+	if gitExit(ctx, dir, "rev-parse", "--is-inside-work-tree") != 0 {
 		return ""
 	}
 	for _, s := range []struct {
@@ -341,7 +395,7 @@ func ledgerProblem(dir, rel string) string {
 		{"is not tracked by git", []string{"ls-files", "--error-unmatch", "--", rel}},
 		{"differs from HEAD", []string{"diff", "--quiet", "HEAD", "--", rel}},
 	} {
-		if gitExit(dir, s.args...) != 0 {
+		if gitExit(ctx, dir, s.args...) != 0 {
 			return s.problem
 		}
 	}
@@ -349,8 +403,8 @@ func ledgerProblem(dir, rel string) string {
 }
 
 // gitExit runs git in dir and returns its exit code, or -1 when it did not run.
-func gitExit(dir string, args ...string) int {
-	err := exec.Command("git", append([]string{"-C", dir}, args...)...).Run()
+func gitExit(ctx context.Context, dir string, args ...string) int {
+	err := exec.CommandContext(ctx, "git", append([]string{"-C", dir}, args...)...).Run()
 	var exit *exec.ExitError
 	switch {
 	case err == nil:
@@ -395,6 +449,54 @@ func (r *baselineRun) acceptRegressions(m baseline.Measure) error {
 	r.env.Stdout.Printf("%s written: %s\n%d regression(s) recorded by this write under owner %s (%d record(s) in the file). The PR carries the protocol-change label.\n",
 		r.rel, describe(next), len(baseline.Raised(r.old, next)), r.a.owner, len(next.Regressions))
 	return nil
+}
+
+// lawsToRecord are the laws whose rows are due, as the status reports them. It
+// refuses, before the long run, a write that has nothing to record.
+func (r *baselineRun) lawsToRecord() ([]string, error) {
+	if r.cfg.Enforce != "ratchet" {
+		return nil, bfail(baselineRefused, "--new-laws records law rows, which only enforce: ratchet reads (GO_TOPS.md §6.7)")
+	}
+	due := lawsDue(r.old, r.cfg.Class)
+	if len(due) == 0 {
+		return nil, bfail(baselineRefused, "nothing to accept: %s holds every law judged for the class", r.rel)
+	}
+	return due, nil
+}
+
+func (r *baselineRun) acceptNewLaws(m baseline.Measure, due []string) error {
+	next, added, err := baseline.AcceptNewLaws(r.old, m, classLaws(r.cfg.Class), due, r.a.reason, r.a.owner)
+	if err != nil {
+		return refusal(err)
+	}
+	if err := writeLedger(r.path, baseline.Marshal(next)); err != nil {
+		return err
+	}
+	r.env.Stdout.Printf("%s written: %s\nThe rows of %s were recorded, %d regression(s) under owner %s. Commit it unchanged; the PR carries the protocol-change label.\n",
+		r.rel, describe(next), strings.Join(added, ", "), len(baseline.Raised(r.old, next)), r.a.owner)
+	return nil
+}
+
+// classLaws are the IDs of the laws that apply to the class.
+func classLaws(class string) []string {
+	var out []string
+	for _, l := range laws.Applicable(class) {
+		out = append(out, l.ID)
+	}
+	return out
+}
+
+// lawsDue are the laws this release judges for the class, at the tier the
+// ledger's feeding run judges, that the ledger does not hold. It reads the
+// catalog and the file and measures nothing.
+func lawsDue(f baseline.File, class string) []string {
+	var judged []string
+	for _, l := range laws.Applicable(class) {
+		if laws.Live(l.ID) && l.Tier <= 1 {
+			judged = append(judged, l.ID)
+		}
+	}
+	return baseline.NewLaws(f, classLaws(class), judged)
 }
 
 // lower is the plain write: it lowers and removes, and says what it left alone.
@@ -451,11 +553,16 @@ func (r *baselineRun) renameKey() error {
 // measure runs the feeding layers, which judge nothing here, and reads what
 // they measured. A run that measured nothing it can record is a refusal.
 func measure(ctx context.Context, dir string, cfg gate.Config, acks string, build baseline.Build) (baseline.Measure, error) {
-	rep, err := runFeeding(ctx, dir, cfg)
+	feed, err := runFeeding(ctx, dir, cfg)
 	if err != nil {
 		return baseline.Measure{}, err
 	}
-	m, err := baseline.Collect(baseline.Feeds{Report: rep, Config: cfg, Dir: dir, Acks: acks, Build: build})
+	m, err := baseline.Collect(baseline.Feeds{
+		Report: feed.Report, Config: cfg, Dir: dir, Acks: acks,
+		Laws:        baseline.Counts(feed.Refusals),
+		LawFindings: baseline.LawFindingsOf(feed.Findings),
+		Build:       build,
+	})
 	if err != nil {
 		return baseline.Measure{}, refusal(err)
 	}
@@ -465,8 +572,8 @@ func measure(ctx context.Context, dir string, cfg gate.Config, acks string, buil
 // currentBuild is the build of the run: the tests layer's build with the GOOS and
 // GOARCH the go command resolves (gobuild.Resolve), because a ledger that left
 // them empty would let every platform write it.
-func currentBuild(_ context.Context, dir string) (baseline.Build, error) {
-	b, err := gobuild.Resolve(dir, tests.Build)
+func currentBuild(ctx context.Context, dir string) (baseline.Build, error) {
+	b, err := gobuild.Resolve(ctx, dir, tests.Build)
 	if err != nil {
 		return baseline.Build{}, err
 	}
@@ -474,10 +581,21 @@ func currentBuild(_ context.Context, dir string) (baseline.Build, error) {
 	return b, nil
 }
 
-// runFeedingLayers runs hygiene, tests, coverage and CRAP as `gate` would and
-// returns the report. Nothing is judged: the caller reads the figures, never the
-// outcome of the run.
-func runFeedingLayers(ctx context.Context, dir string, cfg gate.Config) (report.Report, error) {
+// feedingRun is what the feeding run measured: the report, the per-law per-file
+// refusals the gate's ratchet reads, and the law pass's findings with positions.
+// Nothing is judged: the caller reads the figures, never the outcome of the run.
+// The refusals are the same ones the gate hands its ratchet
+// (internal/ratchet/wire.go), so a ledger write and a gate run cannot measure the
+// laws differently (§6.7).
+type feedingRun struct {
+	Report   report.Report
+	Refusals laws.FileCounts
+	Findings []lawpass.LintIssue
+}
+
+// runFeedingLayers runs hygiene, tests, coverage and CRAP as `gate` would, and
+// the law stage with them.
+func runFeedingLayers(ctx context.Context, dir string, cfg gate.Config) (feedingRun, error) {
 	return runLayers(ctx, dir, cfg, feedingOnly(gate.Layers()))
 }
 
@@ -509,17 +627,21 @@ func (l floorFree) Needs() []string {
 	return slices.DeleteFunc(slices.Clone(l.Layer.Needs()), func(n string) bool { return n == tests.CoverageID })
 }
 
-// runLayers runs layers through the gate's runner and returns its report. A run
-// that cannot start is the exit code the gate gives it.
-func runLayers(ctx context.Context, dir string, cfg gate.Config, layers []gate.Layer) (report.Report, error) {
+// runLayers runs layers through the gate's runner and returns what it measured. A
+// run that cannot start is the exit code the gate gives it.
+func runLayers(ctx context.Context, dir string, cfg gate.Config, layers []gate.Layer) (feedingRun, error) {
 	// The feeding layers read figures and judge nothing, so they run under hard:
 	// the ratchet judgment, once it is wired into the gate, never runs for a write.
 	cfg.Enforce = "hard"
-	res, err := gate.Execute(ctx, cfg, gate.Options{MaxTier: 1}, gate.Deps{Dir: dir, Layers: layers, ToolVersion: toolVersion()})
-	if err != nil {
-		return report.Report{}, startError(err)
+	deps := gate.Deps{Dir: dir, Layers: layers, ToolVersion: toolVersion(), ScanAcks: scanAcks}
+	if testLawPass != nil {
+		deps.LawPass = testLawPass
 	}
-	return res.Report, nil
+	res, err := gate.Execute(ctx, cfg, gate.Options{MaxTier: 1}, deps)
+	if err != nil {
+		return feedingRun{}, startError(err)
+	}
+	return feedingRun{Report: res.Report, Refusals: res.LawRefusals, Findings: res.LawFindings}, nil
 }
 
 // startError is the exit code of a run that did not start: the code the runner
@@ -543,8 +665,8 @@ func startError(err error) *baselineError {
 // against HEAD is what this command is here to settle. A ledger that does not
 // parse or is not valid stays an issue. It returns the gate's configuration,
 // the module-relative path of the acks file and of the ledger.
-func loadBaselineConfig(dir string) (gate.Config, string, string, error) {
-	res, err := config.Check(dir, config.Options{})
+func loadBaselineConfig(ctx context.Context, dir string) (gate.Config, string, string, error) {
+	res, err := config.Check(ctx, dir, config.Options{})
 	if err != nil {
 		return gate.Config{}, "", "", bfail(baselineEnv, "%v", err)
 	}
@@ -566,7 +688,7 @@ func loadBaselineConfig(dir string) (gate.Config, string, string, error) {
 	if err != nil {
 		return gate.Config{}, "", "", bfail(baselineEnv, "%v", err)
 	}
-	rel := ".go-tops/baseline.json"
+	rel := defaultLedgerRel
 	if res.Config.Baseline != "" {
 		rel = res.Config.Baseline
 	}
@@ -578,8 +700,8 @@ func loadBaselineConfig(dir string) (gate.Config, string, string, error) {
 // module need not be. A ledger deleted from
 // the working tree is still the repo's ledger, so --init does not stand in for
 // it. A directory git cannot read has none.
-func trackedAtHead(dir, rel string) bool {
-	return exec.Command("git", "-C", dir, "cat-file", "-e", "HEAD:./"+rel).Run() == nil
+func trackedAtHead(ctx context.Context, dir, rel string) bool {
+	return exec.CommandContext(ctx, "git", "-C", dir, "cat-file", "-e", "HEAD:./"+rel).Run() == nil
 }
 
 // readLedger reads the ledger. A file that is there but is not a ledger is a
@@ -654,6 +776,6 @@ func countSummary(c baseline.Counts) string {
 // describe is one line saying what a ledger holds.
 func describe(f baseline.File) string {
 	l := f.Ledger
-	return fmt.Sprintf("functions %d, packages %d, findings %s, nolint %s, acks %s, exemptions %d, judged_laws %d",
-		len(l.Functions), len(l.Packages), countSummary(l.Findings), countSummary(l.Nolint), countSummary(l.Ack), l.Exemptions, f.JudgedLaws)
+	return fmt.Sprintf("functions %d, packages %d, findings %s, laws %s, nolint %s, acks %s, exemptions %d, judged_laws %d",
+		len(l.Functions), len(l.Packages), countSummary(l.Findings), countSummary(l.Laws), countSummary(l.Nolint), countSummary(l.Ack), l.Exemptions, f.JudgedLaws)
 }

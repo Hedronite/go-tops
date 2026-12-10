@@ -91,6 +91,7 @@ linters:
             # count reads, GO_TOPS.md §6.3).
             - go/ast
             - go/build
+            - go/importer
             - go/parser
             - go/token
             - go/types
@@ -98,7 +99,12 @@ linters:
             - github.com/Hedronite/go-tops
             - github.com/santhosh-tekuri/jsonschema/v6
             - go.yaml.in/yaml/v3
+            # The leak check G-42 asks for, in tests (GO_TOPS.md section 2).
+            - go.uber.org/goleak
             - golang.org/x/tools/go/packages
+            - golang.org/x/tools/go/analysis
+            - golang.org/x/tools/go/analysis/analysistest
+            - golang.org/x/mod/modfile
     errorlint:
       errorf: true
       asserts: true

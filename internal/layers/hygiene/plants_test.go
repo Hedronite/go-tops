@@ -6,6 +6,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strings"
+	"sync"
 	"testing"
 
 	"github.com/Hedronite/go-tops/internal/gate"
@@ -92,6 +93,14 @@ func plant(t *testing.T, over module, cfg gate.HygieneConfig) gate.Result {
 	// golangci-lint refuses to run beside another run that shares its lock file in the
 	// temp directory, and other packages' tests run it too: this run has its own.
 	t.Setenv("TMPDIR", t.TempDir())
+	return Layer{}.Run(context.Background(), plantEnv(t, over, cfg))
+}
+
+// plantEnv builds the plant module and the environment of one run. It reads
+// TMPDIR as the caller set it: plant gives each run its own, and the
+// parallel-runners test gives two runs one on purpose.
+func plantEnv(t *testing.T, over module, cfg gate.HygieneConfig) *gate.Env {
+	t.Helper()
 	dir := t.TempDir()
 	files := module{
 		"go.mod":        "module example.com/app\n\ngo 1.26\n",
@@ -120,13 +129,12 @@ func plant(t *testing.T, over module, cfg gate.HygieneConfig) gate.Result {
 		cfg.VulnDB = vulnDB(t)
 	}
 	ex := gate.OS{}
-	env := &gate.Env{
+	return &gate.Env{
 		Dir:    dir,
 		Config: gate.Config{Module: "example.com/app", Hygiene: cfg},
 		Exec:   ex,
 		Tools:  &gate.ToolResolver{Dir: dir, Exec: ex, Binary: gate.DefaultBinaries()},
 	}
-	return Layer{}.Run(context.Background(), env)
 }
 
 func TestPlantsCleanModulePasses(t *testing.T) {
@@ -271,5 +279,28 @@ func TestPlantPackagesThatImportEachOther(t *testing.T) {
 	r := plant(t, multi, gate.HygieneConfig{})
 	if r.Outcome != gate.Pass {
 		t.Fatalf("packages that import each other: %s: %s", r.Outcome, r.Reason)
+	}
+}
+
+// M5-R9 F3: two gate runs side by side share a TMPDIR. Without
+// --allow-serial-runners the second golangci-lint exits with "parallel
+// golangci-lint is running" and the run judges nothing.
+func TestParallelLintRunsSerialize(t *testing.T) {
+	t.Setenv("TMPDIR", t.TempDir())
+	envs := []*gate.Env{plantEnv(t, nil, gate.HygieneConfig{}), plantEnv(t, nil, gate.HygieneConfig{})}
+	results := make([]gate.Result, len(envs))
+	var wg sync.WaitGroup
+	for i, env := range envs {
+		wg.Add(1)
+		go func(i int, env *gate.Env) {
+			defer wg.Done()
+			results[i] = Layer{}.Run(context.Background(), env)
+		}(i, env)
+	}
+	wg.Wait()
+	for i, r := range results {
+		if r.Outcome != gate.Pass {
+			t.Errorf("run %d: %s: %s", i, r.Outcome, r.Reason)
+		}
 	}
 }

@@ -2,10 +2,12 @@ package initcmd
 
 import (
 	"bufio"
+	"context"
 	"fmt"
 	"go/version"
 	"io/fs"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"regexp"
 	"strconv"
@@ -50,6 +52,7 @@ type inputs struct {
 
 	goCurrent     string // go_current of go-tops.yaml
 	ownerFromPath bool   // the CODEOWNERS owner came from the module path, not --owner
+	defaultBranch string // the repository's default branch for the drop-in workflows
 	toolsText     string // the new tools/go.mod: the existing one with the kit's pins added
 	pinned        string // the gotops version tools/go.mod pins, "" when it pins none
 }
@@ -67,7 +70,7 @@ func (in *inputs) notes() []string {
 // binary in .go-tops/bin as source.
 const lintBinaryNote = "golangci-lint is found in .go-tops/bin or on PATH: a repository whose tests walk the module tree (a name guard, a scrub) keeps the binary outside the tree, on PATH, because a walk reads the files of .go-tops/bin too; install the pinned release into a directory outside the checkout, as the workflow's install step does"
 
-func gatherInputs(o Options) (*inputs, error) {
+func gatherInputs(ctx context.Context, o Options) (*inputs, error) {
 	if !contains(launchClasses, o.Class) {
 		return nil, refuse("--class %q has no profile; the launch classes are %s", o.Class, strings.Join(launchClasses, ", "))
 	}
@@ -85,11 +88,35 @@ func gatherInputs(o Options) (*inputs, error) {
 	if err := in.resolveOwner(); err != nil {
 		return nil, err
 	}
+	in.resolveDefaultBranch(ctx)
 	in.resolveKit()
 	if err := in.resolveToolsMod(); err != nil {
 		return nil, err
 	}
 	return in, nil
+}
+
+// resolveDefaultBranch names the branch the drop-in workflows trigger on:
+// origin/HEAD, then the current branch, then main (§11).
+func (in *inputs) resolveDefaultBranch(ctx context.Context) {
+	in.defaultBranch = "main"
+	git := func(args ...string) string {
+		out, err := exec.CommandContext(ctx, "git", append([]string{"-C", in.o.Dir}, args...)...).Output()
+		if err != nil {
+			return ""
+		}
+		return strings.TrimSpace(string(out))
+	}
+	if ref := git("symbolic-ref", "--short", "refs/remotes/origin/HEAD"); ref != "" {
+		ref = strings.TrimPrefix(ref, "origin/")
+		if ref != "" {
+			in.defaultBranch = ref
+			return
+		}
+	}
+	if branch := git("branch", "--show-current"); branch != "" {
+		in.defaultBranch = branch
+	}
 }
 
 func contains(list []string, s string) bool {

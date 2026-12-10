@@ -46,6 +46,8 @@ type moduleTool struct {
 
 var moduleTools = []moduleTool{
 	{"github.com/google/go-licenses/v2", "github.com/google/go-licenses/v2", "v2.0.1"},
+	// benchstat judges the tier 2 benchmark layer (§7).
+	{"golang.org/x/perf/cmd/benchstat", "golang.org/x/perf", "v0.0.0-20261117185222-4febdb082b2c"},
 	{"golang.org/x/vuln/cmd/govulncheck", "golang.org/x/vuln", "v1.9.0"},
 	{"gotest.tools/gotestsum", "gotest.tools/gotestsum", "v1.13.0"},
 }

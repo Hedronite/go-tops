@@ -18,6 +18,9 @@ type Cmd struct {
 	Env      []string // extra KEY=VALUE entries added to the process environment
 	StripEnv []string // prefixes of environment keys removed before Env is applied
 	Stdin    io.Reader
+	// MaxRSSMB bounds the resident set of the process group, in MiB, when > 0
+	// (§6.4). The runner samples the group's RSS and kills it over the cap.
+	MaxRSSMB int
 }
 
 // Output is what a finished step produced. A non-zero exit is an Output, not
@@ -26,6 +29,8 @@ type Output struct {
 	Stdout   []byte
 	Stderr   []byte
 	ExitCode int
+	// Capped is true when MaxRSSMB stopped the process group.
+	Capped bool
 }
 
 // Executor runs argv steps. The error is non-nil only when the step could not
@@ -54,8 +59,22 @@ func (OS) Run(ctx context.Context, c Cmd) (Output, error) {
 	cmd.Stdin = c.Stdin
 	var so, se bytes.Buffer
 	cmd.Stdout, cmd.Stderr = &so, &se
+	if c.MaxRSSMB > 0 {
+		capped, err := runWithRSS(ctx, cmd, rssCapKB(c.MaxRSSMB))
+		out := Output{Stdout: so.Bytes(), Stderr: se.Bytes(), Capped: capped}
+		if capped {
+			return out, nil
+		}
+		return classifyRun(out, err)
+	}
 	err := cmd.Run()
-	out := Output{Stdout: so.Bytes(), Stderr: se.Bytes()}
+	return classifyRun(Output{Stdout: so.Bytes(), Stderr: se.Bytes()}, err)
+}
+
+// rssCapKB is the MiB ceiling in KiB.
+func rssCapKB(mb int) int { return mb * 1024 }
+
+func classifyRun(out Output, err error) (Output, error) {
 	var ee *exec.ExitError
 	switch {
 	case err == nil:
@@ -64,9 +83,18 @@ func (OS) Run(ctx context.Context, c Cmd) (Output, error) {
 		out.ExitCode = ee.ExitCode()
 		return out, nil
 	case errors.Is(err, exec.ErrNotFound):
-		return out, fmt.Errorf("%w: %s", ErrNotFound, c.Argv[0])
+		return out, fmt.Errorf("%w: %s", ErrNotFound, eeOrName(err))
 	}
 	return out, err
+}
+
+// eeOrName is the program name for a not-found error, empty when unknown.
+func eeOrName(err error) string {
+	var ne *exec.Error
+	if errors.As(err, &ne) {
+		return ne.Name
+	}
+	return ""
 }
 
 func buildEnv(base, strip, extra []string) []string {

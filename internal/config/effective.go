@@ -17,6 +17,7 @@ const (
 	defaultBase       = "origin/main"
 	defaultReport     = ".go-tops/report.json"
 	defaultEnforce    = "ratchet" // adopters default to ratchet (§6.7)
+	defaultMaxRSSMB   = 4096      // §6.4 per-mutant RSS ceiling
 )
 
 // defaultLicenses is the allow list of the example in §9, used when go-tops.yaml
@@ -82,19 +83,29 @@ func Effective(cfg *Config) (*Config, error) {
 	g.Mutation.Engine = firstString(g.Mutation.Engine, pg.Mutation.Engine, defaultEngine)
 	g.Mutation.Base = firstString(g.Mutation.Base, pg.Mutation.Base, defaultBase)
 	g.Mutation.UnexplainedSurvivorsMax = pick(g.Mutation.UnexplainedSurvivorsMax, pg.Mutation.UnexplainedSurvivorsMax, 0)
+	g.Mutation.MaxRSSMB = pick(g.Mutation.MaxRSSMB, pg.Mutation.MaxRSSMB, defaultMaxRSSMB)
 	g.Mutation.Ledger = firstString(g.Mutation.Ledger, pg.Mutation.Ledger, defaultSurvivors)
 
 	l, pl := &out.Layers, &prof.Layers
 	l.Fuzz.Enabled, l.Fuzz.Reason = layerSwitch(l.Fuzz.Enabled, l.Fuzz.Reason, pl.Fuzz.Enabled, pl.Fuzz.Reason)
 	l.Fuzz.Targets = firstList(l.Fuzz.Targets, pl.Fuzz.Targets, nil)
+	l.Fuzz.Calls = firstList(l.Fuzz.Calls, pl.Fuzz.Calls, nil)
 	l.Fuzz.Timed.Duration = firstString(l.Fuzz.Timed.Duration, pl.Fuzz.Timed.Duration, "")
 	l.Stress.Enabled, l.Stress.Reason = layerSwitch(l.Stress.Enabled, l.Stress.Reason, pl.Stress.Enabled, pl.Stress.Reason)
 	l.Stress.Count = pickOrNil(l.Stress.Count, pl.Stress.Count)
 	l.Bench.Enabled, l.Bench.Reason = layerSwitch(l.Bench.Enabled, l.Bench.Reason, pl.Bench.Enabled, pl.Bench.Reason)
 	l.Bench.Baseline = firstString(l.Bench.Baseline, pl.Bench.Baseline, "")
 	l.Bench.RegressionPct = tighter(l.Bench.RegressionPct, pl.Bench.RegressionPct)
+	l.Reproducible.Enabled, l.Reproducible.Reason = layerSwitch(l.Reproducible.Enabled, l.Reproducible.Reason, pl.Reproducible.Enabled, pl.Reproducible.Reason)
+	l.Reproducible.Packages = firstList(l.Reproducible.Packages, pl.Reproducible.Packages, []string{"./cmd/..."})
+	l.BinaryVuln.Enabled, l.BinaryVuln.Reason = layerSwitch(l.BinaryVuln.Enabled, l.BinaryVuln.Reason, pl.BinaryVuln.Enabled, pl.BinaryVuln.Reason)
+	l.APICompat.Enabled, l.APICompat.Reason = layerSwitch(l.APICompat.Enabled, l.APICompat.Reason, pl.APICompat.Enabled, pl.APICompat.Reason)
+	l.SBOMSig.Enabled, l.SBOMSig.Reason = layerSwitch(l.SBOMSig.Enabled, l.SBOMSig.Reason, pl.SBOMSig.Enabled, pl.SBOMSig.Reason)
+	l.SBOMSig.SBOMFormat = firstString(l.SBOMSig.SBOMFormat, pl.SBOMSig.SBOMFormat, "cyclonedx-json")
+	l.SBOMSig.Signature = firstString(l.SBOMSig.Signature, pl.SBOMSig.Signature, "required")
 
 	out.Laws.Required = union(prof.Laws.Required, cfg.Laws.Required)
+	out.Laws.ReleaseRequired = union(prof.Laws.ReleaseRequired, cfg.Laws.ReleaseRequired)
 	out.Laws.AckLedger = firstString(out.Laws.AckLedger, prof.Laws.AckLedger, defaultAcks)
 	return out, nil
 }

@@ -26,6 +26,7 @@ type statusOut struct {
 	Tree    bool            `json:"tree"`
 	Base    *bool           `json:"base"`
 	Build   *baseline.Build `json:"build"`
+	Laws    []string        `json:"laws"`
 	Reason  string          `json:"reason"`
 }
 
@@ -39,7 +40,24 @@ func statusGit(t *testing.T, dir string, args ...string) {
 }
 
 func statusLedger() string {
-	return string(baseline.Marshal(baseline.Init(baseline.Measure{Build: cmdBuild})))
+	return string(baseline.Marshal(baseline.Init(baseline.Measure{Build: cmdBuild, Judged: releaseLaws()})))
+}
+
+// releaseLaws are the laws this release judges for the test class: a ledger
+// whose judged list holds them has no law row due.
+func releaseLaws() []string {
+	return lawsDue(baseline.File{Judged: []string{}}, "binary-cli")
+}
+
+// recordedLedger is statusLedger with the survivors kind recorded.
+func recordedLedger(t *testing.T) string {
+	t.Helper()
+	old := baseline.Init(baseline.Measure{Build: cmdBuild, Judged: releaseLaws()})
+	f, err := baseline.InitSurvivors(&old, baseline.Measure{}, baseline.Survivors{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return string(baseline.Marshal(f))
 }
 
 // statusRepo is a module in root/sub (the root when sub is empty) whose branch main
@@ -148,10 +166,11 @@ func TestStatusWritesNothingAndRunsNoLayer(t *testing.T) {
 
 // A3 and B1: a ledger in the tree needs no bootstrap, whether the base has none (the
 // first ledger rides in the pull request) or has one (an ordinary pull request).
+// A ledger that records the survivors kind has no write due.
 func TestStatusPresentWhenTheTreeHasTheLedger(t *testing.T) {
 	t.Run("the pull request adds the first ledger", func(t *testing.T) {
 		root, mod := statusRepo(t, ratchetConfig(t), "", "")
-		writeFile(t, mod, ledgerRel, statusLedger())
+		writeFile(t, mod, ledgerRel, recordedLedger(t))
 		commitPR(t, root, "the first ledger")
 		code, got, _ := statusIn(t, mod)
 		wantStatus(t, code, got, 1, "present")
@@ -160,7 +179,7 @@ func TestStatusPresentWhenTheTreeHasTheLedger(t *testing.T) {
 		}
 	})
 	t.Run("the base has it and the pull request leaves it", func(t *testing.T) {
-		_, mod := statusRepo(t, ratchetConfig(t), "", statusLedger())
+		_, mod := statusRepo(t, ratchetConfig(t), "", recordedLedger(t))
 		code, got, _ := statusIn(t, mod)
 		wantStatus(t, code, got, 1, "present")
 	})
@@ -252,25 +271,19 @@ func TestStatusCannotTellFailsClosed(t *testing.T) {
 	})
 }
 
-// Only enforce: ratchet reads a ledger. Under advisory none is written, and under
-// hard the thresholds are the floor and the cap, so none is ever due: the answer is
-// not-ratchet, exit 1, whatever the tree or the base hold.
+// Under advisory no ledger is written, so none is ever due. Under hard the
+// baseline holds the survivors kind alone: with it recorded, or the mutation
+// gate off, no write is due, and the answer is not-ratchet, exit 1.
 func TestStatusOutsideRatchetHasNoLedgerDue(t *testing.T) {
-	for name, cfg := range map[string]func(*testing.T) string{"advisory": advisoryConfig, "hard": goodConfig} {
-		t.Run(name, func(t *testing.T) {
-			_, mod := statusRepo(t, cfg(t), "", "")
-			code, got, _ := statusIn(t, mod)
-			wantStatus(t, code, got, 1, "not-ratchet")
-			if got.Tree || got.Base != nil || got.Build != nil {
-				t.Errorf("tree %v base %v build %v: nothing was read for a mode with no ledger", got.Tree, got.Base, got.Build)
-			}
-		})
+	_, mod := statusRepo(t, advisoryConfig(t), "", "")
+	code, got, _ := statusIn(t, mod)
+	wantStatus(t, code, got, 1, "not-ratchet")
+	if got.Tree || got.Base != nil || got.Build != nil {
+		t.Errorf("tree %v base %v build %v: nothing was read for a mode with no ledger", got.Tree, got.Base, got.Build)
 	}
-	t.Run("hard with a ledger in the tree", func(t *testing.T) {
-		_, mod := statusRepo(t, goodConfig(t), "", statusLedger())
-		code, got, _ := statusIn(t, mod)
-		wantStatus(t, code, got, 1, "not-ratchet")
-	})
+	_, mod = statusRepo(t, goodConfig(t), "", recordedLedger(t))
+	code, got, _ = statusIn(t, mod)
+	wantStatus(t, code, got, 1, "not-ratchet")
 }
 
 // --base names the diff base: the ratchet's --base of `gate`. A ref the repository

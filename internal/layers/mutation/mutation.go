@@ -1,6 +1,7 @@
 // Package mutation is gate 5 of GO_TOPS.md §3.1: the mutation layer. It runs
 // the configured mutation engine over the branch diff, maps statuses and survivor
-// keys per §6.4, and accounts exemptions and explained survivors.
+// keys per §6.4, and accounts exemptions and explained survivors. At
+// --max-tier 2 it runs the whole module and judges it per file (tier2.go).
 package mutation
 
 import (
@@ -44,9 +45,12 @@ func (Layer) Preflight(ctx context.Context, env *gate.Env) error {
 
 // Run implements gate.Layer.
 func (Layer) Run(ctx context.Context, env *gate.Env) gate.Result {
-	build, err := gobuild.Resolve(env.Dir, tests.Build)
+	build, err := gobuild.Resolve(ctx, env.Dir, tests.Build)
 	if err != nil {
 		return failure(err)
+	}
+	if env.MaxTier >= 2 {
+		return runWhole(ctx, env, build)
 	}
 	diff, err := mutate.ComputeDiff(ctx, env.Exec, env.Dir, env.Config.BaseRef(env.Base), build)
 	if err != nil {
@@ -66,7 +70,7 @@ func runWithDiff(ctx context.Context, env *gate.Env, diff mutate.DiffResult, bui
 }
 
 func executeAndJudge(ctx context.Context, env *gate.Env, diff mutate.DiffResult, build gobuild.Build) gate.Result {
-	ev, err := mutate.RunOverlay(ctx, *env, diff, build, mutate.OverlayOptions{Today: time.Now()})
+	ev, err := mutate.RunOverlay(ctx, *env, diff, build, mutate.OverlayOptions{MaxRSSMB: env.Config.Mutation.MaxRSSMB, Today: time.Now()})
 	if err != nil {
 		if errors.Is(err, gate.ErrToolMissing) || errors.Is(err, gate.ErrNotFound) {
 			return gate.MissingTool("go", err)
@@ -123,6 +127,9 @@ func resultReason(ev mutate.Evaluation, outcome gate.Outcome) string {
 	}
 	if len(ev.TimedOutKeys) > 0 {
 		parts = append(parts, fmt.Sprintf("%d timed out", ev.TimedOut))
+	}
+	if len(ev.CappedKeys) > 0 {
+		parts = append(parts, fmt.Sprintf("%d capped", ev.Capped))
 	}
 	if len(ev.ExemptionProblems) > 0 {
 		parts = append(parts, problemSummary(ev.ExemptionProblems))

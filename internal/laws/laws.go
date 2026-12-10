@@ -36,10 +36,11 @@ const (
 // verdict enum.
 type Verdict string
 
-// The four verdicts.
+// The verdicts of §3.3. Held is ratchet-only: instances at or under the ledger.
 const (
 	Allow        Verdict = "allow"
 	Ack          Verdict = "ack"
+	Held         Verdict = "held"
 	Refuse       Verdict = "refuse"
 	NotEvaluated Verdict = "not-evaluated"
 )
@@ -103,7 +104,12 @@ func Lookup(id string) (Law, bool) {
 
 // liveReaders holds the laws that have a reader in this release. The stub
 // judges none, so none is listed; M5 adds each law as its reader lands.
-var liveReaders = map[string]bool{}
+var liveReaders = map[string]bool{
+	"G-02": true, "G-07": true, "G-08": true, "G-11": true, "G-12": true,
+	"G-16": true, "G-17": true, "G-18": true, "G-19": true, "G-25": true,
+	"G-26": true, "G-33": true, "G-34": true, "G-37": true, "G-38": true, "G-40": true,
+	"G-42": true,
+}
 
 // Live reports whether id has a reader implemented in this release.
 func Live(id string) bool { return liveReaders[id] }
@@ -112,7 +118,7 @@ func Live(id string) bool { return liveReaders[id] }
 type Counts struct {
 	Catalog      int // every row, retired ones included
 	Active       int // rows that are not retired
-	V01          int // active rows marked ✓: the target of "16 of 43 laws judged"
+	V01          int // active rows marked ✓: the target of "17 of 43 laws judged"
 	Judged       int // active laws with a live reader in this release
 	NotEvaluated int // active laws without one
 }

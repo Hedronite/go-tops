@@ -24,6 +24,8 @@ import (
 	"strings"
 
 	"golang.org/x/tools/go/packages"
+
+	"github.com/Hedronite/go-tops/internal/analyzers/load"
 )
 
 // Config is the complexity block of a class's CRAP gate (GO_TOPS.md §9).
@@ -97,7 +99,7 @@ func Load(dir string, env []string, patterns ...string) ([]*packages.Package, er
 		Dir: dir,
 		Env: append(append(os.Environ(), "GOFLAGS=-count=1"), env...),
 	}
-	pkgs, err := packages.Load(cfg, patterns...)
+	pkgs, err := load.Packages(cfg, patterns...)
 	if err != nil {
 		return nil, fmt.Errorf("load packages: %w", err)
 	}

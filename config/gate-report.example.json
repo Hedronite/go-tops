@@ -1,5 +1,5 @@
 {
-  "protocol": "0.4.7",
+  "protocol": "1.0.0",
   "tool_version": "0.0.0",
   "module": "github.com/acme/myapp",
   "class": "binary-cli",
@@ -55,7 +55,8 @@
       "id": "mutation", "tier": 1, "outcome": "pass",
       "details": { "base": "origin/main", "base_sha": "9f3c1e0b7a5d4c2e8f1a6b3d0c9e5a7f2b4d6c81",
                    "mutants": 63, "killed": 62, "survived_explained": 1, "survived_unexplained": 0,
-                   "max": 0, "timed_out": 0, "timed_out_keys": [], "dropped": 0, "not_measured": 0, "exempt": [],
+                   "max": 0, "timed_out": 0, "timed_out_keys": [], "capped": 0, "capped_keys": [],
+                   "dropped": 0, "not_measured": 0, "exempt": [],
                    "survivors": [
                      { "key": "internal/limits/parse.go:parseLimit:CONDITIONALS_BOUNDARY:b82c563b57fab7510b79dc60e5d89aae1f2b19038fbe00067391e54320495e58",
                        "file": "internal/limits/parse.go", "function": "parseLimit", "mutator": "CONDITIONALS_BOUNDARY",
@@ -65,10 +66,10 @@
     }
   ],
   "laws": {
-    "catalog": 43, "judged": 16, "not_evaluated": 26,
-    "applicable": 19, "applicable_judged": 16, "required": 16, "required_not_evaluated": 0,
-    "not_evaluated_by_reason": { "no_reader": 3, "config_off": 0, "input_missing": 0 },
-    "out_of_range": [],
+    "catalog": 43, "judged": 17, "not_evaluated": 25,
+    "applicable": 20, "applicable_judged": 17, "required": 17, "required_not_evaluated": 0,
+    "not_evaluated_by_reason": { "no_reader": 2, "config_off": 0, "input_missing": 1 },
+    "out_of_range": ["G-35"],
     "results": [
       { "id": "G-02", "verdict": "allow", "reader": "tool" },
       { "id": "G-07", "verdict": "allow", "reader": "tool" },
@@ -83,11 +84,12 @@
       { "id": "G-26", "verdict": "allow", "reader": "analyzer" },
       { "id": "G-33", "verdict": "allow", "reader": "analyzer" },
       { "id": "G-34", "verdict": "allow", "reader": "tool" },
+      { "id": "G-35", "verdict": "not-evaluated", "reason": "input_missing", "reader": "tool" },
       { "id": "G-37", "verdict": "allow", "reader": "tool" },
       { "id": "G-38", "verdict": "allow", "reader": "analyzer" },
       { "id": "G-40", "verdict": "allow", "reader": "tool" },
       { "id": "G-41", "verdict": "not-evaluated", "reason": "no_reader", "reader": "attested" },
-      { "id": "G-42", "verdict": "not-evaluated", "reason": "no_reader", "reader": "analyzer" },
+      { "id": "G-42", "verdict": "allow", "reader": "analyzer" },
       { "id": "G-43", "verdict": "not-evaluated", "reason": "no_reader", "reader": "analyzer" }
     ]
   },

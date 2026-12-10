@@ -26,7 +26,9 @@ func runCheck(env cli.Env, args []string) int {
 		env.Stderr.Printf("gotops check: takes no arguments, got %q\n", args[0])
 		return cli.ExitUsage
 	}
-	res, err := config.Check(".", config.Options{})
+	ctx, stop := signalContext()
+	defer stop()
+	res, err := config.Check(ctx, ".", config.Options{})
 	if err != nil {
 		env.Stderr.Printf("gotops check: %v\n", err)
 		return cli.ExitEnvironment
@@ -35,6 +37,10 @@ func runCheck(env cli.Env, args []string) int {
 		for _, is := range res.Issues {
 			env.Stderr.Printf("%s\n", is)
 		}
+		return exitConfig
+	}
+	if err := checkGoTopsPin("."); err != nil {
+		env.Stderr.Printf("gotops check: %v\n", err)
 		return exitConfig
 	}
 	env.Stdout.Printf("go-tops.yaml: ok (class %s)\n", res.Config.Class)

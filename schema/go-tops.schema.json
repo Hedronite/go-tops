@@ -10,7 +10,7 @@
   ],
   "properties": {
     "protocol": {
-      "const": "0.4.7"
+      "const": "1.0.0"
     },
     "version": {
       "type": "string",
@@ -31,7 +31,7 @@
       "minLength": 1
     },
     "advisory": {
-      "description": "Required when enforce is advisory, invalid otherwise (§6.7).",
+      "description": "Required when enforce is advisory, invalid otherwise (\u00a76.7).",
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -94,7 +94,7 @@
                   ]
                 },
                 "db": {
-                  "description": "A mirrored vulnerability database for a repeatable run (-db, §3.1).",
+                  "description": "A mirrored vulnerability database for a repeatable run (-db, \u00a73.1).",
                   "type": "string",
                   "minLength": 1
                 }
@@ -246,6 +246,12 @@
             },
             "expires": {
               "$ref": "core.schema.json#/$defs/date"
+            },
+            "max_rss_mb": {
+              "description": "Per-mutant resident-set ceiling in MiB, sampled by the runner (section 6.4). Minimum 64; default 4096.",
+              "type": "integer",
+              "minimum": 64,
+              "default": 4096
             }
           }
         }
@@ -287,6 +293,15 @@
                   "pattern": "^[0-9]+(s|m|h)$"
                 }
               }
+            },
+            "calls": {
+              "description": "G-43 input: go list package pattern, colon, and a function-name glob over the functions under test (section 7).",
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "^[^:]+:.+$"
+              }
             }
           }
         },
@@ -309,6 +324,49 @@
             "count": {
               "type": "integer",
               "minimum": 2
+            },
+            "timeout": {
+              "type": "string",
+              "pattern": "^[0-9]+(s|m|h)$"
+            }
+          }
+        },
+        "allocs": {
+          "type": "object",
+          "additionalProperties": false,
+          "allOf": [
+            {
+              "$ref": "#/$defs/reasonWhenOff"
+            }
+          ],
+          "properties": {
+            "enabled": {
+              "type": "boolean"
+            },
+            "reason": {
+              "type": "string",
+              "minLength": 1
+            },
+            "budgets": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "benchmark",
+                  "allocs_per_op"
+                ],
+                "properties": {
+                  "benchmark": {
+                    "type": "string",
+                    "pattern": "^[^:]+:Benchmark.*$"
+                  },
+                  "allocs_per_op": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                }
+              }
             }
           }
         },
@@ -318,9 +376,31 @@
           "allOf": [
             {
               "$ref": "#/$defs/reasonWhenOff"
+            },
+            {
+              "if": {
+                "required": [
+                  "enabled"
+                ],
+                "properties": {
+                  "enabled": {
+                    "const": true
+                  }
+                }
+              },
+              "then": {
+                "required": [
+                  "host"
+                ]
+              }
             }
           ],
           "properties": {
+            "host": {
+              "type": "string",
+              "pattern": "^bench-[a-z0-9][a-z0-9-]*$",
+              "description": "A role label starting bench-, never a machine host name (section 7)."
+            },
             "enabled": {
               "type": "boolean"
             },
@@ -337,6 +417,109 @@
               "exclusiveMinimum": 0
             }
           }
+        },
+        "reproducible": {
+          "type": "object",
+          "additionalProperties": false,
+          "allOf": [
+            {
+              "$ref": "#/$defs/reasonWhenOff"
+            }
+          ],
+          "properties": {
+            "enabled": {
+              "type": "boolean"
+            },
+            "reason": {
+              "type": "string",
+              "minLength": 1
+            },
+            "packages": {
+              "description": "Main packages to build twice and compare by SHA-256 (section 7). Each must build one main package.",
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "default": [
+                "./cmd/..."
+              ]
+            }
+          }
+        },
+        "binary-vuln": {
+          "description": "Vulnerability re-scan of the built artifact with govulncheck -mode=binary -format json (section 7).",
+          "type": "object",
+          "additionalProperties": false,
+          "allOf": [
+            {
+              "$ref": "#/$defs/reasonWhenOff"
+            }
+          ],
+          "properties": {
+            "enabled": {
+              "type": "boolean"
+            },
+            "reason": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        },
+        "api-compat": {
+          "description": "API compatibility of a library module against its previous release (G-22, section 7).",
+          "type": "object",
+          "additionalProperties": false,
+          "allOf": [
+            {
+              "$ref": "#/$defs/reasonWhenOff"
+            }
+          ],
+          "properties": {
+            "enabled": {
+              "type": "boolean"
+            },
+            "reason": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        },
+        "sbom-sig": {
+          "type": "object",
+          "additionalProperties": false,
+          "allOf": [
+            {
+              "$ref": "#/$defs/reasonWhenOff"
+            }
+          ],
+          "properties": {
+            "enabled": {
+              "type": "boolean"
+            },
+            "reason": {
+              "type": "string",
+              "minLength": 1
+            },
+            "sbom_format": {
+              "type": "string",
+              "enum": [
+                "cyclonedx-json",
+                "spdx-json"
+              ],
+              "default": "cyclonedx-json"
+            },
+            "signature": {
+              "description": "required fails when no signature or attestation verifies; optional records one when present.",
+              "type": "string",
+              "enum": [
+                "required",
+                "optional"
+              ],
+              "default": "required"
+            }
+          }
         }
       }
     },
@@ -345,7 +528,7 @@
       "additionalProperties": false,
       "properties": {
         "required": {
-          "description": "Laws whose not-evaluated verdict fails the gate (§3.3). Each applies to the class (§8.3).",
+          "description": "Laws whose not-evaluated verdict fails the gate (\u00a73.3). Each applies to the class (\u00a78.3).",
           "type": "array",
           "uniqueItems": true,
           "items": {
@@ -355,6 +538,14 @@
         "ack_ledger": {
           "type": "string",
           "minLength": 1
+        },
+        "release_required": {
+          "description": "Laws judged only at tier 3 (release). Out of range below tier 3 without making the run partial; not-evaluated at tier 3 fails (section 3.3).",
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "$ref": "core.schema.json#/$defs/lawId"
+          }
         }
       }
     },
@@ -417,7 +608,7 @@
       "pattern": "^1\\.[0-9]+(\\.[0-9]+)?$"
     },
     "reasonWhenOff": {
-      "description": "A layer switched off with enabled: false carries a reason (§3.3).",
+      "description": "A layer switched off with enabled: false carries a reason (\u00a73.3).",
       "if": {
         "required": [
           "enabled"
@@ -451,7 +642,7 @@
       ]
     },
     "reasonAndExpiresWhenOff": {
-      "description": "A gate switched off with enabled: false carries a reason and a dated expires (§3.3).",
+      "description": "A gate switched off with enabled: false carries a reason and a dated expires (\u00a73.3).",
       "if": {
         "required": [
           "enabled"

@@ -6,6 +6,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/Hedronite/go-tops/internal/lawpass"
 	"github.com/Hedronite/go-tops/internal/laws"
 	"github.com/Hedronite/go-tops/internal/report"
 )
@@ -16,11 +17,16 @@ const LawsLayer = "laws"
 
 // Options are the flags of `gotops gate` (§12.1).
 type Options struct {
-	MaxTier  int
-	FailFast bool
-	DryRun   bool
-	Only     string
-	Base     string
+	MaxTier int
+	// MutationShards is the directory of shard results a tier 2 run reads
+	// instead of running the mutation engine (§6.4).
+	MutationShards string
+	// FirstRecord applies the check of a provisional survivors record (§6.7).
+	FirstRecord bool
+	FailFast    bool
+	DryRun      bool
+	Only        string
+	Base        string
 }
 
 // Deps are the run's collaborators. Zero values take the real ones.
@@ -32,11 +38,20 @@ type Deps struct {
 	CI          bool // CI=true: refuse --dry-run and a partial range (§3.4 rule 6)
 	Now         func() time.Time
 	ToolVersion string
-	// Laws judges the laws layer; default laws.Judge, the stub until M5.
+	// Laws judges the laws layer; default laws.Judge.
 	Laws func(laws.Input) []laws.Result
+	// LawPass runs the delegated law lint pass; default lawpass.Run.
+	LawPass func(context.Context, *Env) (lawpass.LintResult, error)
+	// LawsRun runs fact laws and analyzers; default laws.Run.
+	LawsRun func(context.Context, string, string) (laws.RunnerResult, error)
+	// ScanAcks counts //tops:ack and acks.yaml; wired from cmd/gotops to avoid an import cycle.
+	ScanAcks func(dir, ackPath string) (laws.FileCounts, error)
 	// Ratchet judges the run against the debt ledger under enforce: ratchet
 	// (§6.7); default DefaultRatchet. See ratchet.go.
 	Ratchet RatchetJudge
+	// Custody judges the survivors kind under hard and ratchet (§6.7); default
+	// DefaultCustody. See custody.go.
+	Custody CustodyJudge
 }
 
 // BinaryVerifier builds the verify hook of the default ToolResolver for a
@@ -50,6 +65,14 @@ type Run struct {
 	Report   report.Report
 	ExitCode int
 	Text     string
+	// LawRefusals is the per-law per-file count the run measured, the rows a
+	// ledger records under `laws` (§6.7). It is empty when the run judged no
+	// laws or its delegated lint pass did not run.
+	LawRefusals laws.FileCounts
+	// LawFindings are the law pass's own findings, with positions: the ledger
+	// subtracts exactly those from the adopter lint's findings, so a finding the
+	// law pass did not count stays a `findings` row (M5-R9 F2, per instance).
+	LawFindings []lawpass.LintIssue
 	// DryRun is set for a --dry-run: Text is the plan, nothing ran, and there
 	// is no report to write.
 	DryRun bool
@@ -68,78 +91,19 @@ func (p planned) enabled() bool { return p.cfg.Enabled }
 // starts returns a Run, whose exit code is 0 or 1, and whose report the caller
 // writes.
 func Execute(ctx context.Context, cfg Config, opts Options, d Deps) (*Run, error) {
-	if d.Exec == nil {
-		d.Exec = OS{}
-	}
-	if d.Tools == nil {
-		r := &ToolResolver{Dir: d.Dir, Exec: d.Exec, Binary: DefaultBinaries()}
-		if BinaryVerifier != nil {
-			r.Verify = BinaryVerifier(d.Dir)
-		}
-		d.Tools = r
-	}
-	if d.Now == nil {
-		d.Now = time.Now
-	}
-	if d.Laws == nil {
-		d.Laws = laws.Judge
-	}
-	if d.Layers == nil {
-		d.Layers = Layers()
-	}
+	fillDefaultDeps(&d)
 	if err := check(d.Layers); err != nil {
 		return nil, exitf(ExitEnv, "%v", err)
 	}
 	base := cfg.base(opts.Base)
-
 	plan, err := makePlan(d.Layers, cfg, opts)
 	if err != nil {
 		return nil, err
 	}
-	lawsIn := opts.Only == "" || opts.Only == LawsLayer
-	required := cfg.RequiredLaws
-	static := d.Laws(laws.Input{Class: cfg.Class, MaxTier: opts.MaxTier, InRange: lawsIn, Reached: true, Required: required})
-	partial := false
-	for _, r := range static {
-		if r.Required && r.OutOfRange {
-			partial = true
-		}
+	if run, err := tryDryRun(cfg, opts, d, plan); run != nil || err != nil {
+		return run, err
 	}
-
-	// Policy first (§12.2 code 4): a dry run, and a range that would end partial.
-	if d.CI && opts.DryRun {
-		return nil, exitf(ExitRefused, "--dry-run is refused when CI=true: a dry run judges nothing (§3.4 rule 6)")
-	}
-	if d.CI && partial {
-		return nil, exitf(ExitRefused, "this range leaves a required law out of range and would end partial; it is refused when CI=true (§3.4 rule 6)")
-	}
-	if opts.DryRun {
-		return &Run{DryRun: true, Text: renderPlan(cfg, opts, plan, static)}, nil
-	}
-
-	env := &Env{Dir: d.Dir, Config: cfg, Base: base, Exec: d.Exec, Tools: d.Tools}
-	for _, p := range plan {
-		if !p.inRange || !p.enabled() {
-			continue
-		}
-		if pf, ok := p.layer.(Preflighter); ok {
-			if err := pf.Preflight(ctx, env); err != nil {
-				return nil, &ExitError{Code: exitCodeFor(err), Err: fmt.Errorf("%s: %w", p.layer.ID(), err)}
-			}
-		}
-	}
-	started := d.Now()
-	git, err := gitState(ctx, d.Exec, d.Dir, base)
-	if err != nil {
-		return nil, &ExitError{Code: ExitEnv, Err: err}
-	}
-
-	layers, stopped, vulnDB := runLayers(ctx, env, plan, opts)
-	verdict, layers := d.ratchetStage(ctx, cfg, env, layers, stopped)
-
-	results := d.Laws(laws.Input{Class: cfg.Class, MaxTier: opts.MaxTier, InRange: lawsIn, Reached: !stopped, Required: required})
-	rep := assemble(cfg, opts, git, started, d.Now(), d.ToolVersion, vulnDB, layers, results, verdict)
-	return &Run{Report: rep, ExitCode: rep.Summary.ExitCode, Text: verdict.text(report.RenderText(rep))}, nil
+	return executeRun(ctx, cfg, opts, d, base, plan)
 }
 
 // makePlan decides, for each layer, whether it is in range (§3.2, §3.5) and
@@ -222,14 +186,27 @@ func runLayers(ctx context.Context, env *Env, plan []planned, opts Options) ([]r
 	return out, stopped, vulnDB
 }
 
-// layerResult is what a layer in range gets: a skip when it is switched off, not-run
+// skip says whether the runner skips a layer, and why: the layer is switched
+// off, or it says it may not run here.
+func (p planned) skip(env *Env) (reason string, skipped bool) {
+	if !p.enabled() {
+		return p.skipReason(), true
+	}
+	if s, ok := p.layer.(Skipper); ok {
+		reason = s.SkipHere(env)
+	}
+	return reason, reason != ""
+}
+
+// layerResult is what a layer in range gets: a skip when it is switched off or may not run here, not-run
 // when it has no command, not-reached when --fail-fast stopped the run or a layer
 // it needs did not pass, and otherwise its own judged result.
 func layerResult(ctx context.Context, env *Env, p planned, outcome map[string]Outcome, stopped bool) Result {
 	l := p.layer
+	if reason, skipped := p.skip(env); skipped {
+		return Result{Outcome: Skip, Reason: reason}
+	}
 	switch {
-	case !p.enabled():
-		return Result{Outcome: Skip, Reason: p.skipReason()}
 	case !hasCommand(l):
 		// Before the needs rule and --fail-fast: not-run is "no command
 		// mapped", not-reached is "has a command, but a layer it needs did
@@ -304,95 +281,4 @@ func judge(l Layer, r Result) Result {
 		return bad("the %s layer returned vacuous, which only an empty mutation diff may be (§3.3)", l.ID())
 	}
 	return r
-}
-
-// assemble builds the report and the verdict of the run (§3.3, §12.3).
-func assemble(cfg Config, opts Options, git report.Git, started, ended time.Time, toolVersion, vulnDB string, layers []report.Layer, results []laws.Result, rv *RatchetVerdict) report.Report {
-	rep := report.Report{
-		Protocol: report.Protocol, ToolVersion: toolVersion, Module: cfg.Module, Class: cfg.Class, Enforce: cfg.Enforce,
-		Git: git, MaxTier: opts.MaxTier,
-		StartedAt:  started.UTC().Format(time.RFC3339),
-		DurationMS: ended.Sub(started).Milliseconds(),
-		Exemptions: cfg.Exemptions,
-		Layers:     layers,
-	}
-	if vulnDB != "" {
-		rep.VulnDBTimestamp = &vulnDB
-	}
-	var failed []string
-	for _, l := range layers {
-		o := Outcome(l.Outcome)
-		if o != Skip {
-			rep.LayerCounts.EnabledInRange++
-		}
-		if o.ran() {
-			rep.LayerCounts.Ran++
-		}
-		if o.fails() {
-			failed = append(failed, l.ID)
-		}
-	}
-
-	rel := laws.Release()
-	lw := &rep.Laws
-	lw.Catalog, lw.Judged, lw.NotEvaluated = rel.Catalog, rel.Judged, rel.NotEvaluated
-	refused, partial := false, false
-	for _, r := range results {
-		lw.Applicable++
-		if r.Verdict != laws.NotEvaluated {
-			lw.ApplicableJudged++
-		} else {
-			switch r.Reason {
-			case laws.NoReader:
-				lw.NotEvaluatedByReason.NoReader++
-			case laws.ConfigOff:
-				lw.NotEvaluatedByReason.ConfigOff++
-			case laws.InputMissing:
-				lw.NotEvaluatedByReason.InputMissing++
-			}
-		}
-		if r.Required {
-			lw.Required++
-			if r.OutOfRange {
-				partial = true
-			} else if r.Verdict == laws.NotEvaluated {
-				lw.RequiredNotEvaluated++
-			}
-		}
-		if r.OutOfRange {
-			lw.OutOfRange = append(lw.OutOfRange, r.ID)
-		}
-		if r.Verdict == laws.Refuse {
-			refused = true
-		}
-		lr := report.LawResult{ID: r.ID, Verdict: string(r.Verdict), Reader: string(r.Reader)}
-		if r.Verdict == laws.NotEvaluated {
-			lr.Reason = string(r.Reason)
-		}
-		lw.Results = append(lw.Results, lr)
-	}
-	if refused || lw.RequiredNotEvaluated > 0 {
-		failed = append(failed, LawsLayer)
-	}
-	failed = rv.mark(&rep, failed)
-	if rep.LayerCounts.Ran != rep.LayerCounts.EnabledInRange && len(failed) == 0 {
-		failed = append(failed, "layer_counts")
-	}
-
-	s := &rep.Summary
-	s.Failed = failed
-	switch {
-	case len(failed) > 0:
-		s.Outcome, s.ExitCode = string(RunFail), ExitFail
-	case partial:
-		s.Outcome = string(RunPartial)
-	default:
-		s.Outcome = string(RunPass)
-	}
-	s.Enforced = true
-	if cfg.Enforce == "advisory" {
-		// B1: the run is honest about its outcome and exits 0 (§6.7).
-		s.Enforced, s.ExitCode, s.AdvisoryExpires = false, ExitOK, cfg.AdvisoryExpires
-	}
-	return rep
 }

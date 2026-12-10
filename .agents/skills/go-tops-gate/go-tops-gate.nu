@@ -46,22 +46,41 @@ def argv-line [args: list<string>] {
   $args | each {|a| quote-arg $a } | str join " "
 }
 
+def c9-laws-ok [laws: record] {
+  let req = ($laws.required? | default 0)
+  let judged = ($laws.judged? | default 0)
+  let ne = ($laws.required_not_evaluated? | default 0)
+  let results = ($laws.results? | default [])
+  let refused = ($results | where {|r| ($r.verdict? | default "") == "refuse" })
+  if not ($refused | is-empty) { return false }
+  if $req <= 0 { return false }
+  if $judged == 0 { return ($req == $ne) }
+  if $judged >= $req { return false }
+  if $judged > 0 and $judged < $req {
+    let bad_j = ($results | where {|r|
+      let v = ($r.verdict? | default "")
+      ($v != "not-evaluated") and ($v not-in ["allow" "ack"])
+    })
+    let bad_p = ($results | where {|r|
+      ($r.verdict? | default "") == "not-evaluated" and (($r.reason? | default "") != "no_reader")
+    })
+    let ok = ($ne == ($req - $judged)) and ($bad_j | is-empty) and ($bad_p | is-empty)
+    return $ok
+  }
+  false
+}
+
 def laws-problems [laws: record, failed_laws: bool] {
   if not $failed_laws { return [] }
-  let results = ($laws.results? | default [])
-  let refused = ($results | where {|r| ($r.verdict? | default "") == "refuse" } | each {|r| $r.id? | default "?" })
   mut out = []
-  if ($laws.required? | default 0) <= 0 {
-    $out = ($out | append "the gate failed on laws, but no law is required: that is not the C9 gap")
-  }
-  if ($laws.required? | default 0) != ($laws.required_not_evaluated? | default (-1)) {
-    $out = ($out | append "a required law was judged or is missing from the not-evaluated count")
-  }
-  if ($laws.judged? | default 0) != 0 {
-    $out = ($out | append $"laws were judged \(($laws.judged)\): a failure there is a refusal, not the C9 gap")
-  }
-  if not ($refused | is-empty) {
-    $out = ($out | append $"a law is refused: ($refused | str join ', ')")
+  let judged = ($laws.judged? | default 0)
+  let req = ($laws.required? | default 0)
+  if $req > 0 and $judged >= $req {
+    let catalog = ($laws.catalog? | default 43)
+    let msg = ($judged | into string) + " of " + ($catalog | into string) + " laws judged"
+    $out = ($out | append ("the required laws failed and ruling C9 has retired " + $msg))
+  } else if not (c9-laws-ok $laws) {
+    $out = ($out | append "the laws block does not satisfy ruling C9 for this judged count")
   }
   $out
 }
@@ -232,11 +251,13 @@ def data-of [code: int, r: record, problems: list, file: string] {
     mutation: (mutation-data $r)
     ratchet: (if $rat == null { null } else { {outcome: ($rat.outcome? | default ""), same_build: (same-build $rat.ledger_build? $rat.run_build?), judged: (($rat.outcome? | default "") in ["pass" "fail"])} })
     laws: {
-      catalog: ($r.laws?.catalog? | default null)
-      judged: ($r.laws?.judged? | default null)
+      catalog: ($r.laws?.catalog? | default 43)
+      judged: ($r.laws?.judged? | default 0)
+      judged_label: (if ($r.laws?.judged? | default null) == null { null } else { $"($r.laws.judged) of ($r.laws?.catalog? | default 43) laws judged" })
       applicable: ($r.laws?.applicable? | default null)
       required: ($r.laws?.required? | default null)
       required_not_evaluated: ($r.laws?.required_not_evaluated? | default null)
+      refused: (($r.laws?.results? | default []) | where {|x| ($x.verdict? | default "") == "refuse" } | each {|x| $x.id? | default ""})
       gaps: (law-gaps $r)
     }
     problems: $problems
