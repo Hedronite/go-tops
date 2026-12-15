@@ -40,7 +40,7 @@ concurrency:
 env:
   # The exact release go-tops.lock pins: the gate compares `go env GOVERSION` with
   # it, so a new release is a reviewed change to the lock and to this line.
-  CURRENT_GO: "1.27.4"
+  CURRENT_GO: "1.27.5"
   # The latest 1.26 patch release: the `go 1.26` line names a language version,
   # not a release (GO_TOPS.md §2, §11).
   FLOOR_GO: "1.26.11"
@@ -600,8 +600,19 @@ jobs:
       - name: install GoReleaser and cyclonedx-gomod
         run: |
           set -euo pipefail
-          go install github.com/goreleaser/goreleaser/v2@v2.15.0
-          go install github.com/CycloneDX/cyclonedx-gomod/cmd/cyclonedx-gomod@v1.9.0
+          retry() {
+            for attempt in 1 2 3; do
+              if GODEBUG=http2client=0 "$@"; then
+                return 0
+              fi
+              if [ "$attempt" -lt 3 ]; then
+                sleep "$attempt"
+              fi
+            done
+            return 1
+          }
+          retry go install github.com/goreleaser/goreleaser/v2@v2.15.0
+          retry go install github.com/CycloneDX/cyclonedx-gomod/cmd/cyclonedx-gomod@v1.9.0
       - name: goreleaser check
         run: goreleaser check
       - name: goreleaser snapshot

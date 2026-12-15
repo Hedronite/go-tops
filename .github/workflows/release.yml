@@ -16,7 +16,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  CURRENT_GO: "1.27.4"
+  CURRENT_GO: "1.27.5"
   GORELEASER_VERSION: "2.15.0"
   CYCLONEDX_GOMOD_VERSION: "1.9.0"
 
@@ -111,8 +111,19 @@ jobs:
       - name: install GoReleaser and cyclonedx-gomod
         run: |
           set -euo pipefail
-          go install "github.com/goreleaser/goreleaser/v2@v${GORELEASER_VERSION}"
-          go install "github.com/CycloneDX/cyclonedx-gomod/cmd/cyclonedx-gomod@v${CYCLONEDX_GOMOD_VERSION}"
+          retry() {
+            for attempt in 1 2 3; do
+              if GODEBUG=http2client=0 "$@"; then
+                return 0
+              fi
+              if [ "$attempt" -lt 3 ]; then
+                sleep "$attempt"
+              fi
+            done
+            return 1
+          }
+          retry go install "github.com/goreleaser/goreleaser/v2@v${GORELEASER_VERSION}"
+          retry go install "github.com/CycloneDX/cyclonedx-gomod/cmd/cyclonedx-gomod@v${CYCLONEDX_GOMOD_VERSION}"
 
       # This step never prints the token; it only says whether one exists.
       - name: check tap token

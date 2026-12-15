@@ -45,7 +45,7 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
-  CURRENT_GO: "1.27.4"
+  CURRENT_GO: "1.27.5"
   GOLANGCI_VERSION: "2.15.0"
   GOLANGCI_SHA_LINUX_AMD64: 9b7fe6a6bf6334b98decf8d86b11415ea7889afdabdd1959fdce23af2a9ebcea
   GOLANGCI_SHA_DARWIN_ARM64: d1e409481a8ca846c4bc97e781eb5cb1bd5c23353a0b3977a1cbda1b1b6447d5

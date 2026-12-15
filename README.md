@@ -46,7 +46,7 @@ The package is ready for its human `v0.1.0` tag (`0.0.0-dev` until then). Three 
 | Protocol | 1.0.0 | [`GO_TOPS.md`](GO_TOPS.md), [`go-tops.yaml`](go-tops.yaml), [`go-tops.lock`](go-tops.lock), and the schema `protocol` constants |
 | Package | 0.0.0-dev | `gotops version`. No tag exists. A release will set this at link time |
 | Language floor | Go 1.26 | [`go.mod`](go.mod) and `toolchain.go_floor` in [`go-tops.yaml`](go-tops.yaml) |
-| Toolchain | go1.27.4 | [`go-tops.lock`](go-tops.lock) |
+| Toolchain | go1.27.5 | [`go-tops.lock`](go-tops.lock) |
 | Launch classes | three | [`profiles/`](profiles/): `binary-cli`, `binary-service`, `library-core` |
 
 ## Quick start
@@ -113,7 +113,7 @@ Protocol **1.0.0**. Package **0.0.0-dev**, ready for the human `v0.1.0` tag. No 
 
 **M7 is done.** The kit gates itself **`hard`** at tier 1 (17 of 43 laws judged, 0 exemptions) and its deep job runs tier 2. Tier 3 release layers, SARIF/JUnit reports, GoReleaser archives, the Homebrew tap and a Nix flake are in place. The law IDs `G-01`–`G-43` are frozen. The M7 kit merges are G1 `3578da1` (Protocol 0.6.0), G2 `4572315` (M6 carries), G3 `7ccfd5a` (Tier 3 and the release drop-in), G4 `7c54b40` (SARIF/JUnit), G5 `19825cb` (distribution) and G6 `0b4c15b` (Protocol 1.0.0 freeze). Kit `main` `0b4c15b` has green `ci` (47867110903), docs (47867122162) and deep (47867250180).
 
-All three adopters are on Protocol 1.0.0, pinned to `v0.0.0-20261207162932-0b4c15b50e3f`: `simplex` (#55, `8602c7b`, deep 47887074853), `augur` (#26, `9567f9e`, deep 47888656929) and `vigil` (#73, `8bb788c`, deep 47917578814). Vigil's initial deep run found a real boundary-test gap in `internal/signals/note.go:28`, fixed in vigil#74 (`cc55475c`); the re-dispatch is green. That meets §19's 1.0 criterion, including [`calibration/2026-12-m6/`](calibration/2026-12-m6/README.md), which moved no cap or floor.
+All three adopters are on Protocol 1.0.0, pinned to `v0.0.0-20261207162932-0b4c15b50e3f`: `simplex` (#55, `8602c7b`, deep 47887074853), `augur` (#26, `9567f9e`, deep 47888656929) and `vigil` (#73, `8bb788c`, deep 47917578814 on `main` after vigil#74 (`cc55475c`)). Vigil's initial deep run found a real boundary-test gap in `internal/signals/note.go:28`, fixed in vigil#74 (`cc55475c`); the re-dispatch is green. That meets §19's 1.0 criterion, including [`calibration/2026-12-m6/`](calibration/2026-12-m6/README.md), which moved no cap or floor.
 
 | Milestone | Contents |
 | --- | --- |
@@ -134,7 +134,6 @@ The M6 carries are closed. Future work, not part of the 1.0 release:
 - Sync the shared `tops-core` definitions when the build-room spec lands.
 - Recalibrate the `library-core` cap once a real Go library adopter exists.
 - Turn on `layers.bench` on a dedicated benchmark host.
-- Fix the minor `go-tops-release.yml` `# v4.6.2` comment nit in the kit template.
 
 The full roadmap is in [`GO_TOPS.md` §19](GO_TOPS.md#19-roadmap). Version history is in [`CHANGELOG.md`](CHANGELOG.md).
 

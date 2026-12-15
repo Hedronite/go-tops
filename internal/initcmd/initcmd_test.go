@@ -223,7 +223,7 @@ func TestConfigValidatesAndCarriesTheProfile(t *testing.T) {
 				t.Errorf("header keys wrong: %v", cfg)
 			}
 			tc := asMap(t, cfg["toolchain"])
-			if tc["go_floor"] != "1.26.4" || tc["go_current"] != "1.27.4" {
+			if tc["go_floor"] != "1.26.4" || tc["go_current"] != "1.27.5" {
 				t.Errorf("toolchain %v: the floor is the release the go line names, current is the pin", tc)
 			}
 		})
@@ -413,7 +413,7 @@ func TestWorkflowIsThePinnedDropIn(t *testing.T) {
 			}
 		}
 	}
-	for _, want := range []string{"fetch-depth: 0", "go tool -modfile=tools/go.mod gotops gate", "macos-latest", "go: \"1.26\"", "go: \"1.27.4\""} {
+	for _, want := range []string{"fetch-depth: 0", "go tool -modfile=tools/go.mod gotops gate", "macos-latest", "go: \"1.26\"", "go: \"1.27.5\""} {
 		if !strings.Contains(text, want) {
 			t.Errorf("workflow lacks %q", want)
 		}
@@ -490,7 +490,7 @@ func TestAdoptionRecordFillsItems2To4And6(t *testing.T) {
 	for _, want := range []string{
 		"https://github.com/Hedronite/go-tops",
 		"2. **Protocol version.** " + mustProtocol(t),
-		"`gotops` v0.1.0", "toolchain go1.27.4", "golangci-lint 2.15.0", "govulncheck v1.9.0", "gotestsum v1.13.0", "go-licenses v2.0.1",
+		"`gotops` v0.1.0", "toolchain go1.27.5", "golangci-lint 2.15.0", "govulncheck v1.9.0", "gotestsum v1.13.0", "go-licenses v2.0.1",
 		"`library-core`: statement coverage floor 85%, CRAP cap 8",
 		".go-tops/baseline.json", ".go-tops/survivors.yaml",
 		"8. **Known deviations.** None.",

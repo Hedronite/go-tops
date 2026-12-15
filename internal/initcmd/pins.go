@@ -6,7 +6,7 @@ import "strings"
 // tools/go.mod, so the first gate run is already pinned (GO_TOPS.md §10).
 // A test keeps the lock pins equal to config/go-tops.example.lock.
 const (
-	toolchain = "go1.27.4"
+	toolchain = "go1.27.5"
 	// protocolFloorMinor is the minor release of the language floor (§2).
 	protocolFloorMinor = 26
 )
@@ -55,8 +55,8 @@ var moduleTools = []moduleTool{
 const gotopsPackage, gotopsModule = "github.com/Hedronite/go-tops/cmd/gotops", "github.com/Hedronite/go-tops"
 
 // goCurrent is go_current for a module whose go line names the floor: the
-// language version of the pinned toolchain (go1.27.4 -> 1.27), or the pinned
-// release itself (1.27.4) when the floor names a release. Go orders the release
+// language version of the pinned toolchain (go1.27.5 -> 1.27), or the pinned
+// release itself (1.27.5) when the floor names a release. Go orders the release
 // 1.27.0 above the language version 1.27, so check (go_floor above go_current)
 // would refuse the pair if go_current stayed a language version.
 func goCurrent(floor string) string {

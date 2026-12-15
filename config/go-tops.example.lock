@@ -1,5 +1,5 @@
 protocol: "1.0.0"               # must match the schema protocol constant
-toolchain: go1.27.4             # go env GOVERSION must equal this
+toolchain: go1.27.5             # go env GOVERSION must equal this
 
 trust:
   mode: checksum
