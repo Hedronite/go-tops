@@ -4,13 +4,16 @@ All notable changes to this project are listed here. The protocol version and th
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-15
+
 ### M7 done: release tier, distribution and Protocol 1.0.0
 
 - **M7 is done.** The kit merges are G1 `3578da1` (Protocol 0.6.0), G2 `4572315` (M6 carries), G3 `7ccfd5a` (Tier 3 layers and the release drop-in), G4 `7c54b40` (SARIF/JUnit), G5 `19825cb` (GoReleaser, Homebrew, Nix and `go tool`) and G6 `0b4c15b` (Protocol 1.0.0 freeze and the adoption/distribution guide).
 - **Green kit runs.** Kit main `0b4c15b`: `ci` 47867110903, docs 47867122162, deep 47867250180.
-- **All three adopters are on Protocol 1.0.0**, pinned to `v0.0.0-20261207162932-0b4c15b50e3f`: `simplex` (#55, `8602c7b`, deep 47887074853), `augur` (#26, `9567f9e`, deep 47888656929) and `vigil` (#73, `8bb788c`, deep 47917578814). Vigil's first deep run found a real boundary-test gap in `internal/signals/note.go:28`, fixed in vigil#74 (`cc55475c`); the re-dispatch is green.
+- **All three adopters are on Protocol 1.0.0**, pinned to `v0.0.0-20261207162932-0b4c15b50e3f`: `simplex` (#55, `8602c7b`, deep 47887074853), `augur` (#26, `9567f9e`, deep 47888656929) and `vigil` (#73, `8bb788c`, deep 47917578814 on `main` after vigil#74 (`cc55475c`)). Vigil's first deep run found a real boundary-test gap in `internal/signals/note.go:28`, fixed in vigil#74 (`cc55475c`); the re-dispatch is green.
 - **M6 carries closed.** Tier 3, SARIF/JUnit, distribution, law-ID freeze and the M6 carry fixes are in. Future work is the remaining catalog laws, the shared `tops-core` sync, `library-core` recalibration and a dedicated benchmark host.
 - **Release candidate.** The package is ready for the human signed `v0.1.0` tag (D1 a). No agent tag, GitHub Release or Homebrew tap push has happened.
+- **`init` drop-in release workflow.** The generated `go-tops-release.yml` now runs the tier 1 gate under `CI=true` and then the four release layers one at a time with `CI=false` scoped to that step, instead of a single bare `--max-tier 3` run that timed out on adopters' tag builds; the `actions/upload-artifact` pin comment is corrected to `v7.0.2`.
 
 ### Protocol 1.0.0 (M7 G6): law-ID freeze and distribution
 
