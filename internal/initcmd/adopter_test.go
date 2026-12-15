@@ -207,8 +207,8 @@ func TestFloorKeepsThePatchReleaseOfTheGoLine(t *testing.T) {
 		goLine, floor, current string
 		leg                    string
 	}{
-		{"1.27.0", "1.27.0", "1.27.4", "go1.27.0|go1.27.0.*) ;;"},
-		{"1.26.4", "1.26.4", "1.27.4", "go1.26.4|go1.26.4.*) ;;"},
+		{"1.27.0", "1.27.0", "1.27.5", "go1.27.0|go1.27.0.*) ;;"},
+		{"1.26.4", "1.26.4", "1.27.5", "go1.26.4|go1.26.4.*) ;;"},
 		{"1.26", "1.26", "1.27", "go1.26|go1.26.*) ;;"},
 	} {
 		t.Run(c.goLine, func(t *testing.T) {
@@ -328,7 +328,7 @@ func TestNoEmbeddedTemplateNamesALawsCommand(t *testing.T) {
 // F7: go_current names the pinned release when the floor names a release, so the
 // pair passes check; the language version otherwise.
 func TestGoCurrentNamesThePinnedReleaseForAReleaseFloor(t *testing.T) {
-	for floor, want := range map[string]string{"1.26": "1.27", "1.27": "1.27", "1.26.4": "1.27.4", "1.27.0": "1.27.4"} {
+	for floor, want := range map[string]string{"1.26": "1.27", "1.27": "1.27", "1.26.4": "1.27.5", "1.27.0": "1.27.5"} {
 		if got := goCurrent(floor); got != want {
 			t.Errorf("goCurrent(%q) = %q, want %q", floor, got, want)
 		}

@@ -70,16 +70,16 @@ func TestLockSchemaRefusesPlantedDefects(t *testing.T) {
 	proto := lockProtocol(t)
 	const sha = "d1e409481a8ca846c4bc97e781eb5cb1bd5c23353a0b3977a1cbda1b1b6447d5"
 	cases := []struct{ name, old, new string }{
-		{"unknown-top-level-key", "toolchain: go1.27.4", "toolchain: go1.27.4\nbogus_key: 1"},
+		{"unknown-top-level-key", "toolchain: go1.27.5", "toolchain: go1.27.5\nbogus_key: 1"},
 		{"unknown-binary-key", "    version:", "    bogus_key: 1\n    version:"},
 		{"short-sha", sha, sha[:40]},
 		{"uppercase-sha", sha, strings.ToUpper(sha)},
 		{"missing-platform", "      linux/arm64: b4d8f17068b35ee6060cc2f69a16fb48740d706fbba81661c318649c114a6998\n", ""},
 		{"unknown-platform", "      linux/arm64:", "      windows/amd64: " + sha + "\n      linux/arm64:"},
 		{"no-sha256", "    sha256:", "    sha256x:"},
-		{"toolchain-not-exact", "go1.27.4", "go1.27"},
-		{"toolchain-range", "go1.27.4", ">=go1.27.4"},
-		{"toolchain-missing", "toolchain: go1.27.4             # go env GOVERSION must equal this\n", ""},
+		{"toolchain-not-exact", "go1.27.5", "go1.27"},
+		{"toolchain-range", "go1.27.5", ">=go1.27.5"},
+		{"toolchain-missing", "toolchain: go1.27.5             # go env GOVERSION must equal this\n", ""},
 		{"version-has-v", `version: "2.15.0"`, `version: "v2.15.0"`},
 		{"version-not-exact", `version: "2.15.0"`, `version: "2.15"`},
 		{"http-url", "url: https://", "url: http://"},
@@ -137,7 +137,7 @@ func TestLockExtractNeedsTheExecutableHash(t *testing.T) {
 
 // A lock with no binary pins nothing: the whole list, absent or empty, fails.
 func TestLockWithNoBinariesFails(t *testing.T) {
-	head := "protocol: \"" + lockProtocol(t) + "\"\ntoolchain: go1.27.4\ntrust:\n  mode: tofu\n  note: none yet\n"
+	head := "protocol: \"" + lockProtocol(t) + "\"\ntoolchain: go1.27.5\ntrust:\n  mode: tofu\n  note: none yet\n"
 	raw, err := os.ReadFile(lockExample)
 	if err != nil {
 		t.Fatal(err)

@@ -1783,7 +1783,7 @@ identical to the file and validates the file against the schema.
 <!-- go-tops:example path=config/go-tops.example.lock schema=schema/lock.schema.json -->
 ```yaml
 protocol: "1.0.0"               # must match the schema protocol constant
-toolchain: go1.27.4             # go env GOVERSION must equal this
+toolchain: go1.27.5             # go env GOVERSION must equal this
 
 trust:
   mode: checksum

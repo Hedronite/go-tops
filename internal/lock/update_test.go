@@ -134,7 +134,7 @@ func TestUpdateKeepsCommentsAndOtherFields(t *testing.T) {
 		t.Fatal(err)
 	}
 	after := readLock(t, dir)
-	for _, keep := range []string{"# must match the schema protocol constant", "# go env GOVERSION must equal this", "extract: golangci-lint-{version}-{os}-{arch}/golangci-lint", "toolchain: go1.27.4"} {
+	for _, keep := range []string{"# must match the schema protocol constant", "# go env GOVERSION must equal this", "extract: golangci-lint-{version}-{os}-{arch}/golangci-lint", "toolchain: go1.27.5"} {
 		if !strings.Contains(before, keep) || !strings.Contains(after, keep) {
 			t.Errorf("an update must keep %q", keep)
 		}

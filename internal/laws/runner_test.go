@@ -16,7 +16,7 @@ func TestRunnerMergesPositiveFactsIntoByLawFile(t *testing.T) {
 		t.Fatal(err)
 	}
 	writeFile(t, filepath.Join(dir, "go-tops.lock"), string(data))
-	rr, err := Run(context.Background(), dir, "library-core", func() (string, error) { return "go1.27.4", nil })
+	rr, err := Run(context.Background(), dir, "library-core", func() (string, error) { return "go1.27.5", nil })
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -37,7 +37,7 @@ func TestRunnerOmitsZeroFactsFromByLawFile(t *testing.T) {
 		t.Fatal(err)
 	}
 	writeFile(t, filepath.Join(dir, "go-tops.lock"), string(data))
-	rr, err := Run(context.Background(), dir, "library-core", func() (string, error) { return "go1.27.4", nil })
+	rr, err := Run(context.Background(), dir, "library-core", func() (string, error) { return "go1.27.5", nil })
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -51,7 +51,7 @@ func TestRunnerFactsOnlyModuleByLawFile(t *testing.T) {
 	writeFile(t, filepath.Join(dir, "empty.go"), "package clean\n")
 	writeFile(t, filepath.Join(dir, "go.mod"), "module example.com/clean\n\ngo 1.26\n")
 	ctx := context.Background()
-	rr, err := Run(ctx, dir, "library-core", func() (string, error) { return "go1.27.4", nil })
+	rr, err := Run(ctx, dir, "library-core", func() (string, error) { return "go1.27.5", nil })
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -70,7 +70,7 @@ func TestRunnerFactsOnlyModule(t *testing.T) {
 	}
 	writeFile(t, filepath.Join(dir, "go-tops.lock"), string(data))
 	ctx := context.Background()
-	if _, err := Run(ctx, dir, "library-core", func() (string, error) { return "go1.27.4", nil }); err != nil {
+	if _, err := Run(ctx, dir, "library-core", func() (string, error) { return "go1.27.5", nil }); err != nil {
 		t.Fatalf("Run: %v", err)
 	}
 }

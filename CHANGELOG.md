@@ -14,6 +14,7 @@ All notable changes to this project are listed here. The protocol version and th
 - **M6 carries closed.** Tier 3, SARIF/JUnit, distribution, law-ID freeze and the M6 carry fixes are in. Future work is the remaining catalog laws, the shared `tops-core` sync, `library-core` recalibration and a dedicated benchmark host.
 - **Release candidate.** The package is ready for the human signed `v0.1.0` tag (D1 a). No agent tag, GitHub Release or Homebrew tap push has happened.
 - **`init` drop-in release workflow.** The generated `go-tops-release.yml` now runs the tier 1 gate under `CI=true` and then the four release layers one at a time with `CI=false` scoped to that step, instead of a single bare `--max-tier 3` run that timed out on adopters' tag builds; the `actions/upload-artifact` pin comment is corrected to `v7.0.2`.
+- **Toolchain pin `go1.27.5`.** `go-tops.lock`, the bundled `init` lock and the kit workflows pin go1.27.5 (Go floor stays 1.26; Protocol stays 1.0.0), clearing the four reachable `go1.27.4` stdlib advisories (`GO-2026-7038`, `GO-2026-7049`, `GO-2026-7051`, `GO-2026-7052`). The distribution and release workflows install GoReleaser and cyclonedx-gomod with `GODEBUG=http2client=0` and a three-attempt retry.
 
 ### Protocol 1.0.0 (M7 G6): law-ID freeze and distribution
 

@@ -46,7 +46,7 @@ The package is ready for its human `v0.1.0` tag (`0.0.0-dev` until then). Three 
 | Protocol | 1.0.0 | [`GO_TOPS.md`](GO_TOPS.md), [`go-tops.yaml`](go-tops.yaml), [`go-tops.lock`](go-tops.lock), and the schema `protocol` constants |
 | Package | 0.0.0-dev | `gotops version`. No tag exists. A release will set this at link time |
 | Language floor | Go 1.26 | [`go.mod`](go.mod) and `toolchain.go_floor` in [`go-tops.yaml`](go-tops.yaml) |
-| Toolchain | go1.27.4 | [`go-tops.lock`](go-tops.lock) |
+| Toolchain | go1.27.5 | [`go-tops.lock`](go-tops.lock) |
 | Launch classes | three | [`profiles/`](profiles/): `binary-cli`, `binary-service`, `library-core` |
 
 ## Quick start

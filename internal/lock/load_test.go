@@ -39,7 +39,7 @@ func TestLoadTheExampleLock(t *testing.T) {
 	if err != nil {
 		t.Fatalf("the protocol's own example lock does not load: %v", err)
 	}
-	if l.Protocol != protocolID || l.Toolchain != "go1.27.4" || l.Trust.Mode != "checksum" || l.Trust.Note == "" {
+	if l.Protocol != protocolID || l.Toolchain != "go1.27.5" || l.Trust.Mode != "checksum" || l.Trust.Note == "" {
 		t.Errorf("header %+v", l)
 	}
 	b, ok := l.Binary("golangci-lint")
