@@ -25,13 +25,15 @@ var LawID = map[string]string{
 	"g42":         "G-42",
 }
 
-// G7 activation hook: G-13 (internal/analyzers/g13.Analyzer) and G-15
-// (internal/analyzers/g15.Analyzer) are implemented and tested in G2 but stay
-// out of this release's driver set until protocol 1.1.0 activates them with:
-// add "g13": "G-13" and "g15": "G-15" to LawID; append g13.Analyzer and
-// g15.Analyzer to All(); add "G-13": true and "G-15": true to liveReaders and
-// analyzerLaws; then update profiles, docs counts, and the example report in
-// the same protocol-change PR.
+// G7 activation hook: G-13 (internal/analyzers/g13.Analyzer), G-15
+// (internal/analyzers/g15.Analyzer), G-20 (internal/analyzers/g20.Analyzer)
+// and G-39 (internal/analyzers/g39.Analyzer) are implemented and tested but
+// stay out of this release's driver set until protocol 1.1.0 activates them
+// with: add "g13": "G-13", "g15": "G-15", "g20": "G-20" and "g39": "G-39" to
+// LawID; append g13.Analyzer, g15.Analyzer, g20.Analyzer and g39.Analyzer to
+// All(); add "G-13": true, "G-15": true, "G-20": true and "G-39": true to
+// liveReaders and analyzerLaws; then update profiles, docs counts, and the
+// example report in the same protocol-change PR.
 
 // All is every custom analyzer, in stable order.
 func All() []*analysis.Analyzer {

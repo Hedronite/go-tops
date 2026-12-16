@@ -2,11 +2,35 @@ id: G-39
 title: No `template.HTML`/unescaped output from untrusted input
 severity: ack
 status: active
-classes: []
+classes:
+- library-core
+- binary-cli
+- tui-app
+- binary-service
+- concurrency-runtime
+- library-util
+- parser-codec
+- unsafe-kernel
+- cgo-bridge
+- codegen
+- embedded-tinygo
+- workspace-root
 reader: analyzer
 rationale: >
-  This law is in the §8.2 catalog but is not in the v0.1 mechanical set; the gate reports it not-evaluated until a later milestone provides a reader.
+  Converting a non-constant expression to html/template.HTML, HTMLAttr, CSS,
+  JS, JSStr, URL or Srcset marks untrusted data as already safe and bypasses
+  contextual escaping, enabling cross-site scripting. Using text/template in
+  production code applies no HTML escaping at all. The analyzer refuses
+  non-constant conversions to those seven safe-typed values and import of
+  text/template in non-test files unless accompanied by a //tops:ack G-39
+  comment with a rationale of at least three words. Constant string
+  conversions and html/template's own contextual rendering are allowed.
 fix: >
-  No v0.1 rewrite applies until the law's reader lands in a later milestone.
+  Pass plain strings through html/template and let contextual auto-escaping do
+  the work; keep constant markup as a string literal conversion only when it
+  is truly static. Replace text/template with html/template. If a value was
+  sanitized or trusted at a reviewed boundary, add //tops:ack G-39 <reason> on
+  the conversion or import line (or the line above it) naming that boundary.
 analyzer: gotops/g-39
-fixture: testdata/laws/pending/G-39
+fixture: testdata/laws/G-39
+since: "1.1.0"

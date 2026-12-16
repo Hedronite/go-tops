@@ -6,8 +6,21 @@ classes:
 - binary-service
 reader: analyzer
 rationale: >
-  This law is in the §8.2 catalog but is not in the v0.1 mechanical set; the gate reports it not-evaluated until a later milestone provides a reader.
+  Reading untrusted request or stream input without a bound lets a peer force
+  unbounded memory allocation and exhaust the service. The analyzer refuses
+  unbounded io.ReadAll on readers such as req.Body, resp.Body, net.Conn,
+  os.Stdin and arbitrary io.Reader values, and io.Copy or io.CopyBuffer from an
+  unbounded reader into bytes.Buffer or strings.Builder, in non-test code.
+  Readers wrapped by io.LimitReader, http.MaxBytesReader, bytes.NewReader,
+  strings.NewReader or io.LimitedReader, and copies counted by io.CopyN, are
+  recognized as bounded. An accompanying //tops:ack G-20 comment with a
+  rationale of at least three words also satisfies the law.
 fix: >
-  No v0.1 rewrite applies until the law's reader lands in a later milestone.
+  Bound untrusted reads with io.LimitReader or http.MaxBytesReader, wrap
+  in-memory sources with bytes.NewReader or strings.NewReader, or use
+  io.CopyN with an explicit byte limit. If an external bound is guaranteed,
+  add //tops:ack G-20 <reason> on the call line or the line above it naming
+  the concrete bound.
 analyzer: gotops/g-20
-fixture: testdata/laws/pending/G-20
+fixture: testdata/laws/G-20
+since: "1.1.0"
