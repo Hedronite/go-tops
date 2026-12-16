@@ -6,8 +6,21 @@ classes:
 - library-core
 reader: analyzer
 rationale: >
-  This law is in the §8.2 catalog but is not in the v0.1 mechanical set; the gate reports it not-evaluated until a later milestone provides a reader.
+  Package-level mutable variables are global state shared by every caller and
+  test in the process, which makes behavior order-dependent and races hard to
+  avoid. The analyzer refuses package-level var declarations in non-test files
+  while allowing blank interface assertions (var _ I = ...), immutable
+  sentinel errors built with errors.New or fmt.Errorf, compiled regular
+  expressions from regexp.MustCompile or regexp.MustCompilePOSIX, //go:embed
+  vars, and declarations accompanied by //tops:ack G-24 with a rationale of at
+  least three words.
 fix: >
-  No v0.1 rewrite applies until the law's reader lands in a later milestone.
+  Replace the package-level var with a const, a function that computes the
+  value, or a field on a type passed to callers. Keep sentinel errors built
+  with errors.New or fmt.Errorf, compiled regexps from regexp.MustCompile or
+  regexp.MustCompilePOSIX, and embed vars with //go:embed. If the state is
+  deliberate, add //tops:ack G-24 <reason> on the declaration line or the line
+  above it naming the owner and lifetime of the state.
 analyzer: gotops/g-24
-fixture: testdata/laws/pending/G-24
+fixture: testdata/laws/G-24
+since: "1.1.0"

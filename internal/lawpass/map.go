@@ -8,34 +8,47 @@ import (
 
 var gosecRule = regexp.MustCompile(`\b(G401|G404|G501|G505)\b`)
 
+var simpleLinterLaw = map[string]string{
+	"errcheck":      "G-12",
+	"errorlint":     "G-11",
+	"noctx":         "G-16",
+	"contextcheck":  "G-16",
+	"bodyclose":     "G-18",
+	"sqlclosecheck": "G-18",
+	"rowserrcheck":  "G-18",
+	"revive":        "G-21",
+}
+
 // lawForIssue maps one lint finding to a law id, or "" when unmapped.
 func lawForIssue(is LintIssue) string {
-	switch is.FromLinter {
-	case "errcheck":
-		return "G-12"
-	case "errorlint":
-		return "G-11"
-	case "noctx", "contextcheck":
-		return "G-16"
-	case "bodyclose", "sqlclosecheck", "rowserrcheck":
-		return "G-18"
-	case "gosec":
-		if gosecRule.MatchString(is.Text) {
-			return "G-37"
-		}
-		return ""
-	case "govet":
-		low := strings.ToLower(is.Text)
-		if strings.Contains(low, "waitgroup") {
-			return "G-02"
-		}
-		if strings.Contains(low, "copylocks") {
-			return "G-07"
-		}
-		return ""
-	default:
-		return ""
+	if id, ok := simpleLinterLaw[is.FromLinter]; ok {
+		return id
 	}
+	if is.FromLinter == "gosec" {
+		return gosecLaw(is.Text)
+	}
+	if is.FromLinter == "govet" {
+		return govetLaw(is.Text)
+	}
+	return ""
+}
+
+func gosecLaw(text string) string {
+	if gosecRule.MatchString(text) {
+		return "G-37"
+	}
+	return ""
+}
+
+func govetLaw(text string) string {
+	low := strings.ToLower(text)
+	if strings.Contains(low, "waitgroup") {
+		return "G-02"
+	}
+	if strings.Contains(low, "copylocks") {
+		return "G-07"
+	}
+	return ""
 }
 
 // CountByLaw counts issues per law id.
@@ -70,6 +83,10 @@ func bumpLawFile(out map[string]map[string]int, law, file string) {
 }
 
 // toolLawIDs are tier-1 laws judged from lint-laws.json.
+// G7 activation hook: G-21 (revive exported) is implemented and tested in G4
+// but stays out of toolLawIDs until protocol 1.1.0 activates it: add "G-21" to
+// toolLawIDs and ToolLawIDs and "G-21": true to liveReaders, then update
+// profiles, docs counts, and the example report in the same protocol-change PR.
 var toolLawIDs = []string{"G-02", "G-07", "G-11", "G-12", "G-16", "G-18", "G-37"}
 
 // IsToolLaw reports whether id is judged from lint-laws.json.

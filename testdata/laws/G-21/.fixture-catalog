@@ -1,0 +1,1 @@
+G-21 is a delegated tool law read by golangci-lint's revive exported rule. Its live marker fixture is testdata/lints/g21_exported.go; this directory is the law's declared fixture path checked by scripts/docs.
