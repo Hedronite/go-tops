@@ -1,3 +1,6 @@
+//go:build go1.27
+
+// poire/go/go.mod requires go 1.27, so this test is gated to newer toolchains.
 package lawpass_test
 
 import (
