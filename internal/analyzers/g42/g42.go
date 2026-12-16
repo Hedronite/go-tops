@@ -41,6 +41,9 @@ var buildContext atomic.Pointer[build.Context]
 // build settings rather than the host's (§6.2, §7).
 func SetBuildContext(c build.Context) { buildContext.Store(&c) }
 
+// ResetBuildContext restores the host's own build.Default after a run.
+func ResetBuildContext() { buildContext.Store(nil) }
+
 func matchContext() build.Context {
 	if c := buildContext.Load(); c != nil {
 		return *c

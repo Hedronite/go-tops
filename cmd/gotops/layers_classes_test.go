@@ -35,6 +35,7 @@ func TestTheClassLayerSettingsReachTheRunner(t *testing.T) {
 	count, allocs, limit := 20, 12, 5.0
 	var in config.Config
 	in.Layers.Fuzz.Targets = []string{"./p:Fuzz*"}
+	in.Layers.Fuzz.Calls = []string{"./p:Parse*"}
 	in.Layers.Fuzz.Timed.Duration = "5m"
 	in.Layers.Stress.Count, in.Layers.Stress.Timeout = &count, "90m"
 	in.Layers.Allocs.Budgets = []config.AllocBudget{{Benchmark: "./p:BenchmarkA", AllocsPerOp: &allocs}, {Benchmark: "./p:BenchmarkB"}}
@@ -51,8 +52,11 @@ func TestTheClassLayerSettingsReachTheRunner(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if want := (gate.FuzzConfig{Targets: []string{"./p:Fuzz*"}, Duration: "5m"}); !reflect.DeepEqual(got.Fuzz, want) {
+	if want := (gate.FuzzConfig{Targets: []string{"./p:Fuzz*"}, Calls: []string{"./p:Parse*"}, Duration: "5m"}); !reflect.DeepEqual(got.Fuzz, want) {
 		t.Errorf("fuzz %+v", got.Fuzz)
+	}
+	if !got.TestsRace {
+		t.Error("gates.tests.race did not reach the runner config")
 	}
 	if want := (gate.StressConfig{Count: 20, Timeout: "90m"}); got.Stress != want {
 		t.Errorf("stress %+v", got.Stress)

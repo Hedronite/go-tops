@@ -22,6 +22,43 @@ func TestLawFromYAMLSeverityAndTier(t *testing.T) {
 	}
 }
 
+func TestLawFromYAMLSinceIsOptional(t *testing.T) {
+	legacy, err := lawFromYAML(lawYAML{
+		ID: "G-02", Title: "t", Severity: "refuse", Status: "active",
+		Reader: "tool", Classes: []string{"binary-cli"}, V01: true,
+	})
+	if err != nil || legacy.Since != "" {
+		t.Fatalf("legacy = %+v err %v, want empty Since", legacy, err)
+	}
+	next, err := lawFromYAML(lawYAML{
+		ID: "G-20", Title: "t", Severity: "ack", Status: "active",
+		Reader: "analyzer", Classes: []string{"binary-service"}, Since: "1.1.0",
+	})
+	if err != nil || next.Since != "1.1.0" || next.V01 {
+		t.Fatalf("next = %+v err %v, want Since 1.1.0 and V01 false", next, err)
+	}
+}
+
+func TestLoadCatalogFromParsesSince(t *testing.T) {
+	const yaml = "id: G-01\ntitle: one\nseverity: ack\nstatus: active\nclasses: [binary-cli]\nreader: analyzer\nanalyzer: x\nfixture: testdata/x\nsince: 1.1.0\n"
+	out, err := loadCatalogFrom(fstest.MapFS{"laws/G-01.yaml": &fstest.MapFile{Data: []byte(yaml)}})
+	if err != nil || len(out) != 1 || out[0].Since != "1.1.0" {
+		t.Fatalf("out=%v err=%v", out, err)
+	}
+}
+
+func TestLegacyV01CountStaysSeventeen(t *testing.T) {
+	var v01 int
+	for _, l := range Catalog() {
+		if l.V01 {
+			v01++
+		}
+	}
+	if v01 != 17 {
+		t.Fatalf("V01 laws = %d, want legacy 17", v01)
+	}
+}
+
 func TestLawFromYAMLRetiredClearsClasses(t *testing.T) {
 	l, err := lawFromYAML(lawYAML{
 		ID: "G-03", Title: "r", Severity: "refuse", Status: "retired",

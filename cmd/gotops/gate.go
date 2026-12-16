@@ -76,6 +76,7 @@ func toGateConfig(e *config.Config) (gate.Config, error) {
 		Base:                e.Gates.Mutation.Base,
 		ReportPath:          e.Report.Path,
 		BaselinePath:        cmp.Or(e.Baseline, defaultLedgerRel),
+		TestsRace:           *e.Gates.Tests.Race,
 		RequiredLaws:        e.Laws.Required,
 		ReleaseRequiredLaws: e.Laws.ReleaseRequired,
 		AckLedger:           e.Laws.AckLedger,
@@ -85,7 +86,7 @@ func toGateConfig(e *config.Config) (gate.Config, error) {
 		Crap:                crapOf(e.Gates.Crap),
 		Mutation:            mutationOf(e.Gates.Mutation),
 		Exemptions:          exemptionsOf(e.Exemptions),
-		Fuzz:                gate.FuzzConfig{Targets: e.Layers.Fuzz.Targets, Duration: e.Layers.Fuzz.Timed.Duration},
+		Fuzz:                gate.FuzzConfig{Targets: e.Layers.Fuzz.Targets, Calls: e.Layers.Fuzz.Calls, Duration: e.Layers.Fuzz.Timed.Duration},
 		Reproducible:        gate.ReproducibleConfig{Packages: e.Layers.Reproducible.Packages},
 		APICompat:           gate.APICompatConfig{},
 		SBOMSig:             gate.SBOMSigConfig{SBOMFormat: e.Layers.SBOMSig.SBOMFormat, Signature: e.Layers.SBOMSig.Signature},
@@ -105,7 +106,7 @@ func toGateConfig(e *config.Config) (gate.Config, error) {
 func requireEffective(e *config.Config) error {
 	g, l := e.Gates, e.Layers
 	if g.Crap.Cap == nil || g.Coverage.StatementsFloor == nil || g.Crap.Enabled == nil || g.Mutation.Enabled == nil ||
-		l.Fuzz.Enabled == nil || l.Stress.Enabled == nil || l.Bench.Enabled == nil {
+		g.Tests.Race == nil || l.Fuzz.Enabled == nil || l.Stress.Enabled == nil || l.Bench.Enabled == nil {
 		return fmt.Errorf("the configuration is not effective: a key the gate reads is absent")
 	}
 	return nil

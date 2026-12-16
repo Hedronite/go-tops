@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/Hedronite/go-tops/internal/config"
+	"github.com/Hedronite/go-tops/internal/laws"
 )
 
 // The oracle is GO_TOPS.md §12.1 `check`: the schema, then each semantic rule it
@@ -309,6 +310,9 @@ func TestLaunchProfilesAgreeWithTheClassTable(t *testing.T) {
 			}
 			if p.Gates.Coverage.StatementsFloor == nil || *p.Gates.Coverage.StatementsFloor != lim.Floor {
 				t.Errorf("profile floor %v, table %v", p.Gates.Coverage.StatementsFloor, lim.Floor)
+			}
+			if want := laws.Required(class); strings.Join(p.Laws.Required, ",") != strings.Join(want, ",") {
+				t.Errorf("profile requires %v, want Required(%s) = %v", p.Laws.Required, class, want)
 			}
 			if len(p.Laws.Required) != 17 {
 				t.Errorf("profile requires %d laws, want the 17 of the v0.1 set", len(p.Laws.Required))

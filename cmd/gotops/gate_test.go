@@ -180,6 +180,31 @@ func TestToGateConfigRefusesAConfigThatIsNotEffective(t *testing.T) {
 	}
 }
 
+func TestToGateConfigRefusesEachMissingEffectiveKey(t *testing.T) {
+	cases := map[string]func(*config.Config){
+		"crap cap":         func(c *config.Config) { c.Gates.Crap.Cap = nil },
+		"statements floor": func(c *config.Config) { c.Gates.Coverage.StatementsFloor = nil },
+		"crap enabled":     func(c *config.Config) { c.Gates.Crap.Enabled = nil },
+		"mutation enabled": func(c *config.Config) { c.Gates.Mutation.Enabled = nil },
+		"tests race":       func(c *config.Config) { c.Gates.Tests.Race = nil },
+		"fuzz enabled":     func(c *config.Config) { c.Layers.Fuzz.Enabled = nil },
+		"stress enabled":   func(c *config.Config) { c.Layers.Stress.Enabled = nil },
+		"bench enabled":    func(c *config.Config) { c.Layers.Bench.Enabled = nil },
+	}
+	for name, clear := range cases {
+		t.Run(name, func(t *testing.T) {
+			eff, err := config.Effective(&config.Config{Class: "binary-cli", Module: "example.com/m", Enforce: "hard"})
+			if err != nil {
+				t.Fatal(err)
+			}
+			clear(eff)
+			if _, err := toGateConfig(eff); err == nil {
+				t.Fatalf("toGateConfig accepted a config missing %s", name)
+			}
+		})
+	}
+}
+
 func TestToGateConfigCarriesSwitchesAdvisoryAndExemptions(t *testing.T) {
 	off := false
 	cfg := &config.Config{

@@ -72,6 +72,9 @@ type Law struct {
 	// Classes are the classes the law applies to (§8.3): the classes list in
 	// the law file when status is active. Retired laws apply to none.
 	Classes []string
+	// Since is the protocol version that introduced the law; empty for legacy
+	// rows.
+	Since string
 }
 
 // Active reports whether the law's status is active (§8.3).

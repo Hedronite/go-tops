@@ -30,6 +30,7 @@ type lawYAML struct {
 	Tool     string   `yaml:"tool"`
 	Fixture  string   `yaml:"fixture"`
 	V01      bool     `yaml:"v01"`
+	Since    string   `yaml:"since"`
 }
 
 var (
@@ -122,6 +123,7 @@ func lawFromYAML(doc lawYAML) (Law, error) {
 		Retired:  retired,
 		Status:   doc.Status,
 		Classes:  classes,
+		Since:    doc.Since,
 	}, nil
 }
 

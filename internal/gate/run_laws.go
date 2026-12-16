@@ -62,7 +62,7 @@ func fillAnalyzerEvidence(ctx context.Context, d Deps, env *Env, cfg Config, opt
 	lawsRun := d.LawsRun
 	if lawsRun == nil {
 		lawsRun = func(ctx context.Context, dir, class string) (laws.RunnerResult, error) {
-			return laws.RunBuild(ctx, dir, class, nil, env.Build)
+			return laws.RunBuildConfig(ctx, dir, class, nil, env.Build, analyzerConfig(cfg))
 		}
 	}
 	rr, err := lawsRun(ctx, env.Dir, cfg.Class)
@@ -71,6 +71,12 @@ func fillAnalyzerEvidence(ctx context.Context, d Deps, env *Env, cfg Config, opt
 	}
 	ev.AnalyzersOK, ev.Analyzers, ev.AnalyzersByFile = rr.OK, rr.ByLaw, rr.ByLawFile
 	return nil
+}
+
+// analyzerConfig is the repository configuration context config-aware
+// analyzers read from the driver.
+func analyzerConfig(cfg Config) laws.AnalyzerConfig {
+	return laws.AnalyzerConfig{Race: cfg.TestsRace, FuzzCalls: cfg.Fuzz.Calls}
 }
 
 func fillLintEvidence(ctx context.Context, d Deps, env *Env, opts Options, ev *laws.Evidence) {
