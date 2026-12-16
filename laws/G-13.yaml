@@ -2,11 +2,33 @@ id: G-13
 title: Library code does not `panic` or call `Must*`-style helpers for recoverable conditions; each panic outside `init` and tests carries an ack naming the programmer error
 severity: ack
 status: active
-classes: []
+classes:
+- library-core
+- binary-cli
+- tui-app
+- binary-service
+- concurrency-runtime
+- library-util
+- parser-codec
+- unsafe-kernel
+- cgo-bridge
+- codegen
+- embedded-tinygo
+- workspace-root
 reader: analyzer
 rationale: >
-  This law is in the §8.2 catalog but is not in the v0.1 mechanical set; the gate reports it not-evaluated until a later milestone provides a reader.
+  A panic or Must* helper turns a recoverable or bad input condition into a
+  process crash and bypasses error handling. Outside init, package initializers
+  and tests, panicking is reserved for programmer invariants; each such call
+  must carry an accompanying //tops:ack G-13 comment with a rationale of at
+  least three words. The analyzer reports one finding per unacknowledged panic
+  or Must* call in non-test function bodies; package-level initializers and
+  init functions run at startup and are exempt.
 fix: >
-  No v0.1 rewrite applies until the law's reader lands in a later milestone.
+  Return an error instead of panicking or calling a Must* helper. If the
+  condition is a programmer invariant, add //tops:ack G-13 <reason> on the call
+  line or the line above it, naming the concrete invariant. Move one-time Must*
+  initialization to a package-level variable or init().
 analyzer: gotops/g-13
-fixture: testdata/laws/pending/G-13
+fixture: testdata/laws/G-13
+since: "1.1.0"

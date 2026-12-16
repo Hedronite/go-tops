@@ -2108,8 +2108,8 @@ CI keeps the block identical to the file and validates the file against the sche
   ],
   "laws": {
     "catalog": 43, "judged": 17, "not_evaluated": 25,
-    "applicable": 20, "applicable_judged": 17, "required": 17, "required_not_evaluated": 0,
-    "not_evaluated_by_reason": { "no_reader": 2, "config_off": 0, "input_missing": 1 },
+    "applicable": 22, "applicable_judged": 17, "required": 17, "required_not_evaluated": 0,
+    "not_evaluated_by_reason": { "no_reader": 4, "config_off": 0, "input_missing": 1 },
     "out_of_range": ["G-35"],
     "results": [
       { "id": "G-02", "verdict": "allow", "reader": "tool" },
@@ -2117,6 +2117,8 @@ CI keeps the block identical to the file and validates the file against the sche
       { "id": "G-08", "verdict": "allow", "reader": "analyzer" },
       { "id": "G-11", "verdict": "allow", "reader": "tool" },
       { "id": "G-12", "verdict": "allow", "reader": "tool" },
+      { "id": "G-13", "verdict": "not-evaluated", "reason": "no_reader", "reader": "analyzer" },
+      { "id": "G-15", "verdict": "not-evaluated", "reason": "no_reader", "reader": "analyzer" },
       { "id": "G-16", "verdict": "allow", "reader": "tool" },
       { "id": "G-17", "verdict": "allow", "reader": "analyzer" },
       { "id": "G-18", "verdict": "allow", "reader": "tool" },

@@ -44,7 +44,6 @@ type Env struct {
 	Getenv   func(string) string
 	Run      lock.Runner
 	LookPath func(string) (string, error)
-	ctx      context.Context
 }
 
 func (e Env) withDefaults() Env {
@@ -67,14 +66,13 @@ func (e Env) withDefaults() Env {
 
 // Run performs every check and returns them in order.
 func Run(ctx context.Context, e Env) []Check {
-	e.ctx = ctx
 	e = e.withDefaults()
 	var l *lock.Lock
 	if got, err := lock.LoadDir(e.Dir); err == nil {
 		l = got
 	}
-	out := []Check{goVersion(e, l), cCompiler(e), cgoState(e)}
-	out = append(out, tools(e, l)...)
+	out := []Check{goVersion(ctx, e, l), cCompiler(ctx, e), cgoState(ctx, e)}
+	out = append(out, tools(ctx, e, l)...)
 	return append(out, goflags(e), gotoolchain(e))
 }
 
@@ -115,8 +113,8 @@ func floorOf(dir string) floor {
 	return f
 }
 
-func goVersion(e Env, l *lock.Lock) Check {
-	out, err := e.Run(e.ctx, e.Dir, "go", "env", "GOVERSION")
+func goVersion(ctx context.Context, e Env, l *lock.Lock) Check {
+	out, err := e.Run(ctx, e.Dir, "go", "env", "GOVERSION")
 	if err != nil {
 		return Check{"go", Fail, "go is not usable: " + err.Error(), 3}
 	}
@@ -140,10 +138,10 @@ func goVersion(e Env, l *lock.Lock) Check {
 
 // cCompiler finds the C compiler cgo needs: the -race detector, and so every
 // test run of the gate, requires cgo.
-func cCompiler(e Env) Check {
+func cCompiler(ctx context.Context, e Env) Check {
 	cc := strings.TrimSpace(e.Getenv("CC"))
 	if cc == "" {
-		if out, err := e.Run(e.ctx, e.Dir, "go", "env", "CC"); err == nil {
+		if out, err := e.Run(ctx, e.Dir, "go", "env", "CC"); err == nil {
 			cc = strings.TrimSpace(out)
 		}
 	}
@@ -161,8 +159,8 @@ func cCompiler(e Env) Check {
 	return Check{"c-compiler", OK, path, 0}
 }
 
-func cgoState(e Env) Check {
-	out, err := e.Run(e.ctx, e.Dir, "go", "env", "CGO_ENABLED")
+func cgoState(ctx context.Context, e Env) Check {
+	out, err := e.Run(ctx, e.Dir, "go", "env", "CGO_ENABLED")
 	if err != nil {
 		return Check{"cgo", Warn, "cannot read CGO_ENABLED: " + err.Error(), 0}
 	}
@@ -177,7 +175,7 @@ func cgoState(e Env) Check {
 // tools checks that each pinned tool can be found: a module tool through the
 // Go tool command, a downloaded binary in .go-tops/bin or on PATH. Whether it
 // is the pinned version is `gotops lock --verify`.
-func tools(e Env, l *lock.Lock) []Check {
+func tools(ctx context.Context, e Env, l *lock.Lock) []Check {
 	var out []Check
 	if l != nil {
 		for _, b := range l.Binaries {
@@ -193,7 +191,7 @@ func tools(e Env, l *lock.Lock) []Check {
 		return append(out, Check{"tools/go.mod", Fail, err.Error(), 2})
 	}
 	for _, t := range mods {
-		out = append(out, moduleCheck(e, t))
+		out = append(out, moduleCheck(ctx, e, t))
 	}
 	return out
 }
@@ -212,8 +210,8 @@ func binaryCheck(e Env, l *lock.Lock, name string) Check {
 	return Check{name, OK, p, 0}
 }
 
-func moduleCheck(e Env, t lock.ModuleTool) Check {
-	if _, err := e.Run(e.ctx, e.Dir, "go", "tool", "-modfile=tools/go.mod", "-n", t.Name); err != nil {
+func moduleCheck(ctx context.Context, e Env, t lock.ModuleTool) Check {
+	if _, err := e.Run(ctx, e.Dir, "go", "tool", "-modfile=tools/go.mod", "-n", t.Name); err != nil {
 		return Check{t.Name, Fail, "not a tool of tools/go.mod, or its modules are missing (tool-missing): " + err.Error(), 1}
 	}
 	return Check{t.Name, OK, t.Module + " " + t.Version + " (tools/go.mod)", 0}

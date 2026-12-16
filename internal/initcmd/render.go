@@ -27,7 +27,10 @@ var templateFiles = []struct{ path, template string }{
 	{"GO-TOPS.md", "go-tops-record.md"},
 }
 
-var leftoverRe = regexp.MustCompile(`\{[A-Z][A-Z0-9_]*\}`)
+var (
+	leftoverRe     = regexp.MustCompile(`\{[A-Z][A-Z0-9_]*\}`)
+	versionedDirRe = regexp.MustCompile(`^v\d+$`)
+)
 
 func (in *inputs) values() map[string]string {
 	return map[string]string{
@@ -136,7 +139,7 @@ func toolVersionsText() string {
 func path0(pkg string) string {
 	parts := strings.Split(pkg, "/")
 	last := parts[len(parts)-1]
-	if regexp.MustCompile(`^v\d+$`).MatchString(last) && len(parts) > 1 {
+	if versionedDirRe.MatchString(last) && len(parts) > 1 {
 		return parts[len(parts)-2]
 	}
 	return last

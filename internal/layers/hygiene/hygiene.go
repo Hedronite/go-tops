@@ -77,27 +77,26 @@ func (Layer) Run(ctx context.Context, env *gate.Env) gate.Result {
 		msg := "cannot read the toolchain pin: " + err.Error()
 		return gate.Result{Outcome: gate.Fail, Reason: msg, Details: map[string]any{"error": msg}}
 	}
-	h := &run{ctx: ctx, env: env, lock: lk}
+	h := &run{env: env, lock: lk}
 	steps := []step{
-		h.tidy(),
-		h.verify(),
-		h.goVersion(),
-		h.format(),
-		h.lint(),
-		h.vulns(),
-		h.licenses(),
+		h.tidy(ctx),
+		h.verify(ctx),
+		h.goVersion(ctx),
+		h.format(ctx),
+		h.lint(ctx),
+		h.vulns(ctx),
+		h.licenses(ctx),
 	}
 	// deps.depguard: the dependency policy is judged by depguard in the lint
 	// pass (§3.1), so the adopter's lint config must enable it.
 	if env.Config.Hygiene.Depguard {
-		steps = append(steps, h.depguard())
+		steps = append(steps, h.depguard(ctx))
 	}
 	return h.result(steps)
 }
 
 // run holds what the steps share.
 type run struct {
-	ctx  context.Context
 	env  *gate.Env
 	lock *lock.Lock
 
@@ -128,14 +127,14 @@ func (h *run) note(key string, kv map[string]any) {
 	h.extra[key] = kv
 }
 
-func (h *run) exec(argv ...string) (gate.Output, error) {
-	return h.env.Exec.Run(h.ctx, gate.Cmd{Dir: h.env.Dir, Argv: argv})
+func (h *run) exec(ctx context.Context, argv ...string) (gate.Output, error) {
+	return h.env.Exec.Run(ctx, gate.Cmd{Dir: h.env.Dir, Argv: argv})
 }
 
 // tool resolves a mapped tool to its argv prefix. A tool that is missing is
 // reported as a tool-missing step, not as a failure of the code under test.
-func (h *run) tool(name string) ([]string, error) {
-	return h.env.Tools.Resolve(h.ctx, name)
+func (h *run) tool(ctx context.Context, name string) ([]string, error) {
+	return h.env.Tools.Resolve(ctx, name)
 }
 
 func passed(name string) step { return step{name: name, outcome: gate.Pass} }
@@ -195,9 +194,9 @@ func changedLines(diff string, n int) string {
 
 // tidy: `go mod tidy -diff` prints what tidy would change and exits 1 when it
 // would change anything.
-func (h *run) tidy() step {
+func (h *run) tidy(ctx context.Context) step {
 	const name = "go mod tidy -diff"
-	out, err := h.exec("go", "mod", "tidy", "-diff")
+	out, err := h.exec(ctx, "go", "mod", "tidy", "-diff")
 	if err != nil {
 		return cantStart(name, err)
 	}
@@ -212,9 +211,9 @@ func (h *run) tidy() step {
 
 // verify: `go mod verify` prints "all modules verified" and exits 0. A run
 // that prints nothing verified nothing (§3.4 rule 5).
-func (h *run) verify() step {
+func (h *run) verify(ctx context.Context) step {
 	const name = "go mod verify"
-	out, err := h.exec("go", "mod", "verify")
+	out, err := h.exec(ctx, "go", "mod", "verify")
 	if err != nil {
 		return cantStart(name, err)
 	}
@@ -231,9 +230,9 @@ func (h *run) verify() step {
 }
 
 // goVersion: `go env GOVERSION` equals the toolchain go-tops.lock pins.
-func (h *run) goVersion() step {
+func (h *run) goVersion(ctx context.Context) step {
 	const name = "go env GOVERSION"
-	out, err := h.exec("go", "env", "GOVERSION")
+	out, err := h.exec(ctx, "go", "env", "GOVERSION")
 	if err != nil {
 		return cantStart(name, err)
 	}
@@ -263,13 +262,13 @@ var diffHeader = regexp.MustCompile(`(?m)^diff \S+\.orig (\S+)`)
 
 // format: `golangci-lint fmt --diff` prints a diff for every file the
 // configured formatters would change.
-func (h *run) format() step {
+func (h *run) format(ctx context.Context) step {
 	const name = "golangci-lint fmt --diff"
-	argv, err := h.tool(golangciLint)
+	argv, err := h.tool(ctx, golangciLint)
 	if err != nil {
 		return missing(name, err)
 	}
-	out, err := h.exec(append(append(append([]string{}, argv...), "fmt", "--diff"), h.lintConfigArgs()...)...)
+	out, err := h.exec(ctx, append(append(append([]string{}, argv...), "fmt", "--diff"), h.lintConfigArgs()...)...)
 	if err != nil {
 		return cantStart(name, err)
 	}
@@ -313,15 +312,15 @@ const lintName = "golangci-lint run"
 // lint: one adopter-style `golangci-lint run`, its JSON saved to
 // .go-tops/lint-style.json. The gate judges the saved document: a missing,
 // empty or unreadable file fails (§3.4 rule 5), and so does any finding.
-func (h *run) lint() step {
-	argv, err := h.tool(golangciLint)
+func (h *run) lint(ctx context.Context) step {
+	argv, err := h.tool(ctx, golangciLint)
 	if err != nil {
 		return missing(lintName, err)
 	}
-	if v := h.linterVersion(argv); v != "" {
+	if v := h.linterVersion(ctx, argv); v != "" {
 		h.lintVersion = v
 	}
-	res, out, bad := h.runLint(argv)
+	res, out, bad := h.runLint(ctx, argv)
 	if bad != nil {
 		return *bad
 	}
@@ -332,8 +331,8 @@ func (h *run) lint() step {
 
 // linterVersion is the version the linter reports, "v" and all, or "" when it
 // does not say.
-func (h *run) linterVersion(argv []string) string {
-	v, err := h.exec(append(append([]string{}, argv...), "version", "--short")...)
+func (h *run) linterVersion(ctx context.Context, argv []string) string {
+	v, err := h.exec(ctx, append(append([]string{}, argv...), "version", "--short")...)
 	if err != nil || v.ExitCode != 0 {
 		return ""
 	}
@@ -348,7 +347,7 @@ func (h *run) linterVersion(argv []string) string {
 // cleared first, so a stale file never stands in for this run's. The step is set
 // when the run cannot be judged: the file could not be cleared, the command did
 // not start, or no readable result came out.
-func (h *run) runLint(argv []string) (lintResult, gate.Output, *step) {
+func (h *run) runLint(ctx context.Context, argv []string) (lintResult, gate.Output, *step) {
 	fail := func(s step) (lintResult, gate.Output, *step) { return lintResult{}, gate.Output{}, &s }
 	path := filepath.Join(h.env.Dir, filepath.FromSlash(LintJSON))
 	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
@@ -364,7 +363,7 @@ func (h *run) runLint(argv []string) (lintResult, gate.Output, *step) {
 	args = append(args, "--max-issues-per-linter=0", "--max-same-issues=0")
 	// The result path is absolute: the linter resolves a relative one against the
 	// directory of the config it reads, which may be .go-tops/ and not the module.
-	out, err := h.exec(append(args, "--output.json.path="+path, "./...")...)
+	out, err := h.exec(ctx, append(args, "--output.json.path="+path, "./...")...)
 	if err != nil {
 		return fail(cantStart(lintName, err))
 	}
@@ -452,14 +451,14 @@ func summarizeLint(r lintResult) string {
 // depguard linter, or the dependency policy is not enforced anywhere. The set of
 // enabled linters is what `golangci-lint linters --json` reports for the
 // config, so presets, `default:` and `disable:` are all resolved by the tool.
-func (h *run) depguard() step {
+func (h *run) depguard(ctx context.Context) step {
 	const name = "depguard enabled"
-	argv, err := h.tool(golangciLint)
+	argv, err := h.tool(ctx, golangciLint)
 	if err != nil {
 		return missing(name, err)
 	}
 	args := append(append(append([]string{}, argv...), "linters"), h.lintConfigArgs()...)
-	out, err := h.exec(append(args, "--json")...)
+	out, err := h.exec(ctx, append(args, "--json")...)
 	if err != nil {
 		return cantStart(name, err)
 	}
@@ -531,9 +530,9 @@ func firstNonEmpty(a, b string) string {
 
 // licenses: `go-licenses check` against the allow list. The module's own
 // license is not a dependency, so the module is ignored.
-func (h *run) licenses() step {
+func (h *run) licenses(ctx context.Context) step {
 	const name = "go-licenses check"
-	argv, err := h.tool(goLicenses)
+	argv, err := h.tool(ctx, goLicenses)
 	if err != nil {
 		return missing(name, err)
 	}
@@ -550,7 +549,7 @@ func (h *run) licenses() step {
 	if m := h.env.Config.Module; m != "" {
 		args = append(args, "--ignore", m)
 	}
-	out, err := h.exec(args...)
+	out, err := h.exec(ctx, args...)
 	if err != nil {
 		return cantStart(name, err)
 	}

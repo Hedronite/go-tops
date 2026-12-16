@@ -2,11 +2,33 @@ id: G-15
 title: '`context.Context` is the first parameter and is not stored in a struct'
 severity: ack
 status: active
-classes: []
+classes:
+- library-core
+- binary-cli
+- tui-app
+- binary-service
+- concurrency-runtime
+- library-util
+- parser-codec
+- unsafe-kernel
+- cgo-bridge
+- codegen
+- embedded-tinygo
+- workspace-root
 reader: analyzer
 rationale: >
-  This law is in the §8.2 catalog but is not in the v0.1 mechanical set; the gate reports it not-evaluated until a later milestone provides a reader.
+  context.Context belongs to a call, not to an object: a stored context
+  outlives the request that created it, keeps cancellation and values alive,
+  and hides the lifetime dependency from callers. Passing it as the first
+  parameter after the receiver makes propagation explicit and matches Go API
+  convention. The analyzer flags any non-test function signature whose
+  context.Context parameter is not first, and any struct field whose type is
+  context.Context.
 fix: >
-  No v0.1 rewrite applies until the law's reader lands in a later milestone.
+  Take context.Context as the first parameter after the receiver and pass it
+  through explicit calls instead of keeping it on a struct. Thread the context
+  from the caller into each operation, and keep only request-scoped values or
+  dependencies on long-lived structs.
 analyzer: gotops/g-15
-fixture: testdata/laws/pending/G-15
+fixture: testdata/laws/G-15
+since: "1.1.0"
