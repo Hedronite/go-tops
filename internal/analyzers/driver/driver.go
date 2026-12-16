@@ -15,6 +15,7 @@ import (
 	"golang.org/x/tools/go/packages"
 
 	"github.com/Hedronite/go-tops/internal/analyzers"
+	aconfig "github.com/Hedronite/go-tops/internal/analyzers/config"
 	"github.com/Hedronite/go-tops/internal/analyzers/ctxroot"
 	"github.com/Hedronite/go-tops/internal/analyzers/g42"
 	"github.com/Hedronite/go-tops/internal/analyzers/load"
@@ -27,20 +28,38 @@ type Result struct {
 	ByLawFile map[string]map[string]int
 }
 
+// Config is the repository configuration context analyzers read during a run.
+type Config struct {
+	// Race is gates.tests.race of the effective configuration.
+	Race bool
+	// FuzzCalls is layers.fuzz.calls of the effective configuration.
+	FuzzCalls []string
+}
+
 // Run loads ./... under dir and runs every custom analyzer under the host's
 // own build.
 func Run(ctx context.Context, dir string) (Result, error) {
-	return RunBuild(ctx, dir, nil)
+	return RunBuildConfig(ctx, dir, nil, Config{})
 }
 
 // RunBuild is Run under the run's gobuild.Build, so the G-42 reader selects
 // test files with the same GOOS, GOARCH, tags and cgo as the run (§6.2, §7).
-func RunBuild(_ context.Context, dir string, build *gobuild.Build) (Result, error) {
-	ctxroot.ModuleDir = dir
+func RunBuild(ctx context.Context, dir string, build *gobuild.Build) (Result, error) {
+	return RunBuildConfig(ctx, dir, build, Config{})
+}
+
+// RunBuildConfig is RunBuild with the repository configuration context that
+// config-aware analyzers (G-27, G-43) read instead of reloading go-tops.yaml.
+func RunBuildConfig(ctx context.Context, dir string, build *gobuild.Build, cfg Config) (Result, error) {
+	return runAnalyzers(dir, build, cfg, analyzers.All())
+}
+
+func runAnalyzers(dir string, build *gobuild.Build, cfg Config, all []*analysis.Analyzer) (Result, error) {
+	configure(dir, cfg)
 	defer analyzers.ResetConfig()
 
 	fset := token.NewFileSet()
-	cfg := &packages.Config{
+	pkgCfg := &packages.Config{
 		Mode: packages.NeedName | packages.NeedFiles | packages.NeedCompiledGoFiles |
 			packages.NeedSyntax | packages.NeedTypes | packages.NeedTypesInfo,
 		Dir:   dir,
@@ -49,11 +68,11 @@ func RunBuild(_ context.Context, dir string, build *gobuild.Build) (Result, erro
 	}
 	arch := runArch(build)
 	if build != nil {
-		cfg.Env = append(os.Environ(), build.LoadEnv()...)
+		pkgCfg.Env = append(os.Environ(), build.LoadEnv()...)
 		c := build.DefaultContext()
 		g42.SetBuildContext(c)
 	}
-	pkgs, err := load.Packages(cfg, "./...")
+	pkgs, err := load.Packages(pkgCfg, "./...")
 	if err != nil {
 		return Result{}, err
 	}
@@ -66,7 +85,7 @@ func RunBuild(_ context.Context, dir string, build *gobuild.Build) (Result, erro
 	// copy.
 	seen := map[string]bool{}
 	sizes := types.SizesFor("gc", arch)
-	for _, a := range analyzers.All() {
+	for _, a := range all {
 		law := analyzers.LawID[a.Name]
 		for _, pkg := range pkgs {
 			if skipPackage(pkg) {
@@ -110,6 +129,11 @@ func RunBuild(_ context.Context, dir string, build *gobuild.Build) (Result, erro
 		}
 	}
 	return Result{ByLaw: out, ByLawFile: byFile}, nil
+}
+
+func configure(dir string, cfg Config) {
+	ctxroot.ModuleDir = dir
+	aconfig.Set(aconfig.Config{ModuleDir: dir, Race: cfg.Race, FuzzCalls: cfg.FuzzCalls})
 }
 
 func runArch(build *gobuild.Build) string {

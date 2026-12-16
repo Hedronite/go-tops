@@ -84,6 +84,11 @@
     "v01": {
       "description": "When true, the law is in the v0.1 mechanical set (section 8.2).",
       "type": "boolean"
+    },
+    "since": {
+      "description": "Protocol version that introduced the law (section 8.2); absent for legacy rows.",
+      "type": "string",
+      "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"
     }
   },
   "allOf": [

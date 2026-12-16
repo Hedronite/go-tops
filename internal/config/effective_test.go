@@ -4,6 +4,8 @@ import (
 	"encoding/json"
 	"slices"
 	"testing"
+
+	"github.com/Hedronite/go-tops/internal/laws"
 )
 
 // The oracle is GO_TOPS.md §5.1 to §5.3 (the class column, the profiles, a
@@ -94,9 +96,12 @@ func TestEveryGateKeyResolves(t *testing.T) {
 				t.Errorf("%s: %s is absent after Effective", class, key)
 			}
 		}
-		// a launch class has the 17 laws of its profile; any other class has none of its own
+		// a launch class has its class profile's required laws; any other class has none of its own
 		if has, want := len(e.Laws.Required), slices.Contains(launch, class); (has > 0) != want {
 			t.Errorf("%s: %d required laws", class, has)
+		}
+		if slices.Contains(launch, class) && !slices.Equal(e.Laws.Required, laws.Required(class)) {
+			t.Errorf("%s: required = %v, want Required(%s) = %v", class, e.Laws.Required, class, laws.Required(class))
 		}
 	}
 }

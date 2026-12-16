@@ -30,6 +30,8 @@ type Config struct {
 	// Layers holds the switch of each layer by ID. A layer with no entry is enabled.
 	Layers map[string]LayerConfig
 
+	// TestsRace is gates.tests.race of the effective configuration.
+	TestsRace bool
 	// RequiredLaws is laws.required: the laws whose not-evaluated fails the gate.
 	RequiredLaws []string
 	// ReleaseRequiredLaws is laws.release_required: required only at tier 3.
@@ -56,6 +58,7 @@ type Config struct {
 // FuzzConfig is layers.fuzz (§7).
 type FuzzConfig struct {
 	Targets  []string // "<go list package pattern>:<function-name glob>"
+	Calls    []string // G-43 input: functions that need a Fuzz caller and seed
 	Duration string   // the -fuzztime of each target
 }
 

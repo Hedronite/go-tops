@@ -4,6 +4,7 @@ package analyzers
 import (
 	"golang.org/x/tools/go/analysis"
 
+	"github.com/Hedronite/go-tops/internal/analyzers/config"
 	"github.com/Hedronite/go-tops/internal/analyzers/ctxroot"
 	"github.com/Hedronite/go-tops/internal/analyzers/errmatch"
 	"github.com/Hedronite/go-tops/internal/analyzers/g42"
@@ -41,4 +42,6 @@ func All() []*analysis.Analyzer {
 func ResetConfig() {
 	ctxroot.ModuleDir = ""
 	ctxroot.AllowPaths = ctxroot.DefaultAllowPaths
+	config.Reset()
+	g42.ResetBuildContext()
 }

@@ -280,8 +280,9 @@ func TestApplicableExtraLawsByClass(t *testing.T) {
 	}
 }
 
-// Each launch profile's laws.required is exactly the ✓ laws (§5.3), and each
-// is applicable to its class: a profile cannot require a law the class lacks.
+// Each launch profile's laws.required is the class's computed Required set
+// (§5.3): Applicable(class) && judged && tier <= 1. A profile cannot require a
+// law the class lacks, and a class-scoped law stays off the other classes.
 func TestProfilesRequireTheV01Laws(t *testing.T) {
 	var v01 []string
 	for _, l := range Catalog() {
@@ -305,8 +306,12 @@ func TestProfilesRequireTheV01Laws(t *testing.T) {
 		}
 		req := append([]string(nil), p.Laws.Required...)
 		sort.Strings(req)
-		if strings.Join(req, ",") != strings.Join(v01, ",") {
-			t.Errorf("%s: laws.required = %v, want the ✓ laws %v", class, req, v01)
+		want := Required(class)
+		if strings.Join(req, ",") != strings.Join(want, ",") {
+			t.Errorf("%s: laws.required = %v, want Required(%s) = %v", class, req, class, want)
+		}
+		if strings.Join(want, ",") != strings.Join(v01, ",") {
+			t.Errorf("%s: Required = %v, want the 1.0.0 ✓ laws %v", class, want, v01)
 		}
 		app := map[string]bool{}
 		for _, id := range ids(Applicable(class)) {
@@ -318,6 +323,93 @@ func TestProfilesRequireTheV01Laws(t *testing.T) {
 			}
 		}
 	}
+}
+
+// Required is per class: every class of the schema takes the 17 legacy ✓ laws
+// at 1.0.0, and laws that are not live, not applicable, retired or above tier 1
+// are excluded.
+func TestRequiredIsPerClassAndJudgedAtTierOneOrBelow(t *testing.T) {
+	var v01 []string
+	for _, l := range Catalog() {
+		if l.V01 {
+			v01 = append(v01, l.ID)
+		}
+	}
+	sort.Strings(v01)
+	schema := readSchemaClasses(t)
+	if len(schema) != 12 {
+		t.Fatalf("schema has %d classes, want 12", len(schema))
+	}
+	for _, class := range schema {
+		got := Required(class)
+		if strings.Join(got, ",") != strings.Join(v01, ",") {
+			t.Errorf("%s: Required = %v, want the 17 ✓ laws %v", class, got, v01)
+		}
+	}
+	for _, tt := range []struct {
+		class string
+		not   []string
+	}{
+		{"binary-cli", []string{"G-20", "G-21", "G-23", "G-24", "G-22", "G-35"}},
+		{"binary-service", []string{"G-20", "G-21", "G-23", "G-24", "G-22", "G-35"}},
+		{"library-core", []string{"G-20", "G-21", "G-23", "G-24", "G-22", "G-35"}},
+	} {
+		got := Required(tt.class)
+		set := map[string]bool{}
+		for _, id := range got {
+			set[id] = true
+		}
+		for _, id := range tt.not {
+			if set[id] {
+				t.Errorf("%s: Required includes %s, which is not a live tier <= 1 law applicable to the class", tt.class, id)
+			}
+		}
+	}
+}
+
+// A class-scoped live law is required only on its own class: Applicable(class)
+// && judged && tier <= 1, and never forced onto another class.
+func TestRequiredClassScopedLawStaysOnItsClass(t *testing.T) {
+	cat := []Law{
+		{ID: "G-02", Status: "active", Classes: []string{"binary-cli", "binary-service"}, Tier: 1},
+		{ID: "G-20", Status: "active", Classes: []string{"binary-service"}, Tier: 0},
+		{ID: "G-21", Status: "active", Classes: []string{"library-core"}, Tier: 1},
+		{ID: "G-22", Status: "active", Classes: []string{"library-core"}, Tier: 3},
+		{ID: "G-03", Status: "retired", Tier: 0},
+	}
+	live := map[string]bool{"G-02": true, "G-20": true, "G-21": true, "G-22": true, "G-03": true}
+	if got := requiredFrom("binary-service", cat, live); strings.Join(got, ",") != "G-02,G-20" {
+		t.Errorf("binary-service = %v, want [G-02 G-20]", got)
+	}
+	if got := requiredFrom("library-core", cat, live); strings.Join(got, ",") != "G-21" {
+		t.Errorf("library-core = %v, want [G-21] (G-22 is tier 3)", got)
+	}
+	if got := requiredFrom("binary-cli", cat, live); strings.Join(got, ",") != "G-02" {
+		t.Errorf("binary-cli = %v, want [G-02]", got)
+	}
+	live["G-20"] = false
+	if got := requiredFrom("binary-service", cat, live); strings.Join(got, ",") != "G-02" {
+		t.Errorf("binary-service without live G-20 = %v, want [G-02]", got)
+	}
+}
+
+func readSchemaClasses(t *testing.T) []string {
+	t.Helper()
+	b, err := os.ReadFile(filepath.Join(repoRoot, "schema", "go-tops.schema.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var s struct {
+		Defs struct {
+			Class struct {
+				Enum []string `json:"enum"`
+			} `json:"class"`
+		} `json:"$defs"`
+	}
+	if err := json.Unmarshal(b, &s); err != nil {
+		t.Fatal(err)
+	}
+	return s.Defs.Class.Enum
 }
 
 // Tier follows §3.2: analyzers at 0, tools at 1, and the two tier 3 marks.
