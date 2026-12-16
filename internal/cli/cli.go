@@ -85,16 +85,16 @@ func Main(args []string, stdout, stderr io.Writer) int {
 func (r *Registry) Register(c Command) {
 	switch {
 	case c.Name == "" || strings.HasPrefix(c.Name, "-") || strings.ContainsAny(c.Name, " \t\n"):
-		panic(fmt.Sprintf("cli: bad command name %q", c.Name))
+		panic(fmt.Sprintf("cli: bad command name %q", c.Name)) //tops:ack G-13 command registration is programmer code and a malformed name is a build bug
 	case c.Name == "help":
-		panic("cli: help is reserved")
+		panic("cli: help is reserved") //tops:ack G-13 help is built into dispatch so registering it is a build bug
 	case c.Run == nil:
-		panic(fmt.Sprintf("cli: command %q has no Run", c.Name))
+		panic(fmt.Sprintf("cli: command %q has no Run", c.Name)) //tops:ack G-13 a registered command without Run is a build bug caught by tests
 	case c.Summary == "":
-		panic(fmt.Sprintf("cli: command %q has no summary", c.Name))
+		panic(fmt.Sprintf("cli: command %q has no summary", c.Name)) //tops:ack G-13 a registered command without summary is a build bug caught by tests
 	}
 	if _, dup := r.cmds[c.Name]; dup {
-		panic(fmt.Sprintf("cli: command %q registered twice", c.Name))
+		panic(fmt.Sprintf("cli: command %q registered twice", c.Name)) //tops:ack G-13 duplicate command registration is a programming error caught by tests
 	}
 	r.cmds[c.Name] = c
 }

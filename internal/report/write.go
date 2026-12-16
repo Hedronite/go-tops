@@ -23,6 +23,7 @@ var Protocol = embeddedProtocol()
 func embeddedProtocol() string {
 	p, err := gotops.Protocol()
 	if err != nil {
+		//tops:ack G-13 embedded schema protocol is a build invariant checked by tests
 		panic("report: " + err.Error())
 	}
 	return p

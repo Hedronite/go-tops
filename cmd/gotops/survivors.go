@@ -62,7 +62,6 @@ func stop(code int, format string, a ...any) error {
 // ledgerFiles is what the commands work on: the module directory and the ledger
 // and report paths go-tops.yaml names.
 type ledgerFiles struct {
-	ctx                 context.Context
 	dir, ledger, report string
 }
 
@@ -86,7 +85,7 @@ func survivorsCommand(ctx context.Context, env cli.Env, dir string, args []strin
 	if len(args) == 0 {
 		return errors.New("needs list, explain or expire")
 	}
-	run, ok := map[string]func(cli.Env, ledgerFiles, []string, time.Time) error{
+	run, ok := map[string]func(context.Context, cli.Env, ledgerFiles, []string, time.Time) error{
 		"list": survivorsList, "explain": survivorsExplain, "expire": survivorsExpire,
 	}[args[0]]
 	switch {
@@ -95,16 +94,16 @@ func survivorsCommand(ctx context.Context, env cli.Env, dir string, args []strin
 	case !ok:
 		return fmt.Errorf("unknown subcommand %s", args[0])
 	}
-	files, err := survivorFiles(ctx, dir)
+	files, err := survivorFiles(dir)
 	if err != nil {
 		return err
 	}
-	return run(env, files, args[1:], today)
+	return run(ctx, env, files, args[1:], today)
 }
 
 // survivorFiles reads go-tops.yaml for the two paths. It does not run check: a
 // ledger with a passed entry fails check, and expire is how it is mended.
-func survivorFiles(ctx context.Context, dir string) (ledgerFiles, error) {
+func survivorFiles(dir string) (ledgerFiles, error) {
 	data, err := os.ReadFile(filepath.Join(dir, "go-tops.yaml"))
 	if err != nil {
 		return ledgerFiles{}, stop(cli.ExitUsage, "read go-tops.yaml: %w", err)
@@ -120,7 +119,7 @@ func survivorFiles(ctx context.Context, dir string) (ledgerFiles, error) {
 	if err != nil {
 		return ledgerFiles{}, stop(cli.ExitEnvironment, "%w", err)
 	}
-	files := ledgerFiles{ctx: ctx, dir: dir, ledger: eff.Gates.Mutation.Ledger, report: eff.Report.Path}
+	files := ledgerFiles{dir: dir, ledger: eff.Gates.Mutation.Ledger, report: eff.Report.Path}
 	for _, p := range []string{files.ledger, files.report} {
 		if !filepath.IsLocal(filepath.FromSlash(p)) {
 			return ledgerFiles{}, stop(cli.ExitUsage, "go-tops.yaml names %q, which is outside the module", p)
@@ -155,7 +154,7 @@ func noArgs(args []string) error {
 	return nil
 }
 
-func survivorsList(env cli.Env, f ledgerFiles, args []string, today time.Time) error {
+func survivorsList(_ context.Context, env cli.Env, f ledgerFiles, args []string, today time.Time) error {
 	if err := noArgs(args); err != nil {
 		return err
 	}
@@ -177,7 +176,7 @@ func survivorsList(env cli.Env, f ledgerFiles, args []string, today time.Time) e
 	return nil
 }
 
-func survivorsExpire(env cli.Env, f ledgerFiles, args []string, today time.Time) error {
+func survivorsExpire(_ context.Context, env cli.Env, f ledgerFiles, args []string, today time.Time) error {
 	if err := noArgs(args); err != nil {
 		return err
 	}
@@ -229,7 +228,7 @@ func explainRequest(args []string) (mutate.SurvivorKey, survivors.Entry, error) 
 	return k, e, nil
 }
 
-func survivorsExplain(env cli.Env, f ledgerFiles, args []string, today time.Time) error {
+func survivorsExplain(ctx context.Context, env cli.Env, f ledgerFiles, args []string, today time.Time) error {
 	k, entry, err := explainRequest(args)
 	if err != nil {
 		return err
@@ -238,7 +237,7 @@ func survivorsExplain(env cli.Env, f ledgerFiles, args []string, today time.Time
 	if err != nil {
 		return err
 	}
-	if err := f.listedUnexplained(k); err != nil {
+	if err := f.listedUnexplained(ctx, k); err != nil {
 		return err
 	}
 	if l.Holds(k) {
@@ -266,12 +265,12 @@ type mutationRows struct {
 
 // listedUnexplained refuses a key the last report does not list as an
 // unexplained survivor, and a report that is not of this HEAD.
-func (f ledgerFiles) listedUnexplained(k mutate.SurvivorKey) error {
+func (f ledgerFiles) listedUnexplained(ctx context.Context, k mutate.SurvivorKey) error {
 	head, rows, err := f.lastReport()
 	if err != nil {
 		return err
 	}
-	now, err := currentHead(f.ctx, f.dir)
+	now, err := currentHead(ctx, f.dir)
 	if err != nil {
 		return stop(cli.ExitEnvironment, "%w", err)
 	}

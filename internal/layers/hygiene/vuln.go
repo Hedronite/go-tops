@@ -2,6 +2,7 @@ package hygiene
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -137,9 +138,9 @@ func (s *vulnScan) finish() (*vulnReport, error) {
 // gate judges the parsed findings: with fail_on reachable, a finding in a
 // function the code calls fails; a vulnerable package that is only imported,
 // or a module that is only required, is reported and does not (§3.1).
-func (h *run) vulns() step {
+func (h *run) vulns(ctx context.Context) step {
 	const name = "govulncheck -json"
-	argv, err := h.tool(govulncheck)
+	argv, err := h.tool(ctx, govulncheck)
 	if err != nil {
 		return missing(name, err)
 	}
@@ -147,7 +148,7 @@ func (h *run) vulns() step {
 	if db := h.env.Config.Hygiene.VulnDB; db != "" {
 		args = append(args, "-db", db)
 	}
-	out, err := h.exec(append(args, "./...")...)
+	out, err := h.exec(ctx, append(args, "./...")...)
 	if err != nil {
 		return cantStart(name, err)
 	}

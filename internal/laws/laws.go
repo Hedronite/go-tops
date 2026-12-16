@@ -84,7 +84,7 @@ func (l Law) Active() bool { return l.Status == "active" }
 func Catalog() []Law {
 	ensureCatalog()
 	if catalogErr != nil {
-		panic(catalogErr)
+		panic(catalogErr) //tops:ack G-13 embedded catalog parse failure is a broken build caught by tests
 	}
 	out := make([]Law, len(catalog))
 	copy(out, catalog)
@@ -95,7 +95,7 @@ func Catalog() []Law {
 func Lookup(id string) (Law, bool) {
 	ensureCatalog()
 	if catalogErr != nil {
-		panic(catalogErr)
+		panic(catalogErr) //tops:ack G-13 embedded catalog parse failure is a broken build caught by tests
 	}
 	for _, l := range catalog {
 		if l.ID == id {

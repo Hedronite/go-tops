@@ -43,7 +43,7 @@ type Result struct {
 // Issues are configuration failures (exit 2). The error is an environment
 // failure (exit 3): an unreadable file, or a repository git cannot read.
 func Check(ctx context.Context, root string, opts Options) (Result, error) {
-	c := &checker{ctx: ctx, root: root, laws: opts.Laws}
+	c := &checker{root: root, laws: opts.Laws}
 	now := opts.Now
 	if now == nil {
 		now = time.Now
@@ -53,14 +53,13 @@ func Check(ctx context.Context, root string, opts Options) (Result, error) {
 	if c.laws == nil {
 		c.laws = DefaultLaws()
 	}
-	if err := c.run(); err != nil {
+	if err := c.run(ctx); err != nil {
 		return Result{}, err
 	}
 	return Result{Config: c.cfg, Issues: sortIssues(c.issues)}, nil
 }
 
 type checker struct {
-	ctx    context.Context
 	root   string
 	laws   Laws
 	today  time.Time
@@ -80,7 +79,7 @@ func (c *checker) readRel(rel string) ([]byte, error) {
 	return os.ReadFile(filepath.Join(c.root, filepath.FromSlash(rel)))
 }
 
-func (c *checker) run() error {
+func (c *checker) run(ctx context.Context) error {
 	data, err := c.readRel(configFile)
 	switch {
 	case errors.Is(err, fs.ErrNotExist):
@@ -88,14 +87,14 @@ func (c *checker) run() error {
 	case err != nil:
 		return err
 	default:
-		if err := c.loadAndCheck(data); err != nil {
+		if err := c.loadAndCheck(ctx, data); err != nil {
 			return err
 		}
 	}
 	return c.lock()
 }
 
-func (c *checker) loadAndCheck(data []byte) error {
+func (c *checker) loadAndCheck(ctx context.Context, data []byte) error {
 	cfg, issues, err := Load(data)
 	if err != nil {
 		return err
@@ -107,13 +106,13 @@ func (c *checker) loadAndCheck(data []byte) error {
 	c.cfg = cfg
 	for _, rule := range []func() error{
 		c.identity, c.toolchain, c.limits, c.switches, c.lawsRequired, c.lawsReleaseRequired, c.benchHost,
-		c.tighten, c.exemptions, c.ledgers, c.baseline,
+		c.tighten, c.exemptions, c.ledgers,
 	} {
 		if err := rule(); err != nil {
 			return err
 		}
 	}
-	return nil
+	return c.baseline(ctx)
 }
 
 // date checks a YYYY-MM-DD value: a real calendar day and, when inForce is set,
@@ -439,7 +438,7 @@ func (c *checker) survivorDays(file string, v any, inForce bool) {
 
 // baseline: under ratchet (the default for adopters) the baseline file exists,
 // is clean against HEAD and is a valid ledger (§6.7).
-func (c *checker) baseline() error {
+func (c *checker) baseline(ctx context.Context) error {
 	if c.cfg.Enforce != "" && c.cfg.Enforce != "ratchet" {
 		return nil
 	}
@@ -451,7 +450,7 @@ func (c *checker) baseline() error {
 			return nil
 		}
 	}
-	problem, err := baselineProblem(c.ctx, c.root, rel)
+	problem, err := baselineProblem(ctx, c.root, rel)
 	if err != nil {
 		return err
 	}

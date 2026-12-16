@@ -296,14 +296,14 @@ func quote(s string) string {
 	enc := json.NewEncoder(&b)
 	enc.SetEscapeHTML(false)
 	if err := enc.Encode(s); err != nil { // a string always encodes
-		panic(err)
+		panic(err) //tops:ack G-13 JSON encoding of a string cannot fail for a supported buffer
 	}
 	return strings.TrimSuffix(b.String(), "\n")
 }
 
 func num(v float64) string {
 	if math.IsNaN(v) || math.IsInf(v, 0) {
-		panic("baseline: a ledger value is not finite") // Collect refuses these
+		panic("baseline: a ledger value is not finite") //tops:ack G-13 Collect refuses non-finite values before report emission
 	}
 	return strconv.FormatFloat(v, 'f', -1, 64)
 }

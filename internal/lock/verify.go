@@ -44,7 +44,6 @@ type Runner func(ctx context.Context, dir string, argv ...string) (string, error
 // VerifyOptions are the inputs of Verify; the zero value of each seam uses the
 // real thing.
 type VerifyOptions struct {
-	Ctx      context.Context
 	Dir      string
 	Platform string // such as "darwin/arm64"; default HostPlatform()
 	Run      Runner
@@ -77,15 +76,14 @@ func execRunner(ctx context.Context, dir string, argv ...string) (string, error)
 
 // Verify checks every pin of the repository at o.Dir.
 func Verify(ctx context.Context, o VerifyOptions) []Finding {
-	o.Ctx = ctx
 	o = o.withDefaults()
 	l, err := LoadDir(o.Dir)
 	if err != nil {
 		return []Finding{{FileName, StatusMismatch, err.Error()}}
 	}
-	out := []Finding{verifyToolchain(o, l)}
+	out := []Finding{verifyToolchain(ctx, o, l)}
 	out = append(out, verifyBinaries(o, l)...)
-	return append(out, verifyModuleTools(o)...)
+	return append(out, verifyModuleTools(ctx, o)...)
 }
 
 // ExitCode maps findings to the exit code of §12.2: 2 for any mismatch, else 1
@@ -104,8 +102,8 @@ func ExitCode(fs []Finding) int {
 	return code
 }
 
-func verifyToolchain(o VerifyOptions, l *Lock) Finding {
-	out, err := o.Run(o.Ctx, o.Dir, "go", "env", "GOVERSION")
+func verifyToolchain(ctx context.Context, o VerifyOptions, l *Lock) Finding {
+	out, err := o.Run(ctx, o.Dir, "go", "env", "GOVERSION")
 	if err != nil {
 		return Finding{"toolchain", StatusMissing, err.Error()}
 	}
@@ -225,7 +223,7 @@ func toolName(pkg string) string {
 	return last
 }
 
-func verifyModuleTools(o VerifyOptions) []Finding {
+func verifyModuleTools(ctx context.Context, o VerifyOptions) []Finding {
 	data, err := os.ReadFile(filepath.Join(o.Dir, filepath.FromSlash(toolsModfile)))
 	if errors.Is(err, os.ErrNotExist) {
 		return nil
@@ -244,7 +242,7 @@ func verifyModuleTools(o VerifyOptions) []Finding {
 	defer os.RemoveAll(tmp) //nolint:errcheck // a leftover temp directory is not a verification result
 	var out []Finding
 	for _, t := range tools {
-		out = append(out, verifyModuleTool(o, t, tmp)...)
+		out = append(out, verifyModuleTool(ctx, o, t, tmp)...)
 	}
 	return out
 }
@@ -252,17 +250,17 @@ func verifyModuleTools(o VerifyOptions) []Finding {
 // verifyModuleTool builds the tool from tools/go.mod and compares the module
 // version in the binary with the pin. A binary of the same name in
 // .go-tops/bin is read the same way, so a stale copy is a mismatch too.
-func verifyModuleTool(o VerifyOptions, t ModuleTool, tmp string) []Finding {
+func verifyModuleTool(ctx context.Context, o VerifyOptions, t ModuleTool, tmp string) []Finding {
 	built := filepath.Join(tmp, t.Name)
-	if _, err := o.Run(o.Ctx, o.Dir, "go", "build", "-modfile="+toolsModfile, "-o", built, t.Package); err != nil {
+	if _, err := o.Run(ctx, o.Dir, "go", "build", "-modfile="+toolsModfile, "-o", built, t.Package); err != nil {
 		if custodyRe.MatchString(err.Error()) {
 			return []Finding{{t.Name, StatusMismatch, "the module does not match its checksum record (" + toolsModfile + ", tools/go.sum): " + err.Error()}}
 		}
 		return []Finding{{t.Name, StatusMissing, "cannot build from " + toolsModfile + ": " + err.Error()}}
 	}
-	out := []Finding{moduleVersionFinding(o, t, built, "built from "+toolsModfile)}
+	out := []Finding{moduleVersionFinding(ctx, o, t, built, "built from "+toolsModfile)}
 	if local := filepath.Join(o.Dir, ".go-tops", "bin", t.Name); fileExists(local) {
-		f := moduleVersionFinding(o, t, local, ".go-tops/bin/"+t.Name)
+		f := moduleVersionFinding(ctx, o, t, local, ".go-tops/bin/"+t.Name)
 		f.Subject = t.Name + " (.go-tops/bin)"
 		out = append(out, f)
 	}
@@ -281,8 +279,8 @@ var custodyRe = regexp.MustCompile(`(?i)checksum mismatch|missing go\.sum entry|
 
 var buildInfoRe = regexp.MustCompile(`(?m)^\s*(?:mod|dep)\s+(\S+)\s+(\S+)`)
 
-func moduleVersionFinding(o VerifyOptions, t ModuleTool, binary, what string) Finding {
-	out, err := o.Run(o.Ctx, o.Dir, "go", "version", "-m", binary)
+func moduleVersionFinding(ctx context.Context, o VerifyOptions, t ModuleTool, binary, what string) Finding {
+	out, err := o.Run(ctx, o.Dir, "go", "version", "-m", binary)
 	if err != nil {
 		return Finding{t.Name, StatusMismatch, "go version -m: " + err.Error()}
 	}
