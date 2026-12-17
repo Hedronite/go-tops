@@ -15,9 +15,7 @@ import (
 )
 
 // GitleaksLaw is the catalog law judged by the pinned gitleaks secrets
-// scanner (GO_TOPS.md §8.2, §10). G7 activation hook: add "G-36" to
-// lawpass.toolLawIDs and laws.liveReaders and to the launch profiles when
-// protocol 1.1.0 freezes it. Run already invokes gitleaks on every law pass,
+// scanner (GO_TOPS.md §8.2, §10). Run invokes gitleaks on every law pass,
 // maps each leak to G-36, and keeps only module-relative File, StartLine and
 // RuleID: Match and Secret fields of the scanner report are never retained,
 // logged or returned. There is no blanket testdata/ exclusion; the committed

@@ -137,18 +137,8 @@ func (f *fakeExec) Run(_ context.Context, c Cmd) (Output, error) {
 
 // ---- config and run helpers ----
 
-func v01() []string {
-	var ids []string
-	for _, l := range laws.Catalog() {
-		if l.V01 {
-			ids = append(ids, l.ID)
-		}
-	}
-	return ids
-}
-
 func cfg() Config {
-	return Config{Module: "example.com/m", Class: "binary-cli", Enforce: "hard", RequiredLaws: v01()}
+	return Config{Module: "example.com/m", Class: "binary-cli", Enforce: "hard", RequiredLaws: laws.Required("binary-cli")}
 }
 
 var epoch = time.Date(2026, 11, 17, 18, 0, 0, 0, time.UTC)

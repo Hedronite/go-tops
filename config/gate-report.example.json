@@ -1,5 +1,5 @@
 {
-  "protocol": "1.0.0",
+  "protocol": "1.1.0",
   "tool_version": "0.0.0",
   "module": "github.com/acme/myapp",
   "class": "binary-cli",
@@ -66,9 +66,9 @@
     }
   ],
   "laws": {
-    "catalog": 44, "judged": 17, "not_evaluated": 26,
-    "applicable": 27, "applicable_judged": 17, "required": 17, "required_not_evaluated": 0,
-    "not_evaluated_by_reason": { "no_reader": 9, "config_off": 0, "input_missing": 1 },
+    "catalog": 44, "judged": 29, "not_evaluated": 14,
+    "applicable": 27, "applicable_judged": 25, "required": 25, "required_not_evaluated": 0,
+    "not_evaluated_by_reason": { "no_reader": 1, "config_off": 0, "input_missing": 1 },
     "out_of_range": ["G-35"],
     "results": [
       { "id": "G-02", "verdict": "allow", "reader": "tool" },
@@ -76,28 +76,28 @@
       { "id": "G-08", "verdict": "allow", "reader": "analyzer" },
       { "id": "G-11", "verdict": "allow", "reader": "tool" },
       { "id": "G-12", "verdict": "allow", "reader": "tool" },
-      { "id": "G-13", "verdict": "not-evaluated", "reason": "no_reader", "reader": "analyzer" },
-      { "id": "G-15", "verdict": "not-evaluated", "reason": "no_reader", "reader": "analyzer" },
+      { "id": "G-13", "verdict": "allow", "reader": "analyzer" },
+      { "id": "G-15", "verdict": "allow", "reader": "analyzer" },
       { "id": "G-16", "verdict": "allow", "reader": "tool" },
       { "id": "G-17", "verdict": "allow", "reader": "analyzer" },
       { "id": "G-18", "verdict": "allow", "reader": "tool" },
       { "id": "G-19", "verdict": "allow", "reader": "analyzer" },
       { "id": "G-25", "verdict": "allow", "reader": "analyzer" },
       { "id": "G-26", "verdict": "allow", "reader": "analyzer" },
-      { "id": "G-27", "verdict": "not-evaluated", "reason": "no_reader", "reader": "analyzer" },
-      { "id": "G-32", "verdict": "not-evaluated", "reason": "no_reader", "reader": "analyzer" },
+      { "id": "G-27", "verdict": "allow", "reader": "analyzer" },
+      { "id": "G-32", "verdict": "allow", "reader": "analyzer" },
       { "id": "G-33", "verdict": "allow", "reader": "analyzer" },
       { "id": "G-34", "verdict": "allow", "reader": "tool" },
       { "id": "G-35", "verdict": "not-evaluated", "reason": "input_missing", "reader": "tool" },
-      { "id": "G-36", "verdict": "not-evaluated", "reason": "no_reader", "reader": "tool" },
+      { "id": "G-36", "verdict": "allow", "reader": "tool" },
       { "id": "G-37", "verdict": "allow", "reader": "tool" },
       { "id": "G-38", "verdict": "allow", "reader": "analyzer" },
-      { "id": "G-39", "verdict": "not-evaluated", "reason": "no_reader", "reader": "analyzer" },
+      { "id": "G-39", "verdict": "allow", "reader": "analyzer" },
       { "id": "G-40", "verdict": "allow", "reader": "tool" },
       { "id": "G-41", "verdict": "not-evaluated", "reason": "no_reader", "reader": "attested" },
       { "id": "G-42", "verdict": "allow", "reader": "analyzer" },
-      { "id": "G-43", "verdict": "not-evaluated", "reason": "no_reader", "reader": "analyzer" },
-      { "id": "G-44", "verdict": "not-evaluated", "reason": "no_reader", "reader": "analyzer" }
+      { "id": "G-43", "verdict": "allow", "reader": "analyzer" },
+      { "id": "G-44", "verdict": "allow", "reader": "analyzer" }
     ]
   },
   "summary": { "outcome": "fail", "exit_code": 1, "failed": ["crap"], "enforced": true }

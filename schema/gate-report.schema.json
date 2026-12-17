@@ -22,7 +22,7 @@
   ],
   "properties": {
     "protocol": {
-      "const": "1.0.0"
+      "const": "1.1.0"
     },
     "tool_version": {
       "type": "string",

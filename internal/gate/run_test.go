@@ -231,7 +231,7 @@ func TestOnlyLaws(t *testing.T) {
 		t.Fatalf("layers ran under --only laws: %v", ran)
 	}
 	if r.ExitCode != 1 || r.Report.Laws.RequiredNotEvaluated != 2 {
-		t.Fatalf("exit %d required_not_evaluated %d; the stub judges nothing, so 16 required laws fail", r.ExitCode, r.Report.Laws.RequiredNotEvaluated)
+		t.Fatalf("exit %d required_not_evaluated %d; the stub lacks hygiene evidence, so 2 required laws fail", r.ExitCode, r.Report.Laws.RequiredNotEvaluated)
 	}
 }
 
@@ -331,14 +331,14 @@ func TestBaseDefaultsToOriginMain(t *testing.T) {
 }
 
 // The laws block states the catalog and the class counts (§12.3): 44 catalog
-// rows; G2 judges 9 delegated/hygiene laws when the stub law pass and fake hygiene pass.
+// rows, 29 judged in Protocol 1.1.0, 25 required for binary-cli.
 func TestLawsBlockCounts(t *testing.T) {
 	r := mustRun(t, cfg(), opts(), deps(gateLayers(nil, nil)))
 	l := r.Report.Laws
-	if l.Catalog != 44 || l.Judged != 17 || l.NotEvaluated != 26 {
+	if l.Catalog != 44 || l.Judged != 29 || l.NotEvaluated != 14 {
 		t.Errorf("release counts %+v", l)
 	}
-	if l.Applicable != 27 || l.ApplicableJudged != 17 || l.Required != 17 || l.RequiredNotEvaluated != 0 {
+	if l.Applicable != 27 || l.ApplicableJudged != 25 || l.Required != 25 || l.RequiredNotEvaluated != 0 {
 		t.Errorf("class counts %+v", l)
 	}
 	by := l.NotEvaluatedByReason
@@ -348,10 +348,10 @@ func TestLawsBlockCounts(t *testing.T) {
 	if len(l.Results) != 27 {
 		t.Errorf("%d results", len(l.Results))
 	}
-	wired := map[string]bool{"G-02": true, "G-07": true, "G-08": true, "G-11": true, "G-12": true, "G-16": true, "G-17": true, "G-18": true, "G-19": true, "G-25": true, "G-26": true, "G-33": true, "G-34": true, "G-37": true, "G-38": true, "G-40": true, "G-42": true}
+	wired := map[string]bool{"G-02": true, "G-07": true, "G-08": true, "G-11": true, "G-12": true, "G-13": true, "G-15": true, "G-16": true, "G-17": true, "G-18": true, "G-19": true, "G-25": true, "G-26": true, "G-27": true, "G-32": true, "G-33": true, "G-34": true, "G-36": true, "G-37": true, "G-38": true, "G-39": true, "G-40": true, "G-42": true, "G-43": true, "G-44": true}
 	for _, res := range l.Results {
 		if wired[res.ID] && res.Verdict != "allow" {
-			t.Errorf("%s is %s, want allow from G2 readers", res.ID, res.Verdict)
+			t.Errorf("%s is %s, want allow from release readers", res.ID, res.Verdict)
 		}
 		if !wired[res.ID] && res.Verdict == "allow" {
 			t.Errorf("%s is allow, want not-evaluated or refuse", res.ID)

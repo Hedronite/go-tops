@@ -166,6 +166,7 @@ type lawRow struct {
 	Status   string
 	Fixture  string
 	Classes  []string
+	Since    string
 
 	ExactClasses []string // class-tagged rows in §8.2; exact match required
 	NeedLaunch   bool     // v0.1 active rows must include launchProfileClasses
@@ -181,6 +182,7 @@ func lawRowFromYAML(inst any) (lawRow, error) {
 	reader, _ := m["reader"].(string)
 	status, _ := m["status"].(string)
 	fixture, _ := m["fixture"].(string)
+	since, _ := m["since"].(string)
 	v01, _ := m["v01"].(bool)
 	sevR := map[string]string{"refuse": "R", "ack": "A"}[sev]
 	tier := map[string]int{"analyzer": 0, "tool": 1, "attested": 0, "tbd": 0}[reader]
@@ -191,6 +193,7 @@ func lawRowFromYAML(inst any) (lawRow, error) {
 	return lawRow{
 		ID: id, Severity: sevR, Reader: reader, Tier: tier, V01: v01,
 		Retired: status == "retired", Status: status, Fixture: fixture, Classes: classes,
+		Since: since,
 	}, nil
 }
 
@@ -228,6 +231,15 @@ func diffLawRow(spec map[string]lawRow, got lawRow) []string {
 	}
 	if want.Retired != got.Retired {
 		out = append(out, "retired differs from §8.2")
+	}
+	if want.Since != "" {
+		gotSince := got.Since
+		if gotSince == "" {
+			gotSince = "1.0.0"
+		}
+		if want.Since != gotSince {
+			out = append(out, fmt.Sprintf("since differs from §8.2 (want %s, got %s)", want.Since, gotSince))
+		}
 	}
 	if want.ExactClasses != nil {
 		if !sameStringSet(want.ExactClasses, got.Classes) {
@@ -289,7 +301,7 @@ func parseLawSpec(r *repo) (map[string]lawRow, []finding) {
 			continue
 		}
 		cells := splitRow(line)
-		if len(cells) != 5 {
+		if len(cells) != 5 && len(cells) != 6 {
 			continue
 		}
 		for j := range cells {
@@ -312,9 +324,13 @@ func parseLawSpec(r *repo) (map[string]lawRow, []finding) {
 		}
 		v01 := cells[4] == "✓"
 		retired := strings.HasPrefix(cells[1], "Retired")
+		since := ""
+		if len(cells) == 6 {
+			since = cells[5]
+		}
 		row := lawRow{
 			ID: id, Severity: cells[2], Reader: rk, Tier: tier,
-			V01: v01, Retired: retired,
+			V01: v01, Retired: retired, Since: since,
 		}
 		row.ExactClasses = classTaggedExactClasses(id)
 		if v01 && !retired {

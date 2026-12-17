@@ -23,6 +23,13 @@ func olderLedger() string {
 	})))
 }
 
+// legacyDue are the laws this release judges for binary-cli that a ledger
+// without a judged list does not hold: the legacy sixteen omit G-42, and the
+// 1.1.0 laws are new.
+func legacyDue() []string {
+	return []string{"G-13", "G-15", "G-27", "G-32", "G-36", "G-39", "G-42", "G-43", "G-44"}
+}
+
 // judging is the fixture of a run that judges the release's laws and finds two
 // instances of G-42 beside one of G-12.
 func judging(t *testing.T, ids []string) *fixture {
@@ -48,9 +55,9 @@ func TestStatusSaysWhenLawRowsAreDue(t *testing.T) {
 		state       string
 		laws        []string
 	}{
-		"a ledger from before 0.5.0":      {ratchetConfig(t), olderLedger(), 0, "law-rows-due", []string{"G-42"}},
+		"a ledger from before 0.5.0":      {ratchetConfig(t), olderLedger(), 0, "law-rows-due", legacyDue()},
 		"a judged list without the law":   {ratchetConfig(t), explicit, 0, "law-rows-due", []string{"G-42"}},
-		"before the survivors record":     {ratchetConfig(t), string(baseline.Marshal(recorded)), 0, "law-rows-due", []string{"G-42"}},
+		"before the survivors record":     {ratchetConfig(t), string(baseline.Marshal(recorded)), 0, "law-rows-due", legacyDue()},
 		"every law held":                  {ratchetConfig(t), statusLedger(), 0, "survivors-due", nil},
 		"hard reads no law row":           {goodConfig(t), olderLedger(), 0, "survivors-due", nil},
 		"under hard with the kind":        {goodConfig(t), string(baseline.Marshal(recorded)), 1, "not-ratchet", nil},
@@ -77,7 +84,7 @@ func TestNewLawsRecordsTheNewRowsAndNothingElse(t *testing.T) {
 	wantStatus(t, code, got, 0, "law-rows-due")
 
 	code, stdout, stderr := baselineIn(t, dir, "--accept-regression", "--new-laws", "--reason", "  "+rowReason+" ", "--owner", "@acme")
-	if code != 0 || !strings.Contains(stdout, "The rows of G-42 were recorded, 1 regression(s) under owner @acme") {
+	if code != 0 || !strings.Contains(stdout, "The rows of "+strings.Join(legacyDue(), ", ")+" were recorded, 1 regression(s) under owner @acme") {
 		t.Fatalf("%d %q %q", code, stdout, stderr)
 	}
 	f := readLedgerFile(t, dir)
@@ -117,7 +124,7 @@ func TestNewLawsRefusals(t *testing.T) {
 		"a two-word reason":  {cfg: ratchetConfig(t), args: []string{"--accept-regression", "--new-laws", "--reason", "bump pin", "--owner", "me"}, code: 2, want: "at least three words"},
 		"under hard":         {cfg: goodConfig(t), args: accept, code: 1, want: "only enforce: ratchet reads"},
 		"another leg":        {cfg: ratchetConfig(t), args: accept, arch: "mips", code: 1, want: "is not the ledger build"},
-		"the law not judged": {cfg: ratchetConfig(t), judged: []string{"G-02"}, args: accept, code: 1, want: "did not judge G-42"},
+		"the law not judged": {cfg: ratchetConfig(t), judged: []string{"G-02"}, args: accept, code: 1, want: "did not judge G-13"},
 		"advisory":           {cfg: advisoryConfig(t), args: accept, code: 1, want: "enforce: advisory"},
 	} {
 		dir := repoWith(t, c.cfg, olderLedger())
