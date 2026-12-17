@@ -35,7 +35,7 @@ A written spec, a JSON Schema, per-class profiles, and a thin orchestrator (`got
 
 Go-TOPS (Go Testing and Optimization Protocol Suite) is a protocol: a written spec, a JSON Schema, per-class profiles, and the `gotops` CLI that runs the Go tools you already use. This repository is the public kit for that protocol.
 
-It is for authors of Go libraries and binaries, and for the people who own their CI, who want one gate order: hygiene, tests, coverage, CRAP and mutation on the changed lines, then the **laws** layer (17 of 43 laws at tier 1 today), with allocation budgets where a repository declares them; and at tier 2, on a schedule, timed fuzzing, stress, benchmark regression and whole-module mutation. A legacy repository can adopt it under `ratchet`, where a debt ledger holds the line and counts only fall.
+It is for authors of Go libraries and binaries, and for the people who own their CI, who want one gate order: hygiene, tests, coverage, CRAP and mutation on the changed lines, then the **laws** layer (17 of 44 laws at tier 1 today), with allocation budgets where a repository declares them; and at tier 2, on a schedule, timed fuzzing, stress, benchmark regression and whole-module mutation. A legacy repository can adopt it under `ratchet`, where a debt ledger holds the line and counts only fall.
 
 The package is ready for its human `v0.1.0` tag (`0.0.0-dev` until then). Three public repositories, [`vigil`](https://github.com/Hedronite/vigil), [`simplex`](https://github.com/Hedronite/simplex) and [`augur`](https://github.com/Hedronite/augur), run the gate and the deep job beside their own CI under `ratchet`, pinned to the Protocol 1.0.0 kit candidate.
 
@@ -73,7 +73,7 @@ To adopt it in another module, `gotops init --class` accepts `binary-cli`, `bina
 | CRAP | A separate tool, if any | Native CRAP on every production function: complexity, guard-neutral coverage, exemptions |
 | Mutation | A separate tool, if any | Mutants on the lines a change touches, run by `gotops` itself over `go test -overlay`, with a survivor ledger whose entries expire |
 | Deep layers | Jobs you write | Timed fuzzing, stress, benchmark regression and whole-module mutation at tier 2, in a deep workflow `init` writes; allocation budgets at tier 1 |
-| Laws | Ad hoc `go vet` / linter rules | 17 of 43 laws at tier 1, in-process in `gotops`; kit gates itself under **`enforce: hard`** |
+| Laws | Ad hoc `go vet` / linter rules | 17 of 44 laws at tier 1, in-process in `gotops`; kit gates itself under **`enforce: hard`** |
 | Legacy code | All or nothing | `ratchet`: a debt ledger records only what is over the line, and counts only fall |
 | CI on this repo | — | `gate` (Linux, macOS, language floor), `skills`, `bootstrap`, `mutation`, `law-diff`, `laws-fixtures`, `cheat-suite`, weekly `adoption`, the `go-tops-deep` job, and docs CI |
 
@@ -83,7 +83,7 @@ To adopt it in another module, `gotops init --class` accepts `binary-cli`, `bina
 | --- | --- |
 | A released module or tag | The package is ready for the human `v0.1.0` tag; no tag has been pushed by an agent |
 | Whole-module mutation on every change | The merge gate mutates the changed lines only. The whole module runs in the tier 2 deep job, on a schedule or by dispatch |
-| The whole law catalog | Tier 1 judges **17 of 43 laws**. A law that is not judged is reported as not evaluated, never as a pass |
+| The whole law catalog | Tier 1 judges **17 of 44 laws**. A law that is not judged is reported as not evaluated, never as a pass |
 | A test framework | `gotops` runs `go test` and the pinned tools; it does not replace them |
 
 ## How it works
@@ -111,7 +111,7 @@ Write the oracle from the contract, then the smallest production code that meets
 
 Protocol **1.0.0**. Package **0.0.0-dev**, ready for the human `v0.1.0` tag. No tag has been pushed by an agent.
 
-**M7 is done.** The kit gates itself **`hard`** at tier 1 (17 of 43 laws judged, 0 exemptions) and its deep job runs tier 2. Tier 3 release layers, SARIF/JUnit reports, GoReleaser archives, the Homebrew tap and a Nix flake are in place. The law IDs `G-01`–`G-43` are frozen. The M7 kit merges are G1 `3578da1` (Protocol 0.6.0), G2 `4572315` (M6 carries), G3 `7ccfd5a` (Tier 3 and the release drop-in), G4 `7c54b40` (SARIF/JUnit), G5 `19825cb` (distribution) and G6 `0b4c15b` (Protocol 1.0.0 freeze). Kit `main` `0b4c15b` has green `ci` (47867110903), docs (47867122162) and deep (47867250180).
+**M7 is done.** The kit gates itself **`hard`** at tier 1 (17 of 44 laws judged, 0 exemptions) and its deep job runs tier 2. Tier 3 release layers, SARIF/JUnit reports, GoReleaser archives, the Homebrew tap and a Nix flake are in place. The law IDs `G-01`–`G-44` are permanent (`G-44` staged for 1.1.0). The M7 kit merges are G1 `3578da1` (Protocol 0.6.0), G2 `4572315` (M6 carries), G3 `7ccfd5a` (Tier 3 and the release drop-in), G4 `7c54b40` (SARIF/JUnit), G5 `19825cb` (distribution) and G6 `0b4c15b` (Protocol 1.0.0 freeze). Kit `main` `0b4c15b` has green `ci` (47867110903), docs (47867122162) and deep (47867250180).
 
 All three adopters are on Protocol 1.0.0, pinned to `v0.0.0-20261207162932-0b4c15b50e3f`: `simplex` (#55, `8602c7b`, deep 47887074853), `augur` (#26, `9567f9e`, deep 47888656929) and `vigil` (#73, `8bb788c`, deep 47917578814 on `main` after vigil#74 (`cc55475c`)). Vigil's initial deep run found a real boundary-test gap in `internal/signals/note.go:28`, fixed in vigil#74 (`cc55475c`); the re-dispatch is green. That meets §19's 1.0 criterion, including [`calibration/2026-12-m6/`](calibration/2026-12-m6/README.md), which moved no cap or floor.
 

@@ -160,7 +160,8 @@ func rehashBinary(node *yaml.Node, b Binary, fetch Fetcher) ([]Change, error) {
 	sums, exes := mapValue(node, "sha256"), mapValue(node, "executable_sha256")
 	for _, platform := range platformsOf(b) {
 		osName, arch, _ := strings.Cut(platform, "/")
-		url := expand(b.URL, b.Version, osName, arch)
+		assetArch := assetArch(arch, b.ArchMap)
+		url := expand(b.URL, b.Version, osName, assetArch)
 		body, err := fetch(url)
 		if err != nil {
 			return nil, &EnvError{fmt.Errorf("%s %s: %w", b.Name, platform, err)}
@@ -169,7 +170,7 @@ func rehashBinary(node *yaml.Node, b Binary, fetch Fetcher) ([]Change, error) {
 		if b.Extract == "" {
 			continue
 		}
-		exe, err := extractFile(body, expand(b.Extract, b.Version, osName, arch))
+		exe, err := extractFile(body, expand(b.Extract, b.Version, osName, assetArch))
 		if err != nil {
 			return nil, &EnvError{fmt.Errorf("%s %s: %w", b.Name, platform, err)}
 		}
@@ -238,6 +239,13 @@ func platformsOf(b Binary) []string {
 		}
 	}
 	return out
+}
+
+func assetArch(arch string, archMap map[string]string) string {
+	if mapped, ok := archMap[arch]; ok {
+		return mapped
+	}
+	return arch
 }
 
 func expand(tmpl, version, osName, arch string) string {

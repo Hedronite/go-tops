@@ -40,6 +40,7 @@ func First[T any](ctx context.Context, endpoints []string, probe func(context.Co
 	}
 	results := make(chan outcome, len(endpoints))
 	for _, ep := range endpoints {
+		//tops:ack G-44 one probe per endpoint is the contract; results buffered, losers cancelled, deferred wait
 		wg.Go(func() {
 			val, err := probe(ctx, ep)
 			results <- outcome{val: val, err: err}

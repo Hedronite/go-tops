@@ -53,6 +53,9 @@ func (in *inputs) values() map[string]string {
 		"{GOLANGCI_VERSION}":          golangciLint.Version,
 		"{GOLANGCI_SHA_LINUX_AMD64}":  golangciLint.SHA256["linux/amd64"],
 		"{GOLANGCI_SHA_DARWIN_ARM64}": golangciLint.SHA256["darwin/arm64"],
+		"{GITLEAKS_VERSION}":          gitleaks.Version,
+		"{GITLEAKS_SHA_LINUX_AMD64}":  gitleaks.SHA256["linux/amd64"],
+		"{GITLEAKS_SHA_DARWIN_ARM64}": gitleaks.SHA256["darwin/arm64"],
 		"{KIT_VERSION}":               in.kitVersionText(),
 		"{TOOL_VERSIONS}":             toolVersionsText(),
 	}
@@ -126,7 +129,7 @@ func (in *inputs) kitVersionText() string {
 }
 
 func toolVersionsText() string {
-	parts := []string{"toolchain " + toolchain + " and " + golangciLint.Name + " " + golangciLint.Version + " (go-tops.lock)"}
+	parts := []string{"toolchain " + toolchain + ", " + golangciLint.Name + " " + golangciLint.Version + " and " + gitleaks.Name + " " + gitleaks.Version + " (go-tops.lock)"}
 	var mods []string
 	for _, t := range moduleTools {
 		mods = append(mods, path0(t.Package)+" "+t.Version)
@@ -152,14 +155,24 @@ func lockText(protocol string) string {
 	b.WriteString("# Written by gotops init from the kit's pins; change it with a reviewed gotops lock --update.\n")
 	fmt.Fprintf(&b, "protocol: %q\ntoolchain: %s\n\n", protocol, toolchain)
 	b.WriteString("trust:\n  mode: checksum\n  note: archive SHA-256 values copied from the upstream release checksum file; executable SHA-256 values computed from those verified archives\n\nbinaries:\n")
-	p := golangciLint
-	fmt.Fprintf(&b, "  - name: %s\n    version: %q\n    url: %s\n    extract: %s\n    sha256:\n", p.Name, p.Version, p.URL, p.Extract)
-	for _, pl := range platforms {
-		fmt.Fprintf(&b, "      %s: %s\n", pl, p.SHA256[pl])
-	}
-	b.WriteString("    executable_sha256:\n")
-	for _, pl := range platforms {
-		fmt.Fprintf(&b, "      %s: %s\n", pl, p.Executable[pl])
+	for _, p := range binaryPins {
+		fmt.Fprintf(&b, "  - name: %s\n    version: %q\n    url: %s\n", p.Name, p.Version, p.URL)
+		if len(p.ArchMap) > 0 {
+			b.WriteString("    arch_map:\n")
+			for _, arch := range []string{"amd64", "arm64"} {
+				if token, ok := p.ArchMap[arch]; ok {
+					fmt.Fprintf(&b, "      %s: %s\n", arch, token)
+				}
+			}
+		}
+		fmt.Fprintf(&b, "    extract: %s\n    sha256:\n", p.Extract)
+		for _, pl := range platforms {
+			fmt.Fprintf(&b, "      %s: %s\n", pl, p.SHA256[pl])
+		}
+		b.WriteString("    executable_sha256:\n")
+		for _, pl := range platforms {
+			fmt.Fprintf(&b, "      %s: %s\n", pl, p.Executable[pl])
+		}
 	}
 	return b.String()
 }

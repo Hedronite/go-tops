@@ -131,9 +131,9 @@
     }
   ],
   "laws": {
-    "catalog": 43,
+    "catalog": 44,
     "judged": 0,
-    "not_evaluated": 42,
+    "not_evaluated": 43,
     "applicable": 19,
     "applicable_judged": 0,
     "required": 16,

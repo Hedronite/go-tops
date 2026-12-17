@@ -114,15 +114,21 @@ func copyFile(src, dst string) error {
 
 type toolBin struct{ bin string }
 
-func (t toolBin) Resolve(context.Context, string) ([]string, error) { return []string{t.bin}, nil }
+func (t toolBin) Resolve(_ context.Context, name string) ([]string, error) {
+	if name == "gitleaks" {
+		p, err := exec.LookPath("gitleaks")
+		return []string{p}, err
+	}
+	return []string{t.bin}, nil
+}
 
 type execRunner struct{ bin string }
 
 func (e execRunner) Run(ctx context.Context, dir string, argv []string) (lawpass.Output, error) {
 	cmd := exec.CommandContext(ctx, argv[0], argv[1:]...)
 	cmd.Dir = dir
-	var stderr strings.Builder
-	cmd.Stderr = &stderr
+	var stdout, stderr strings.Builder
+	cmd.Stdout, cmd.Stderr = &stdout, &stderr
 	err := cmd.Run()
 	exit := 0
 	if err != nil {
@@ -133,5 +139,5 @@ func (e execRunner) Run(ctx context.Context, dir string, argv []string) (lawpass
 			return lawpass.Output{}, err
 		}
 	}
-	return lawpass.Output{ExitCode: exit, Stderr: []byte(stderr.String())}, nil
+	return lawpass.Output{ExitCode: exit, Stdout: []byte(stdout.String()), Stderr: []byte(stderr.String())}, nil
 }

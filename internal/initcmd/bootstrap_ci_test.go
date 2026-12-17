@@ -316,6 +316,9 @@ func TestFirstLedgerBootstrapOnAPullRequest(t *testing.T) {
 	if _, err := exec.LookPath("golangci-lint"); err == nil {
 		skip["install golangci-lint"] = true
 	}
+	if _, err := exec.LookPath("gitleaks"); err == nil {
+		skip["install gitleaks"] = true
+	}
 
 	// Run 1: no ledger on the base or in the tree.
 	first := pullRequestRun(t, dir, shim, temp, skip)

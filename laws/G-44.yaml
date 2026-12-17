@@ -1,0 +1,33 @@
+id: G-44
+title: Goroutines launched in loops are bounded by a fixed worker count, a semaphore, errgroup.SetLimit or an explicit ack
+severity: ack
+status: active
+classes:
+- library-core
+- binary-cli
+- tui-app
+- binary-service
+- concurrency-runtime
+- library-util
+- parser-codec
+- unsafe-kernel
+- cgo-bridge
+- codegen
+- embedded-tinygo
+- workspace-root
+reader: analyzer
+analyzer: gotops/g-44
+rationale: >
+  A go statement, sync.WaitGroup.Go call or errgroup.Group.Go call inside a for
+  or range loop starts one goroutine per iteration, so an unbounded input can
+  fan out without limit. The bound-aware analyzer recognizes a fixed constant or
+  runtime.NumCPU/runtime.GOMAXPROCS loop count, a semaphore channel acquired
+  before the launch, errgroup.SetLimit on the same group, and an explicit
+  //tops:ack G-44 rationale of at least three words.
+fix: >
+  Bound the fan-out: iterate a fixed worker count (constant or
+  runtime.NumCPU/GOMAXPROCS), acquire a semaphore slot before launching, call
+  errgroup.SetLimit, or add //tops:ack G-44 <reason> when the fan-out is
+  intentionally bounded by contract.
+fixture: testdata/laws/G-44
+since: "1.1.0"

@@ -523,8 +523,8 @@ func TestGateSkillReportsEachLayerAndLaw(t *testing.T) {
 		t.Errorf("layers = %d, want the 6 of the report", len(layers))
 	}
 	laws := asObj(got.Data["laws"])
-	if lbl := asStr(laws["judged_label"]); lbl != "0 of 43 laws judged" {
-		t.Errorf("judged_label = %q, want 0 of 43 laws judged", lbl)
+	if lbl := asStr(laws["judged_label"]); lbl != "0 of 44 laws judged" {
+		t.Errorf("judged_label = %q, want 0 of 44 laws judged", lbl)
 	}
 	gaps := asList(laws["gaps"])
 	if len(gaps) == 0 {

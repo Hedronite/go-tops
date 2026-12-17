@@ -46,7 +46,9 @@ type ToolResolver struct {
 }
 
 // DefaultBinaries are the tools §10 gives to go-tops.lock rather than tools/go.mod.
-func DefaultBinaries() map[string]bool { return map[string]bool{"golangci-lint": true} }
+func DefaultBinaries() map[string]bool {
+	return map[string]bool{"golangci-lint": true, "gitleaks": true}
+}
 
 // Resolve implements Resolver.
 func (r *ToolResolver) Resolve(ctx context.Context, name string) ([]string, error) {

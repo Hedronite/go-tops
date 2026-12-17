@@ -69,6 +69,9 @@ func TestFirstLedgerThenLawRowsAndSurvivorsRoundTrip(t *testing.T) {
 	if _, err := exec.LookPath("golangci-lint"); err == nil {
 		skip["install golangci-lint"] = true
 	}
+	if _, err := exec.LookPath("gitleaks"); err == nil {
+		skip["install gitleaks"] = true
+	}
 	ledger := ".go-tops/baseline.json"
 	jq := func(filter string) string { return sh(t, dir, nil, "jq", "-c", filter, ledger) }
 

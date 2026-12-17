@@ -107,6 +107,10 @@ func Lookup(id string) (Law, bool) {
 
 // liveReaders holds the laws that have a reader in this release. The stub
 // judges none, so none is listed; M5 adds each law as its reader lands.
+// G7 activation hook: G-36 (pinned gitleaks, internal/lawpass/gitleaks.go) and
+// G-44 (internal/analyzers/g44.Analyzer) are implemented and tested in G6 but
+// stay out of liveReaders until protocol 1.1.0 freezes them with their profiles,
+// toolLawIDs/analyzerLaws entries and docs counts.
 var liveReaders = map[string]bool{
 	"G-02": true, "G-07": true, "G-08": true, "G-11": true, "G-12": true,
 	"G-16": true, "G-17": true, "G-18": true, "G-19": true, "G-25": true,

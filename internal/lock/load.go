@@ -46,6 +46,9 @@ type Binary struct {
 	Name    string `yaml:"name" json:"name"`
 	Version string `yaml:"version" json:"version"` // exact, no leading v
 	URL     string `yaml:"url" json:"url"`         // https template: {version}, {os}, {arch}
+	// ArchMap maps a Go GOARCH token to the upstream asset architecture token
+	// substituted for {arch}, such as amd64 -> x64. Empty leaves {arch} as GOARCH.
+	ArchMap map[string]string `yaml:"arch_map,omitempty" json:"arch_map,omitempty"`
 	// Extract is where the executable sits inside a downloaded archive. Empty
 	// when the download is the executable.
 	Extract string `yaml:"extract,omitempty" json:"extract,omitempty"`

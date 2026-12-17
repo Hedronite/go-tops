@@ -60,8 +60,9 @@ type Pos struct {
 
 // LintResult is the parsed law-pass output.
 type LintResult struct {
-	Issues []LintIssue
-	ByLaw  map[string]int
+	Issues   []LintIssue
+	ByLaw    map[string]int
+	Gitleaks []GitleaksFinding
 }
 
 // ErrLintPass is returned when the law-pass JSON is missing or invalid (§3.4 rule 5).
@@ -101,7 +102,25 @@ func execLintPass(ctx context.Context, dir string, exec Executor, tools Tools) (
 	if err != nil {
 		return LintResult{}, err
 	}
-	return parseLintOutput(dir, path, out)
+	res, err := parseLintOutput(dir, path, out)
+	if err != nil {
+		return LintResult{}, err
+	}
+	return mergeGitleaks(ctx, dir, exec, tools, res)
+}
+
+// mergeGitleaks runs the pinned secrets scanner as part of the law pass and
+// adds its G-36 findings (module-relative file, line and rule ID only) to the
+// result. A tool error fails the law pass closed.
+func mergeGitleaks(ctx context.Context, dir string, exec Executor, tools Tools, res LintResult) (LintResult, error) {
+	gr, err := RunGitleaks(ctx, dir, exec, tools)
+	if err != nil {
+		return LintResult{}, ErrLintPass{Msg: err.Error()}
+	}
+	res.Gitleaks = gr.Findings
+	res.Issues = append(res.Issues, gitleaksIssues(gr.Findings)...)
+	res.ByLaw = CountByLaw(res.Issues)
+	return res, nil
 }
 
 func prepareLintJSON(dir string) (string, error) {
