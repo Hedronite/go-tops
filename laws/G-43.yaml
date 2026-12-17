@@ -17,8 +17,19 @@ classes:
 - workspace-root
 reader: analyzer
 rationale: >
-  This law is in the §8.2 catalog but is not in the v0.1 mechanical set; the gate reports it not-evaluated until a later milestone provides a reader.
+  A fuzz target with no seed corpus never replays in the ordinary test run and
+  a function named by layers.fuzz.calls with no Fuzz* caller is never fuzzed
+  at all. The analyzer reads layers.fuzz.calls from the run configuration and
+  reports nothing when it is empty. For each configured entry matching the
+  package under analysis, every matching function must be called by a
+  Fuzz*(f *testing.F) function in the package or its external _test package,
+  and that caller must have at least one committed seed file under
+  testdata/fuzz/<FuzzName>/ in the package directory.
 fix: >
-  No v0.1 rewrite applies until the law's reader lands in a later milestone.
+  Add a Fuzz*(f *testing.F) function in the package or its external _test
+  package that calls the matched function, and commit at least one seed file
+  under testdata/fuzz/<FuzzName>/ in the package directory. Remove the entry
+  from layers.fuzz.calls if the function should not be fuzzed.
 analyzer: gotops/g-43
-fixture: testdata/laws/pending/G-43
+fixture: testdata/laws/G-43
+since: "1.1.0"
