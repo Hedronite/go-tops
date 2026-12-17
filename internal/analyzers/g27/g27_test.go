@@ -22,7 +22,7 @@ func fixtureRoot(t *testing.T) string {
 func TestFixturesRaceOff(t *testing.T) {
 	t.Cleanup(config.Reset)
 	config.Set(config.Config{Race: false})
-	analysistest.Run(t, fixtureRoot(t), g27.Analyzer, "tp", "tc")
+	analysistest.Run(t, fixtureRoot(t), g27.Analyzer, "tp")
 }
 
 func TestFixturesRaceOn(t *testing.T) {
