@@ -9,6 +9,7 @@ import (
 )
 
 func lawEvidence(ctx context.Context, d Deps, env *Env, cfg Config, opts Options, lawsIn, stopped bool, layers []report.Layer) (laws.Evidence, error) {
+	env.Config = cfg
 	ev := laws.Evidence{Hygiene: laws.HygieneFromLayers(layers)}
 	if !lawsIn || stopped {
 		return ev, nil
@@ -98,12 +99,13 @@ func fillLintEvidence(ctx context.Context, d Deps, env *Env, opts Options, ev *l
 }
 
 func attachRefusals(env *Env, ev *laws.Evidence) {
+	class := env.Config.Class
 	rel := func(name string) string {
 		return lawpass.ModuleRel(env.Dir, lawpass.LawsConfigRel, name)
 	}
-	ev.Refusals = laws.RefusalCounts(*ev, rel)
+	ev.Refusals = laws.RefusalCountsForClass(*ev, class, rel)
 	env.RatchetLawRefusals = map[string]map[string]int(ev.Refusals)
-	env.RatchetLawFindings = ev.Lint.Issues
+	env.RatchetLawFindings = laws.LawFindingsForClass(ev.Lint.Issues, class)
 }
 
 func scanAckLedger(d Deps, env *Env, cfg Config, ev *laws.Evidence) error {

@@ -4,6 +4,13 @@ All notable changes to this project are listed here. The protocol version and th
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-17
+
+### Ratchet law class scoping
+
+- **Patch release, Protocol stays 1.1.0.** No protocol, schema, profile or law catalog change.
+- **Class-applicability filter for `enforce: ratchet`.** The law stage now filters both lint and analyzer refusal counts and the law pass's own findings to `laws.Applicable(class)` before the ledger and ratchet read them. A `binary-service` or `binary-cli` repository no longer records or fails on the `library-core`-only `G-21`, `G-23` and `G-24` rows, and `binary-cli` and `library-core` no longer count `binary-service`-only `G-20`; applicable law rows stay intact. `baseline --init` and `gate` share the filter, so the ledger and gate measure the same class-scoped law rows. Caught on the first Protocol 1.1.0 adopter cutover.
+
 ## [0.2.0] - 2026-12-17
 
 ### Laws v0.2 and Protocol 1.1.0
