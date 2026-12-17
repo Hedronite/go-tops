@@ -4,6 +4,29 @@ All notable changes to this project are listed here. The protocol version and th
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-17
+
+### Laws v0.2 and Protocol 1.1.0
+
+- **Package 0.2.0.** The kit cuts `v0.2.0` on Protocol `1.1.0`. The tag and GitHub Release are created by the maintainer from the merged release commit; no agent creates a tag, releases or pushes the tap.
+- **Protocol 1.1.0.** Twelve more laws are judged at tier 1, taking the release to **29 of 44 laws judged** (`G-01`–`G-44`; 43 active, 1 retired, 14 not-evaluated). `laws.required` is computed per class: 25 for `binary-cli`, 26 for `binary-service` and 28 for `library-core`. `GO_TOPS.md` §8.2 carries a `Since` column and §10 documents gitleaks custody.
+- **G-36 and gitleaks v8.30.1.** `G-36` is judged by the pinned official gitleaks `v8.30.1` secrets scanner, verified by archive and executable SHA-256 across all four platforms (`darwin/arm64`, `darwin/amd64`, `linux/amd64`, `linux/arm64`). It scans the whole module redacted with no `testdata/` exclusion and never records a secret value.
+- **G-44 (GO-23).** `G-44` is the new Go-POIRE bound-aware loop fan-out law across all twelve classes: `go`, `sync.WaitGroup.Go` and `errgroup.Group.Go` inside loops must be bounded by a fixed worker count, a semaphore, `errgroup.SetLimit` or an explicit `//tops:ack`.
+- **Green main runs.** Kit `main` `dbfe41f8`: `ci` **49982274575** green, docs **49982274415** green, `go-tops-deep` **49982343556** green (all 12 whole-module mutation shards, deep gate and cgo-off ubuntu/macos tests).
+
+### Kit merges
+
+| Step | PR | Merge SHA | Contents |
+|---|---|---|---|
+| G1 | #78 | `6cba93382055f9e42433ddc62bfe9e2a913bd6bb` | Plumbing: `since` field, per-class `laws.required`, driver config seam |
+| G2 | #79 | `57e5b0ea85292ad43421874ee02e32d2bb717a4a` | G-13 (panic/Must) and G-15 (`context.Context`) plus kit hard burn-down |
+| G3 | #80 | `d74ee65e35615c631e1bcd54db78f3724f3617ac` | G-20 (= GO-09 bounded reads) and G-39 (template escaping) |
+| G4 | #81 | `8d6d1a014b1b7a65c9a3053351924e2a98deeb25` | G-21 (revive `exported`), G-23 (`init` registration) and G-24 (package mutable state) |
+| G5 | #82 | `d727c838c6a49aa5b1c19d33a1d26329fad8afeb` | G-27 (unsafe/cgo `-race`), G-32 (`b.Loop`/`ReportAllocs`) and G-43 (fuzz caller and seed) |
+| G6 | #83 | `645f65df5a746c9b8ae3e8b5e2d94bc1c12cf1df` | G-36 (pinned gitleaks `v8.30.1` secrets) and G-44 (GO-23 bound-aware loop fan-out) |
+| G7 | #84 | `489d016d657a5b4243a6b0ee1f612e9ff982e97a` | Protocol 1.1.0 freeze, goldens, docs and count anchors |
+| G7b | #85 | `dbfe41f8e2dc8cdc347d4bfbd0c34186ec0cc0ad` | Gate the G-27 cgo fixture test on `//go:build cgo` |
+
 ## [0.1.0] - 2026-12-15
 
 ### M7 done: release tier, distribution and Protocol 1.0.0
