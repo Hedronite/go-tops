@@ -6,8 +6,22 @@ classes:
 - library-core
 reader: analyzer
 rationale: >
-  This law is in the §8.2 catalog but is not in the v0.1 mechanical set; the gate reports it not-evaluated until a later milestone provides a reader.
+  A package init function runs before main and before any test can control
+  it, so I/O, network calls, subprocesses, goroutines or other side effects
+  there are hidden startup work that cannot be cancelled, configured or
+  tested in isolation. The analyzer inspects non-method func init()
+  declarations in non-test files and refuses calls that are not registration
+  calls and go statements. Builtins, type conversions and registration calls
+  such as Register*, MustRegister and register helpers, along with map and
+  slice registration assignments, are allowed. An accompanying //tops:ack
+  G-23 comment with a rationale of at least three words also satisfies the law.
 fix: >
-  No v0.1 rewrite applies until the law's reader lands in a later milestone.
+  Keep init() to registration only: register handlers, flags or table entries
+  with Register* calls and map or slice writes. Move I/O, network access,
+  exec, environment reads, goroutines and other side effects into an explicit
+  constructor or setup function called by the application or tests. If an
+  init step must remain, add //tops:ack G-23 <reason> on the call line or the
+  line above it naming why the work is safe at package startup.
 analyzer: gotops/g-23
-fixture: testdata/laws/pending/G-23
+fixture: testdata/laws/G-23
+since: "1.1.0"

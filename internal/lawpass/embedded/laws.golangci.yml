@@ -20,6 +20,7 @@ linters:
     - sqlclosecheck
     - rowserrcheck
     - gosec
+    - revive
   settings:
     govet:
       disable-all: true
@@ -41,3 +42,6 @@ linters:
         - G404
         - G501
         - G505
+    revive:
+      rules:
+        - name: exported

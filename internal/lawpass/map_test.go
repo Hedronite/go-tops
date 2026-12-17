@@ -18,10 +18,13 @@ func TestLawForIssueBranches(t *testing.T) {
 		{"rowserrcheck", "x", "G-18"},
 		{"gosec", "G401 weak", "G-37"},
 		{"gosec", "unrelated", ""},
+		{"revive", "exported: exported function MissingDoc should have comment or be unexported", "G-21"},
 		{"govet", "waitgroup misuse", "G-02"},
 		{"govet", "copylocks", "G-07"},
 		{"govet", "other", ""},
 		{"unknown", "", ""},
+		{"unknown", "G401 weak", ""},
+		{"unknown", "waitgroup misuse", ""},
 	}
 	for _, c := range cases {
 		got := lawForIssue(LintIssue{FromLinter: c.linter, Text: c.text})
