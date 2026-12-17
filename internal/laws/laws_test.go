@@ -252,11 +252,11 @@ func TestApplicableExtraLawsByClass(t *testing.T) {
 		has   []string
 		not   []string
 	}{
-		"binary-service":      {count: 23, has: []string{"G-13", "G-15", "G-19", "G-20", "G-39", "G-42", "G-43"}, not: []string{"G-41", "G-21"}},
-		"library-core":        {count: 26, has: []string{"G-13", "G-15", "G-21", "G-22", "G-23", "G-24", "G-39"}, not: []string{"G-41", "G-20"}},
-		"tui-app":             {count: 23, has: []string{"G-10", "G-13", "G-15", "G-39"}, not: []string{"G-41"}},
-		"concurrency-runtime": {count: 27, has: []string{"G-01", "G-09", "G-13", "G-15", "G-39", "G-42"}, not: []string{"G-03"}},
-		"parser-codec":        {count: 23, has: []string{"G-13", "G-15", "G-29", "G-39", "G-42", "G-43"}, not: []string{"G-10", "G-41"}},
+		"binary-service":      {count: 25, has: []string{"G-13", "G-15", "G-19", "G-20", "G-27", "G-32", "G-39", "G-42", "G-43"}, not: []string{"G-41", "G-21"}},
+		"library-core":        {count: 28, has: []string{"G-13", "G-15", "G-21", "G-22", "G-23", "G-24", "G-27", "G-32", "G-39"}, not: []string{"G-41", "G-20"}},
+		"tui-app":             {count: 25, has: []string{"G-10", "G-13", "G-15", "G-27", "G-32", "G-39"}, not: []string{"G-41"}},
+		"concurrency-runtime": {count: 29, has: []string{"G-01", "G-09", "G-13", "G-15", "G-27", "G-32", "G-39", "G-42"}, not: []string{"G-03"}},
+		"parser-codec":        {count: 25, has: []string{"G-13", "G-15", "G-27", "G-29", "G-32", "G-39", "G-42", "G-43"}, not: []string{"G-10", "G-41"}},
 	}
 	for class, c := range cases {
 		got := Applicable(class)

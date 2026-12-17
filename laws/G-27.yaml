@@ -2,11 +2,31 @@ id: G-27
 title: Packages using `unsafe` or cgo are tested under `-race` and, for cgo, a sanitizer leg
 severity: ack
 status: active
-classes: []
+classes:
+- library-core
+- binary-cli
+- tui-app
+- binary-service
+- concurrency-runtime
+- library-util
+- parser-codec
+- unsafe-kernel
+- cgo-bridge
+- codegen
+- embedded-tinygo
+- workspace-root
 reader: analyzer
 rationale: >
-  This law is in the §8.2 catalog but is not in the v0.1 mechanical set; the gate reports it not-evaluated until a later milestone provides a reader.
+  Packages that import unsafe or cgo carry memory-safety and data-race risks
+  that ordinary tests do not exercise. When gates.tests.race is false, the
+  analyzer reports every non-test file importing unsafe or "C". A finding can
+  be acknowledged with //tops:ack G-27 <reason> naming the risk when the race
+  detector cannot run on that target.
 fix: >
-  No v0.1 rewrite applies until the law's reader lands in a later milestone.
+  Set gates.tests.race: true so the package tests run under -race, and add a
+  sanitizer leg for cgo packages. If the race detector genuinely cannot run,
+  add //tops:ack G-27 <reason> on the import line or the line above it with at
+  least three words explaining the constraint.
 analyzer: gotops/g-27
-fixture: testdata/laws/pending/G-27
+fixture: testdata/laws/G-27
+since: "1.1.0"

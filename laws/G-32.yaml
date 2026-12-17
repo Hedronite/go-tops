@@ -2,11 +2,33 @@ id: G-32
 title: Benchmarks use `b.Loop` and report allocations
 severity: ack
 status: active
-classes: []
+classes:
+- library-core
+- binary-cli
+- tui-app
+- binary-service
+- concurrency-runtime
+- library-util
+- parser-codec
+- unsafe-kernel
+- cgo-bridge
+- codegen
+- embedded-tinygo
+- workspace-root
 reader: analyzer
 rationale: >
-  This law is in the §8.2 catalog but is not in the v0.1 mechanical set; the gate reports it not-evaluated until a later milestone provides a reader.
+  Legacy b.N loops keep the timed region ambiguous and let setup work leak
+  into the measurement, while a benchmark that omits ReportAllocs hides its
+  allocation cost. The analyzer inspects Benchmark*(b *testing.B) functions
+  in test files, including closures passed to b.Run, and flags any legacy b.N
+  loop as well as a missing b.Loop() or b.ReportAllocs(). Outer and inner
+  sub-benchmarks are handled without false positives when ReportAllocs is
+  called on either the outer or the inner b.
 fix: >
-  No v0.1 rewrite applies until the law's reader lands in a later milestone.
+  Replace legacy b.N loops with for b.Loop() and call b.ReportAllocs() on the
+  benchmark, or on the outer b when it covers sub-benchmarks. If a benchmark
+  must keep the old form, add //tops:ack G-32 <reason> on the offending line
+  or the line above the function with at least three words.
 analyzer: gotops/g-32
-fixture: testdata/laws/pending/G-32
+fixture: testdata/laws/G-32
+since: "1.1.0"
