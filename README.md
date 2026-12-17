@@ -10,7 +10,7 @@ A written spec, a JSON Schema, per-class profiles, and a thin orchestrator (`got
 <p align="center">
   <a href="https://go.dev"><img alt="Go 1.26 language floor" src="https://img.shields.io/badge/go-1.26-00ADD8?style=flat-square&logo=go&logoColor=white&labelColor=0A0A0A" /></a>
   <a href="https://github.com/Hedronite"><img alt="Hedronite" src="https://img.shields.io/badge/org-Hedronite-08ACF0?style=flat-square&logo=github&logoColor=white&labelColor=0A0A0A" /></a>
-  <a href="GO_TOPS.md"><img alt="Protocol 1.0.0" src="https://img.shields.io/badge/protocol-1.0.0-08ACF0?style=flat-square&labelColor=0A0A0A" /></a>
+  <a href="GO_TOPS.md"><img alt="Protocol 1.1.0" src="https://img.shields.io/badge/protocol-1.1.0-08ACF0?style=flat-square&labelColor=0A0A0A" /></a>
   <a href="LICENSE"><img alt="License: MIT OR Apache-2.0" src="https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-08ACF0?style=flat-square&labelColor=0A0A0A" /></a>
   <a href="https://github.com/Hedronite/go-tops/actions/workflows/ci.yml"><img alt="CI workflow: ci" src="https://img.shields.io/github/actions/workflow/status/Hedronite/go-tops/ci.yml?branch=main&style=flat-square&label=ci&labelColor=0A0A0A&color=08ACF0" /></a>
   <a href="https://github.com/Hedronite/go-tops/actions/workflows/docs.yml"><img alt="Docs workflow" src="https://img.shields.io/github/actions/workflow/status/Hedronite/go-tops/docs.yml?branch=main&style=flat-square&label=docs&labelColor=0A0A0A&color=08ACF0" /></a>
@@ -35,15 +35,15 @@ A written spec, a JSON Schema, per-class profiles, and a thin orchestrator (`got
 
 Go-TOPS (Go Testing and Optimization Protocol Suite) is a protocol: a written spec, a JSON Schema, per-class profiles, and the `gotops` CLI that runs the Go tools you already use. This repository is the public kit for that protocol.
 
-It is for authors of Go libraries and binaries, and for the people who own their CI, who want one gate order: hygiene, tests, coverage, CRAP and mutation on the changed lines, then the **laws** layer (17 of 44 laws at tier 1 today), with allocation budgets where a repository declares them; and at tier 2, on a schedule, timed fuzzing, stress, benchmark regression and whole-module mutation. A legacy repository can adopt it under `ratchet`, where a debt ledger holds the line and counts only fall.
+It is for authors of Go libraries and binaries, and for the people who own their CI, who want one gate order: hygiene, tests, coverage, CRAP and mutation on the changed lines, then the **laws** layer (29 of 44 laws at tier 1 today), with allocation budgets where a repository declares them; and at tier 2, on a schedule, timed fuzzing, stress, benchmark regression and whole-module mutation. A legacy repository can adopt it under `ratchet`, where a debt ledger holds the line and counts only fall.
 
-The package is ready for its human `v0.1.0` tag (`0.0.0-dev` until then). Three public repositories, [`vigil`](https://github.com/Hedronite/vigil), [`simplex`](https://github.com/Hedronite/simplex) and [`augur`](https://github.com/Hedronite/augur), run the gate and the deep job beside their own CI under `ratchet`, pinned to the Protocol 1.0.0 kit candidate.
+The package is ready for its human `v0.1.0` tag (`0.0.0-dev` until then). Three public repositories, [`vigil`](https://github.com/Hedronite/vigil), [`simplex`](https://github.com/Hedronite/simplex) and [`augur`](https://github.com/Hedronite/augur), run the gate and the deep job beside their own CI under `ratchet`, pinned to the Protocol 1.1.0 kit candidate.
 
 ## Pins
 
 | Plane | Pin | Where |
 | --- | --- | --- |
-| Protocol | 1.0.0 | [`GO_TOPS.md`](GO_TOPS.md), [`go-tops.yaml`](go-tops.yaml), [`go-tops.lock`](go-tops.lock), and the schema `protocol` constants |
+| Protocol | 1.1.0 | [`GO_TOPS.md`](GO_TOPS.md), [`go-tops.yaml`](go-tops.yaml), [`go-tops.lock`](go-tops.lock), and the schema `protocol` constants |
 | Package | 0.0.0-dev | `gotops version`. No tag exists. A release will set this at link time |
 | Language floor | Go 1.26 | [`go.mod`](go.mod) and `toolchain.go_floor` in [`go-tops.yaml`](go-tops.yaml) |
 | Toolchain | go1.27.5 | [`go-tops.lock`](go-tops.lock) |
@@ -67,13 +67,13 @@ To adopt it in another module, `gotops init --class` accepts `binary-cli`, `bina
 
 | | `go test` and linters alone | This kit |
 | --- | --- | --- |
-| Contract | Docs and tests you arrange | Protocol 1.0.0 and JSON Schemas for the config, the gate report, and the tool lock |
+| Contract | Docs and tests you arrange | Protocol 1.1.0 and JSON Schemas for the config, the gate report, and the tool lock |
 | Class floors | None | Three launch profiles |
 | Orchestrator | You sequence the commands | `gotops` `version`, `check`, `init`, `gate`, `report`, `lock`, `doctor`, `baseline`, `survivors`, `laws` |
 | CRAP | A separate tool, if any | Native CRAP on every production function: complexity, guard-neutral coverage, exemptions |
 | Mutation | A separate tool, if any | Mutants on the lines a change touches, run by `gotops` itself over `go test -overlay`, with a survivor ledger whose entries expire |
 | Deep layers | Jobs you write | Timed fuzzing, stress, benchmark regression and whole-module mutation at tier 2, in a deep workflow `init` writes; allocation budgets at tier 1 |
-| Laws | Ad hoc `go vet` / linter rules | 17 of 44 laws at tier 1, in-process in `gotops`; kit gates itself under **`enforce: hard`** |
+| Laws | Ad hoc `go vet` / linter rules | 29 of 44 laws at tier 1, in-process in `gotops`; kit gates itself under **`enforce: hard`** |
 | Legacy code | All or nothing | `ratchet`: a debt ledger records only what is over the line, and counts only fall |
 | CI on this repo | — | `gate` (Linux, macOS, language floor), `skills`, `bootstrap`, `mutation`, `law-diff`, `laws-fixtures`, `cheat-suite`, weekly `adoption`, the `go-tops-deep` job, and docs CI |
 
@@ -83,7 +83,7 @@ To adopt it in another module, `gotops init --class` accepts `binary-cli`, `bina
 | --- | --- |
 | A released module or tag | The package is ready for the human `v0.1.0` tag; no tag has been pushed by an agent |
 | Whole-module mutation on every change | The merge gate mutates the changed lines only. The whole module runs in the tier 2 deep job, on a schedule or by dispatch |
-| The whole law catalog | Tier 1 judges **17 of 44 laws**. A law that is not judged is reported as not evaluated, never as a pass |
+| The whole law catalog | Tier 1 judges **29 of 44 laws**. A law that is not judged is reported as not evaluated, never as a pass |
 | A test framework | `gotops` runs `go test` and the pinned tools; it does not replace them |
 
 ## How it works
@@ -94,7 +94,7 @@ Write the oracle from the contract, then the smallest production code that meets
 
 | Path | Role |
 | --- | --- |
-| [`GO_TOPS.md`](GO_TOPS.md) | The protocol, 1.0.0 |
+| [`GO_TOPS.md`](GO_TOPS.md) | The protocol, 1.1.0 |
 | [`schema/`](schema/) | JSON Schemas: configuration, gate report, tool lock, and shared core definitions |
 | [`cmd/gotops/`](cmd/gotops/), [`internal/`](internal/) | The `gotops` CLI: one file per command, and the layers, CRAP, ratchet, runner, lock, report and `init` packages behind them |
 | [`go-tops.yaml`](go-tops.yaml), [`go-tops.lock`](go-tops.lock), [`tools/`](tools/) | This repository gating itself: configuration, tool pins, and module tools |
@@ -109,11 +109,11 @@ Write the oracle from the contract, then the smallest production code that meets
 
 ## Status
 
-Protocol **1.0.0**. Package **0.0.0-dev**, ready for the human `v0.1.0` tag. No tag has been pushed by an agent.
+Protocol **1.1.0**. Package **0.0.0-dev**, ready for the human `v0.1.0` tag. No tag has been pushed by an agent.
 
-**M7 is done.** The kit gates itself **`hard`** at tier 1 (17 of 44 laws judged, 0 exemptions) and its deep job runs tier 2. Tier 3 release layers, SARIF/JUnit reports, GoReleaser archives, the Homebrew tap and a Nix flake are in place. The law IDs `G-01`–`G-44` are permanent (`G-44` staged for 1.1.0). The M7 kit merges are G1 `3578da1` (Protocol 0.6.0), G2 `4572315` (M6 carries), G3 `7ccfd5a` (Tier 3 and the release drop-in), G4 `7c54b40` (SARIF/JUnit), G5 `19825cb` (distribution) and G6 `0b4c15b` (Protocol 1.0.0 freeze). Kit `main` `0b4c15b` has green `ci` (47867110903), docs (47867122162) and deep (47867250180).
+**M7 is done; Protocol 1.1.0 is frozen.** The kit gates itself **`hard`** at tier 1 (29 of 44 laws judged, 0 exemptions) and its deep job runs tier 2. Tier 3 release layers, SARIF/JUnit reports, GoReleaser archives, the Homebrew tap and a Nix flake are in place. The law IDs `G-01`–`G-44` are permanent; Protocol 1.1.0 activates the twelve new laws including G-44 and pins gitleaks v8.30.1 for G-36. The M7 kit merges are G1 `3578da1` (Protocol 0.6.0), G2 `4572315` (M6 carries), G3 `7ccfd5a` (Tier 3 and the release drop-in), G4 `7c54b40` (SARIF/JUnit), G5 `19825cb` (distribution) and G6 `0b4c15b` (Protocol 1.0.0 freeze). Kit `main` `0b4c15b` has green `ci` (47867110903), docs (47867122162) and deep (47867250180).
 
-All three adopters are on Protocol 1.0.0, pinned to `v0.0.0-20261207162932-0b4c15b50e3f`: `simplex` (#55, `8602c7b`, deep 47887074853), `augur` (#26, `9567f9e`, deep 47888656929) and `vigil` (#73, `8bb788c`, deep 47917578814 on `main` after vigil#74 (`cc55475c`)). Vigil's initial deep run found a real boundary-test gap in `internal/signals/note.go:28`, fixed in vigil#74 (`cc55475c`); the re-dispatch is green. That meets §19's 1.0 criterion, including [`calibration/2026-12-m6/`](calibration/2026-12-m6/README.md), which moved no cap or floor.
+The three adopters were pinned to Protocol 1.0.0 (`v0.0.0-20261207162932-0b4c15b50e3f`) and will cut over to Protocol 1.1.0 with the v0.2.0 release: `simplex` (#55, `8602c7b`, deep 47887074853), `augur` (#26, `9567f9e`, deep 47888656929) and `vigil` (#73, `8bb788c`, deep 47917578814 on `main` after vigil#74 (`cc55475c`)). Vigil's initial deep run found a real boundary-test gap in `internal/signals/note.go:28`, fixed in vigil#74 (`cc55475c`); the re-dispatch is green. That meets §19's 1.0 criterion, including [`calibration/2026-12-m6/`](calibration/2026-12-m6/README.md), which moved no cap or floor.
 
 | Milestone | Contents |
 | --- | --- |

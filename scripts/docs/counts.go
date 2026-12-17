@@ -15,18 +15,23 @@ import (
 //	catalog  every row, retired or not (retired laws keep their ID)
 //	active   rows not retired
 //	v01      rows whose v0.1 cell is exactly "✓" and that are not retired
-//	notEval  active - v01: the laws a v0.1 report lists as not-evaluated
+//	judged   active laws with a live reader in this release: the ✓ rows plus
+//	         active rows whose Since is 1.1.0 (protocol 1.1.0 activation)
+//	notEval  active - judged: the laws a report lists as not-evaluated
 //
 // A row is retired when its Law cell, after leading "~", "*" and spaces,
 // begins with "Retired" (any case). Counts stated in prose are checked against
 // these; see countPats for the phrases that are recognised.
 type catalog struct {
-	Catalog, Active, V01, Retired int
+	Catalog, Active, V01, Judged, Retired int
 }
 
+// judgedSince is the protocol version whose new rows are judged by the release.
+const judgedSince = "1.1.0"
+
 // notEvaluated is the "not_evaluated" figure of a report: active laws that
-// are not judged at v0.1. Retired rows are in neither term.
-func (c catalog) notEvaluated() int { return c.Active - c.V01 }
+// are not judged in this release. Retired rows are in neither term.
+func (c catalog) notEvaluated() int { return c.Active - c.Judged }
 
 const catalogFile = "GO_TOPS.md"
 
@@ -39,7 +44,7 @@ func parseCatalog(f *mdFile) (catalog, []finding) {
 	var c catalog
 	var out []finding
 	ids := map[int]int{} // id -> first line
-	inTable, width, v01Col, lawCol := false, 0, -1, -1
+	inTable, width, v01Col, lawCol, sinceCol := false, 0, -1, -1, -1
 	for i, line := range f.Lines {
 		n := i + 1
 		if f.InFence[i] || !strings.HasPrefix(strings.TrimSpace(line), "|") {
@@ -50,6 +55,7 @@ func parseCatalog(f *mdFile) (catalog, []finding) {
 		if !inTable {
 			if cells[0] == "ID" {
 				v01Col, lawCol = indexOf(cells, "v0.1"), indexOf(cells, "Law")
+				sinceCol = indexOf(cells, "Since")
 				if v01Col >= 0 && lawCol >= 0 {
 					inTable, width = true, len(cells)
 				}
@@ -78,6 +84,13 @@ func parseCatalog(f *mdFile) (catalog, []finding) {
 		c.Active++
 		if cells[v01Col] == "✓" {
 			c.V01++
+		}
+		since := ""
+		if sinceCol >= 0 && sinceCol < len(cells) {
+			since = cells[sinceCol]
+		}
+		if cells[v01Col] == "✓" || since == judgedSince {
+			c.Judged++
 		}
 	}
 	var missing []string
@@ -132,10 +145,10 @@ var countPats = []countPat{
 	{regexp.MustCompile(`\b(\d+) of (\d+)(?: laws judged| judged| laws)\b`), func(m []string) []statement {
 		a, _ := strconv.Atoi(m[1])
 		b, _ := strconv.Atoi(m[2])
-		return []statement{{"v01", a, m[0]}, {"catalog", b, m[0]}}
+		return []statement{{"judged", a, m[0]}, {"catalog", b, m[0]}}
 	}},
 	{regexp.MustCompile(`"catalog":\s*(\d+)`), one("catalog", 1)},
-	{regexp.MustCompile(`"judged":\s*(\d+)`), one("v01", 1)},
+	{regexp.MustCompile(`"judged":\s*(\d+)`), one("judged", 1)},
 	{regexp.MustCompile(`"not_evaluated":\s*(\d+)`), one("not_evaluated", 1)},
 	{regexp.MustCompile("`G-01`(?:…|\\.\\.\\.)`G-(\\d+)`"), one("catalog", 1)},
 	{regexp.MustCompile(`\b(\d+) active (v0\.1 )?laws?\b`), func(m []string) []statement {
@@ -145,9 +158,10 @@ var countPats = []countPat{
 		}
 		return []statement{{"active", n, m[0]}}
 	}},
-	{regexp.MustCompile(`\b(\d+) laws? (?:judged|mechanically)\b`), one("v01", 1)},
+	{regexp.MustCompile(`\b(\d+) laws? (?:judged|mechanically)\b`), one("judged", 1)},
 	{regexp.MustCompile(`\bjudge (\d+) laws\b`), one("v01", 1)},
-	{regexp.MustCompile(`\b(\d+) judged\b`), one("v01", 1)},
+	{regexp.MustCompile(`\b(\d+) judged\b`), one("judged", 1)},
+	{regexp.MustCompile(`\b(\d+) not-evaluated\b`), one("not_evaluated", 1)},
 	{regexp.MustCompile(`\b(\d+) catalog rows?\b`), one("catalog", 1)},
 	{regexp.MustCompile(`\b(\d+) laws\b`), one("catalog", 1)},
 }
@@ -238,6 +252,8 @@ func (c catalog) value(qty string) int {
 		return c.Catalog
 	case "active":
 		return c.Active
+	case "judged":
+		return c.Judged
 	case "not_evaluated":
 		return c.notEvaluated()
 	}
@@ -274,7 +290,7 @@ func checkCounts(r *repo) checkResult {
 		}
 	}
 	sort.SliceStable(res.Findings, func(i, j int) bool { return res.Findings[i].File < res.Findings[j].File })
-	res.Summary = fmt.Sprintf("catalog %d (active %d, retired %d), v0.1 %d; %d stated counts checked", cat.Catalog, cat.Active, cat.Retired, cat.V01, stated)
+	res.Summary = fmt.Sprintf("catalog %d (active %d, retired %d), v0.1 %d, judged %d, not_evaluated %d; %d stated counts checked", cat.Catalog, cat.Active, cat.Retired, cat.V01, cat.Judged, cat.notEvaluated(), stated)
 	res.Vacuous = stated == 0
 	return res
 }

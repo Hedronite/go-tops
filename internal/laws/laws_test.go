@@ -22,6 +22,7 @@ type row struct {
 	Tier     int
 	V01      bool
 	Retired  bool
+	Since    string
 }
 
 var lawRow = regexp.MustCompile(`^\| (G-\d\d) \|`)
@@ -41,12 +42,13 @@ func parseSpec(t *testing.T, spec string) []row {
 		if !lawRow.MatchString(line) {
 			continue
 		}
-		cells := strings.Split(strings.TrimSuffix(strings.TrimPrefix(strings.TrimSpace(line), "|"), "|"), " | ")
-		if len(cells) != 5 {
-			t.Fatalf("§8.2 row has %d cells, want 5: %q", len(cells), line)
-		}
+		raw := strings.TrimSuffix(strings.TrimPrefix(strings.TrimSpace(line), "|"), "|")
+		cells := strings.Split(raw, "|")
 		for i := range cells {
 			cells[i] = strings.TrimSpace(cells[i])
+		}
+		if len(cells) != 6 {
+			t.Fatalf("§8.2 row has %d cells, want 6: %q", len(cells), line)
 		}
 		reader := strings.ReplaceAll(cells[3], "*", "")
 		kind := ""
@@ -69,6 +71,7 @@ func parseSpec(t *testing.T, spec string) []row {
 		rows = append(rows, row{
 			ID: cells[0], Severity: cells[2], Reader: kind, Tier: tier,
 			V01: cells[4] == "✓", Retired: strings.HasPrefix(cells[1], "Retired"),
+			Since: cells[5],
 		})
 	}
 	return rows
@@ -103,6 +106,13 @@ func diff(spec []row, table []Law) []string {
 		}
 		if l.Retired != r.Retired {
 			out = append(out, r.ID+": retired differs")
+		}
+		gotSince := l.Since
+		if gotSince == "" {
+			gotSince = "1.0.0"
+		}
+		if r.Since != gotSince {
+			out = append(out, r.ID+": since differs")
 		}
 	}
 	for _, l := range table {
@@ -149,8 +159,11 @@ func TestDriftTestCatchesEdits(t *testing.T) {
 			j := strings.Index(s[i:], "\n")
 			return s[:i] + s[i+j+1:]
 		},
+		"since": func(s string) string {
+			return strings.Replace(s, "| | 1.1.0 |\n| G-10 |", "| | 1.0.0 |\n| G-10 |", 1)
+		},
 		"added row": func(s string) string {
-			return strings.Replace(s, "| G-41 | (`binary-cli`)", "| G-45 | A new law | R | an | |\n| G-41 | (`binary-cli`)", 1)
+			return strings.Replace(s, "| G-41 | (`binary-cli`)", "| G-45 | A new law | R | an | | 1.1.0 |\n| G-41 | (`binary-cli`)", 1)
 		},
 	}
 	for name, edit := range edits {
@@ -165,20 +178,26 @@ func TestDriftTestCatchesEdits(t *testing.T) {
 }
 
 // §8.2 and §12.3 state the counts: 44 catalog rows, 43 active (G-03 is
-// retired), 17 targeted for v0.1, G-42 the last wired. G-36 and G-44 are
-// staged for protocol 1.1.0 and not yet live. Every v0.1 law has a reader.
+// retired), 17 targeted for v0.1, and 29 judged in Protocol 1.1.0 (the 17 ✓
+// rows plus the twelve laws added for 1.1.0). The legacy V01 count stays 17.
 func TestReleaseCounts(t *testing.T) {
 	c := Release()
-	want := Counts{Catalog: 44, Active: 43, V01: 17, Judged: 17, NotEvaluated: 26}
+	want := Counts{Catalog: 44, Active: 43, V01: 17, Judged: 29, NotEvaluated: 14}
 	if c != want {
 		t.Fatalf("Release() = %+v, want %+v", c, want)
 	}
 }
 
-// All seventeen v0.1 laws have live readers.
-func TestNoLiveReaders(t *testing.T) {
-	if len(liveReaders) != 17 {
-		t.Fatalf("liveReaders = %d, want 17 v0.1 readers", len(liveReaders))
+// All 29 live readers are present: the 17 legacy ✓ laws and the twelve 1.1.0 laws.
+func TestLiveReadersCount(t *testing.T) {
+	if len(liveReaders) != 29 {
+		t.Fatalf("liveReaders = %d, want 29 readers", len(liveReaders))
+	}
+	for _, l := range Catalog() {
+		wantLive := l.Active() && (l.V01 || l.Since == "1.1.0")
+		if liveReaders[l.ID] != wantLive {
+			t.Errorf("%s: v0.1=%v since=%q live=%v, want %v", l.ID, l.V01, l.Since, liveReaders[l.ID], wantLive)
+		}
 	}
 }
 
@@ -284,14 +303,8 @@ func TestApplicableExtraLawsByClass(t *testing.T) {
 // Each launch profile's laws.required is the class's computed Required set
 // (§5.3): Applicable(class) && judged && tier <= 1. A profile cannot require a
 // law the class lacks, and a class-scoped law stays off the other classes.
-func TestProfilesRequireTheV01Laws(t *testing.T) {
-	var v01 []string
-	for _, l := range Catalog() {
-		if l.V01 {
-			v01 = append(v01, l.ID)
-		}
-	}
-	sort.Strings(v01)
+func TestProfilesRequireTheClassLaws(t *testing.T) {
+	wantLen := map[string]int{"binary-cli": 25, "binary-service": 26, "library-core": 28}
 	for _, class := range []string{"binary-cli", "binary-service", "library-core"} {
 		b, err := os.ReadFile(filepath.Join(repoRoot, "profiles", class+".yaml"))
 		if err != nil {
@@ -311,8 +324,8 @@ func TestProfilesRequireTheV01Laws(t *testing.T) {
 		if strings.Join(req, ",") != strings.Join(want, ",") {
 			t.Errorf("%s: laws.required = %v, want Required(%s) = %v", class, req, class, want)
 		}
-		if strings.Join(want, ",") != strings.Join(v01, ",") {
-			t.Errorf("%s: Required = %v, want the 1.0.0 ✓ laws %v", class, want, v01)
+		if len(want) != wantLen[class] {
+			t.Errorf("%s: Required has %d laws, want %d", class, len(want), wantLen[class])
 		}
 		app := map[string]bool{}
 		for _, id := range ids(Applicable(class)) {
@@ -327,8 +340,8 @@ func TestProfilesRequireTheV01Laws(t *testing.T) {
 }
 
 // Required is per class: every class of the schema takes the 17 legacy ✓ laws
-// at 1.0.0, and laws that are not live, not applicable, retired or above tier 1
-// are excluded.
+// plus the 1.1.0 laws that apply to it; laws that are not live, not applicable,
+// retired or above tier 1 are excluded.
 func TestRequiredIsPerClassAndJudgedAtTierOneOrBelow(t *testing.T) {
 	var v01 []string
 	for _, l := range Catalog() {
@@ -343,8 +356,28 @@ func TestRequiredIsPerClassAndJudgedAtTierOneOrBelow(t *testing.T) {
 	}
 	for _, class := range schema {
 		got := Required(class)
-		if strings.Join(got, ",") != strings.Join(v01, ",") {
-			t.Errorf("%s: Required = %v, want the 17 ✓ laws %v", class, got, v01)
+		set := map[string]bool{}
+		for _, id := range got {
+			set[id] = true
+		}
+		for _, id := range v01 {
+			if !set[id] {
+				t.Errorf("%s: Required lacks legacy v0.1 law %s", class, id)
+			}
+		}
+		for _, l := range Catalog() {
+			if !l.Active() || l.Tier > 1 || !liveReaders[l.ID] {
+				continue
+			}
+			applies := false
+			for _, c := range l.Classes {
+				if c == class {
+					applies = true
+				}
+			}
+			if applies != set[l.ID] {
+				t.Errorf("%s: Required has %s=%v, applicable+live+tier1=%v", class, l.ID, set[l.ID], applies)
+			}
 		}
 	}
 	for _, tt := range []struct {
@@ -352,8 +385,8 @@ func TestRequiredIsPerClassAndJudgedAtTierOneOrBelow(t *testing.T) {
 		not   []string
 	}{
 		{"binary-cli", []string{"G-20", "G-21", "G-23", "G-24", "G-22", "G-35"}},
-		{"binary-service", []string{"G-20", "G-21", "G-23", "G-24", "G-22", "G-35"}},
-		{"library-core", []string{"G-20", "G-21", "G-23", "G-24", "G-22", "G-35"}},
+		{"binary-service", []string{"G-21", "G-23", "G-24", "G-22", "G-35"}},
+		{"library-core", []string{"G-20", "G-22", "G-35"}},
 	} {
 		got := Required(tt.class)
 		set := map[string]bool{}

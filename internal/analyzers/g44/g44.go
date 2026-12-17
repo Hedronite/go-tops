@@ -23,9 +23,6 @@ import (
 const diagFanOut = "unbounded fan-out in loop: %s needs a fixed worker count, semaphore, errgroup.SetLimit or //tops:ack G-44 <reason> (G-44)"
 
 // Analyzer reports launch calls in loops without a recognized bound or ack.
-// G7 activation hook: register g44.Analyzer in internal/analyzers.All and
-// LawID and add "G-44": true to laws.liveReaders and analyzerLaws (plus the
-// launch profiles and docs counts) when protocol 1.1.0 activates the law.
 var Analyzer = &analysis.Analyzer{
 	Name: "g44",
 	Doc:  "flags unbounded loop fan-out from go, WaitGroup.Go and errgroup.Group.Go (G-44)",

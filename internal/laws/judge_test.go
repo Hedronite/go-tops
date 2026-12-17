@@ -6,15 +6,7 @@ import (
 	"github.com/Hedronite/go-tops/internal/lawpass"
 )
 
-var cliRequired = func() []string {
-	var out []string
-	for _, l := range Catalog() {
-		if l.V01 {
-			out = append(out, l.ID)
-		}
-	}
-	return out
-}()
+var cliRequired = Required("binary-cli")
 
 func byID(rs []Result) map[string]Result {
 	m := map[string]Result{}
@@ -30,7 +22,7 @@ func TestJudgeToolLawsNeedLintPass(t *testing.T) {
 	if len(rs) != 27 {
 		t.Fatalf("%d results, want the 27 laws that apply to binary-cli", len(rs))
 	}
-	analyzer := map[string]bool{"G-08": true, "G-17": true, "G-19": true, "G-25": true, "G-26": true, "G-33": true, "G-38": true, "G-42": true}
+	analyzer := map[string]bool{"G-08": true, "G-13": true, "G-15": true, "G-17": true, "G-19": true, "G-25": true, "G-26": true, "G-27": true, "G-32": true, "G-33": true, "G-38": true, "G-39": true, "G-42": true, "G-43": true, "G-44": true}
 	for _, r := range rs {
 		if r.OutOfRange {
 			continue
@@ -59,12 +51,12 @@ func TestJudgeToolLawsNeedLintPass(t *testing.T) {
 func TestJudgeMaxTierZero(t *testing.T) {
 	clean := Evidence{AnalyzersOK: true, Analyzers: map[string]int{}}
 	m := byID(Judge(Input{Evidence: clean, Class: "binary-cli", MaxTier: 0, InRange: true, Reached: true, Required: cliRequired}))
-	for _, id := range []string{"G-02", "G-07", "G-11", "G-12", "G-16", "G-18", "G-34", "G-37", "G-40"} {
+	for _, id := range []string{"G-02", "G-07", "G-11", "G-12", "G-16", "G-18", "G-34", "G-36", "G-37", "G-40"} {
 		if r := m[id]; !r.OutOfRange || r.Reason != InputMissing || r.Verdict != NotEvaluated {
 			t.Errorf("%s = %+v, want out of range / input_missing", id, r)
 		}
 	}
-	for _, id := range []string{"G-08", "G-17", "G-19", "G-25", "G-26", "G-33", "G-38"} {
+	for _, id := range []string{"G-08", "G-13", "G-15", "G-17", "G-19", "G-25", "G-26", "G-27", "G-32", "G-33", "G-38", "G-39", "G-43", "G-44"} {
 		if r := m[id]; r.OutOfRange || r.Verdict != Allow {
 			t.Errorf("%s = %+v, want in range / allow with clean analyzers", id, r)
 		}

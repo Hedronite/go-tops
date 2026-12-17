@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"sort"
 )
 
 // The protocol version is stated in several places and must be one value: the
@@ -16,6 +17,7 @@ var (
 	headerVersionRe = regexp.MustCompile(`^\*\*Spec status:\*\*\s+(\S+)`)
 	protocolRowRe   = regexp.MustCompile(`^\|\s*Protocol version\s*\|\s*\*\*([^*]+)\*\*`)
 	versionSchemas  = []string{"schema/go-tops.schema.json", "schema/gate-report.schema.json", "schema/lock.schema.json"}
+	protocolLineRe  = regexp.MustCompile(`^\s*protocol:\s*"?([0-9]+\.[0-9]+\.[0-9]+)"?\s*(?:#.*)?$`)
 )
 
 type versionSource struct {
@@ -66,6 +68,7 @@ func checkVersion(r *repo) checkResult {
 		}
 		srcs = append(srcs, versionSource{s + " protocol const", sch.Properties.Protocol.Const})
 	}
+	srcs = append(srcs, profileProtocolSources(r, add)...)
 	for _, s := range srcs[1:] {
 		if s.Version != srcs[0].Version {
 			add(catalogFile, 0, "%s says %q but %s says %q", s.Where, s.Version, srcs[0].Where, srcs[0].Version)
@@ -75,4 +78,46 @@ func checkVersion(r *repo) checkResult {
 		res.Summary = fmt.Sprintf("protocol %s in %d places", srcs[0].Version, len(srcs))
 	}
 	return res
+}
+
+// profileProtocolSources reads the protocol constant of the class profiles and
+// the kit's own config and lock, when those files are present. A protocol
+// change must bump them with the schemas, and docs CI then fails on a stale one.
+func profileProtocolSources(r *repo, add func(string, int, string, ...any)) []versionSource {
+	var rels []string
+	profiles, err := filepath.Glob(filepath.Join(r.Root, "profiles", "*.yaml"))
+	if err == nil {
+		sort.Strings(profiles)
+		for _, p := range profiles {
+			rel, rerr := filepath.Rel(r.Root, p)
+			if rerr == nil {
+				rels = append(rels, filepath.ToSlash(rel))
+			}
+		}
+	}
+	for _, rel := range []string{"go-tops.yaml", "go-tops.lock"} {
+		if _, err := os.Stat(filepath.Join(r.Root, rel)); err == nil {
+			rels = append(rels, rel)
+		}
+	}
+	var out []versionSource
+	for _, rel := range rels {
+		data, err := os.ReadFile(filepath.Join(r.Root, filepath.FromSlash(rel)))
+		if err != nil {
+			continue
+		}
+		ver := ""
+		for _, line := range regexp.MustCompile(`\r?\n`).Split(string(data), -1) {
+			if m := protocolLineRe.FindStringSubmatch(line); m != nil {
+				ver = m[1]
+				break
+			}
+		}
+		if ver == "" {
+			add(rel, 0, "no protocol field")
+			continue
+		}
+		out = append(out, versionSource{rel + " protocol", ver})
+	}
+	return out
 }

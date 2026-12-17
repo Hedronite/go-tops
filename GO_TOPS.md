@@ -1,7 +1,17 @@
 # Go-TOPS: Go Testing and Optimization Protocol Suite
 
-**Spec status:** 1.0.0 (0.6.0 was the previous revision) · **Date:** 2026-12-07 · **Owner:** Hedronite
+**Spec status:** 1.1.0 (1.0.0 was the previous revision) · **Date:** 2026-12-16 · **Owner:** Hedronite
 
+> **Changes from 1.0.0 to 1.1.0:** Twelve more laws are judged at tier 1: G-13, G-15, G-20,
+> G-21, G-23, G-24, G-27, G-32, G-36, G-39, G-43 and the new G-44, taking the release to
+> 29 of 44 laws judged (14 not-evaluated). G-36 is judged by the pinned gitleaks v8.30.1
+> binary in redacted non-git directory mode over the whole module, with archive and
+> executable SHA-256 values for four platforms in `go-tops.lock`, verified by `lock --verify`
+> and `doctor` and installed by kit CI and `init`. `laws.required` is computed per class
+> (`Applicable(class) && judged && tier <= 1`): binary-cli 25, binary-service 26,
+> library-core 28. §8.2 gains a `Since` column and §10 documents gitleaks custody. (§2, §5.3,
+> §8.2, §10, §12.3, §16)
+>
 > **Changes from 0.6.0 to 1.0.0:** Protocol freeze and distribution (M7 G6). The law catalog
 > `G-01`…`G-44`: IDs are permanent (frozen at `1.0.0` through `G-43`; `G-44` is added for `1.1.0`). An ID is retired, never renumbered or reused. Tier 3 is
 > live for release builds, and `report --format sarif|junit` renders the stored report. The
@@ -24,7 +34,7 @@
 >
 > **Changes from 0.4.7 to 0.5.0:** Leak law and deep layers (M6c). G-42 states its two forms,
 > its counting unit and what the profile form misses (§7, §8.2), and joins the required set of
-> the three launch profiles with its reader: 17 of 44 laws. Allocation budgets are ceilings
+> the three launch profiles with its reader (the 17 ✓ rows of that release). Allocation budgets are ceilings
 > with a switch of their own, `layers.allocs`; `stress` takes a timeout; `bench` runs only on a
 > host that matches a label, never a host name. The `deep` job is defined, with whole-module
 > mutation sharded by package, by file only for a package over a shard's share, and never sampled
@@ -117,9 +127,9 @@ Plus a practice layer (human and agent working rules, §13 and `AGENTS.md`) and 
 
 ### 1.4 Adoption and distribution
 
-The protocol version and the package version move separately. Protocol **1.0.0** is frozen by
-§19; the package version is **v0.1.0** when a human tags the kit. An adopter pins the package,
-not the protocol.
+The protocol version and the package version move separately. Protocol **1.1.0** is the current
+revision (1.0.0 was frozen by §19); the package version is **v0.1.0** when a human tags the kit.
+An adopter pins the package, not the protocol.
 
 - **Module tool (recommended).** Add the pinned tool to the adopter's tool module and run it:
   `go get -tool -modfile=tools/go.mod github.com/Hedronite/go-tops/cmd/gotops@v0.1.0`, then
@@ -153,12 +163,13 @@ not the protocol.
 
 | Item | Value |
 |---|---|
-| Protocol version | **1.0.0** (0.6.0 was the previous revision; frozen by the §19 criterion) |
+| Protocol version | **1.1.0** (1.0.0 was the previous revision; frozen by the §19 criterion) |
 | Package version | 0.0.0 (unreleased) |
 | Language floor ("MSRV" analogue) | Go **1.26**, the oldest Go release still supported upstream (a policy: the floor moves when upstream drops support). The floor is a language version, compared in Go's own order (`go/version.Lang`), so a `go 1.26` and a `go 1.26.4` directive both meet it. Matrix tests floor and current (current: Go 1.27) |
 | Toolchain pin | The exact Go release in `go-tops.lock` (§10). `GOTOOLCHAIN=local` makes the `go` command use the toolchain it ships with and never reads the `toolchain` line, so a runner with another patch release would pass silently: the gate therefore checks that `go env GOVERSION` equals the pin (§3.1, G-33). A `toolchain` line is optional: with or without one, and whether the `go` line names a language version (`go 1.26`) or a patch release (`go 1.27.4`), the pin is the release in the lock |
 | Tool pins | `tools/go.mod` for module tools; `go-tops.lock` for downloaded binaries and the toolchain (§10) |
 | golangci-lint | **v2.15.0** (exact; latest on 2026-11-17, released 2026-10-16; Go 1.27 support since v2.13.0) |
+| gitleaks | **v8.30.1** (exact; pinned official secrets scanner for G-36; archive and executable SHA-256 values per platform in `go-tops.lock`, §10) |
 | `gotestsum` | **v1.13.0** (exact; optional display wrapper over `go test -json`) |
 | `govulncheck` | **v1.9.0** (exact) |
 | `benchstat` | `golang.org/x/perf/cmd/benchstat` has no release tags, so a pseudo-version is pinned in `tools/go.mod` at adoption (§10); it runs at tier 2 only, on a host that matches `layers.bench.host` (§7) |
@@ -493,19 +504,21 @@ validated by the same schema, `schema/go-tops.schema.json` (§18); it omits `mod
 validates the file against the schema.
 
 A profile does not list which laws apply: that is the `classes` list of each law file (§8.3). It
-lists in `laws.required` the laws whose `not-evaluated` fails the gate (§3.3): the seventeen
-laws with a live reader in this release, the ✓ rows of §8.2. A law with no reader yet (G-41 is
-attested, G-43 has no analyzer) applies to the class and is reported, and joins the required set
-when its reader lands. It lists in `laws.release_required` the release laws a release run must
-judge: G-35 for every class, and G-22 for `library-core` (§3.3). The CRAP caps and floors are
-those of §5.2. A repo declares the fuzz functions it runs in `layers.fuzz.targets` and the
-functions G-43 expects to be fuzzed in `layers.fuzz.calls` (§7).
+lists in `laws.required` the laws whose `not-evaluated` fails the gate (§3.3): every active law
+that applies to the class, has a live reader in this release and is at tier 1 or below
+(`Applicable(class) && judged && tier <= 1`): 25 for `binary-cli`, 26 for `binary-service` and
+28 for `library-core`. A law with no reader yet (G-41 is attested, G-29 and G-31 are planned)
+applies to the class and is reported, and joins the required set when its reader lands. It lists
+in `laws.release_required` the release laws a release run must judge: G-35 for every class, and
+G-22 for `library-core` (§3.3). The CRAP caps and floors are those of §5.2. A repo declares the
+fuzz functions it runs in `layers.fuzz.targets` and the functions G-43 expects to be fuzzed in
+`layers.fuzz.calls` (§7).
 
 <!-- go-tops:example path=profiles/binary-cli.yaml schema=schema/go-tops.schema.json -->
 ```yaml
 # profiles/binary-cli.yaml
 class: binary-cli
-protocol: "1.0.0"
+protocol: "1.1.0"
 gates:
   coverage: { statements_floor: 70 }
   crap: { cap: 10, complexity: { err_guard_discount: true, wrap_functions: [] } }
@@ -514,7 +527,7 @@ layers:
   fuzz: { targets: [] }               # arg and flag parsers: the repo declares the globs (G-43)
   bench: { enabled: false, reason: "binary-cli does not gate benchmarks" }
 laws:
-  required: [G-02, G-07, G-08, G-11, G-12, G-16, G-17, G-18, G-19, G-25, G-26, G-33, G-34, G-37, G-38, G-40, G-42]
+  required: [G-02, G-07, G-08, G-11, G-12, G-13, G-15, G-16, G-17, G-18, G-19, G-25, G-26, G-27, G-32, G-33, G-34, G-36, G-37, G-38, G-39, G-40, G-42, G-43, G-44]
   release_required: [G-35]
 ```
 
@@ -522,7 +535,7 @@ laws:
 ```yaml
 # profiles/binary-service.yaml
 class: binary-service
-protocol: "1.0.0"
+protocol: "1.1.0"
 gates:
   coverage: { statements_floor: 75 }
   crap: { cap: 10, complexity: { err_guard_discount: true, wrap_functions: [] } }
@@ -531,7 +544,7 @@ layers:
   fuzz: { targets: [] }               # request decoders: the repo declares the globs (G-43)
   bench: { regression_pct: 5 }
 laws:
-  required: [G-02, G-07, G-08, G-11, G-12, G-16, G-17, G-18, G-19, G-25, G-26, G-33, G-34, G-37, G-38, G-40, G-42]
+  required: [G-02, G-07, G-08, G-11, G-12, G-13, G-15, G-16, G-17, G-18, G-19, G-20, G-25, G-26, G-27, G-32, G-33, G-34, G-36, G-37, G-38, G-39, G-40, G-42, G-43, G-44]
   release_required: [G-35]
 ```
 
@@ -539,7 +552,7 @@ laws:
 ```yaml
 # profiles/library-core.yaml
 class: library-core
-protocol: "1.0.0"
+protocol: "1.1.0"
 gates:
   coverage: { statements_floor: 85 }
   crap: { cap: 8, complexity: { err_guard_discount: true, wrap_functions: [] } }   # provisional (§5.2)
@@ -548,7 +561,7 @@ layers:
   fuzz: { targets: [] }               # exported decoders: the repo declares the globs (G-43)
   bench: { regression_pct: 5 }
 laws:
-  required: [G-02, G-07, G-08, G-11, G-12, G-16, G-17, G-18, G-19, G-25, G-26, G-33, G-34, G-37, G-38, G-40, G-42]
+  required: [G-02, G-07, G-08, G-11, G-12, G-13, G-15, G-16, G-17, G-18, G-19, G-21, G-23, G-24, G-25, G-26, G-27, G-32, G-33, G-34, G-36, G-37, G-38, G-39, G-40, G-42, G-43, G-44]
   release_required: [G-22, G-35]
 ```
 
@@ -1315,8 +1328,8 @@ each one that is off, or may not run here, is `skip` with the reason.
   that matches no function, is `not-run`. G-43 (§8.2) reads **`layers.fuzz.calls`**, a separate
   key of `package:glob` over the functions under test; each match needs a `Fuzz*` function in
   the same package that calls it and a seed under `testdata/fuzz/<FuzzName>/`. A `targets` glob
-  never names a function under test, and a `calls` glob never names a fuzz function. G-43 has no
-  reader at 1.0.0 and judges nothing; the key is its reserved input.
+  never names a function under test, and a `calls` glob never names a fuzz function. G-43 has a
+  tier 1 reader in protocol 1.1.0 and reports nothing when `layers.fuzz.calls` is empty.
 - **`stress` (tier 2).** `layers.stress.count` (default 10) and `layers.stress.timeout` (default
   `60m`), which is passed as `-timeout`: `go test`'s own limit of ten minutes per package is
   shorter than a repeated run of a slow package. Any failed test or race fails. A class that does
@@ -1439,6 +1452,7 @@ same packages and shares the analysis cache with gate 1; its cost is measured at
 | G-12 | `errcheck` | `check-blank: true`, `check-type-assertions: true`, `exclude-functions: [(io.ReadCloser).Close]` |
 | G-16 | `noctx`, `contextcheck` | defaults |
 | G-18 | `bodyclose`, `sqlclosecheck`, `rowserrcheck` | defaults |
+| G-21 | `revive` | `rules: [exported]` (the `exported` rule only; library-core) |
 | G-37 | `gosec` | `includes: [G401, G404, G501, G505]` |
 
 `govet` runs with `disable-all: true` and exactly the analyzers its rows name. The G-12
@@ -1448,9 +1462,10 @@ exclusion for `*os.File`: `_ = f.Close()` and an unchecked `Write` fail. A read-
 `os.Open` takes a `//nolint:errcheck` with a reason, which the `suppressions` ledger counts
 (§6.7), never an exclusion; a file written to is checked by review (`AGENTS.md`). `init` writes
 the same list into `.go-tops/golangci.yml`. The delegated laws that are not golangci-lint linters are judged in gate 1:
-G-34 (`go mod tidy -diff`, `go mod verify`) and G-40 (`govulncheck`). Laws with an `analyzer`
-reader (G-08, G-17, G-19, G-25, G-38) and the facts G-26 and G-33 have no row here because no
-linter setting decides them.
+G-34 (`go mod tidy -diff`, `go mod verify`), G-36 (the pinned gitleaks v8.30.1 binary, §10) and
+G-40 (`govulncheck`). Laws with an `analyzer` reader (G-08, G-13, G-15, G-17, G-19, G-20, G-23,
+G-24, G-25, G-27, G-32, G-38, G-39, G-42, G-43, G-44) and the facts G-26 and G-33 have no row
+here because no linter setting decides them.
 
 **Every active law has a fixture.** A law without a fixture cannot be `active`: its law file fails validation (§8.3).
 
@@ -1461,116 +1476,118 @@ linter setting decides them.
   on an unmarked line, fails. This is what proves each row of the settings table fires.
 - Bumping a linter's pin re-runs the fixtures. That is the upkeep, and the point.
 
-### 8.2 Law catalog (44 laws, `G-01`…`G-44`; frozen at 1.0.0 through `G-43` and `G-44` added for 1.1.0)
+### 8.2 Law catalog (44 laws, `G-01`…`G-44`; frozen at 1.0.0 through `G-43`; G-44 and twelve readers added in 1.1.0)
 
 Severity: **R** = a violation is `refuse`, **A** = a violation is `ack` when acknowledged and `refuse` when not (§3.3). Reader: **an** = analyzer, **tl** = delegated tool,
 **at** = attested, **tbd** = not yet implemented. "v0.1" marks laws targeted for the first
-mechanical release. A retired law keeps its ID and its row, its Law cell begins `Retired`, and it
-counts in the catalog but is neither active nor v0.1.
+mechanical release. "Since" is the protocol version that added the row: `1.0.0` for the original
+catalog and `1.1.0` for the twelve laws activated in 1.1.0. A retired law keeps its ID and its
+row, its Law cell begins `Retired`, and it counts in the catalog but is neither active nor v0.1.
 
-**IDs.** The IDs `G-01` through `G-44` are permanent (`G-44` is added for 1.1.0 and staged until protocol 1.1.0 activates it). A law is retired in place,
+**IDs.** The IDs `G-01` through `G-44` are permanent (`G-44` is added for 1.1.0). A law is retired in place,
 never renumbered or reused, and the catalog count stays 44 unless a later protocol adds rows
 after `G-44` by the process of §13.
 
 **Concurrency**
 
-| ID | Law | Sev | Reader | v0.1 |
-|---|---|---|---|---|
-| G-01 | Every `go` statement has a documented owner and an exit path (context, done channel, or finite work) | A | an (heuristic) | |
-| G-02 | `wg.Add` is never called inside the goroutine it counts | R | tl (vet family) | ✓ |
-| G-03 | Retired: absorbed by G-33. The language floor G-33 checks is above 1.22, where loop variables became per-iteration | R | an | |
-| G-04 | Channels are closed only by their owning sender, never by a receiver | A | an (heuristic) | |
-| G-05 | No unbuffered send that can strand a goroutine on early return (leak pattern) | A | an + goleak | |
-| G-06 | No mutex held across blocking I/O or channel operations | A | an (heuristic) | |
-| G-07 | Sync primitives are never copied | R | tl (vet `copylocks`) | ✓ |
-| G-08 | Tests never call `time.Sleep` to wait for concurrency; use `synctest` | R | an | ✓ |
-| G-09 | Fire-and-forget work from a request uses `context.WithoutCancel`, a bound, and a shutdown path | A | an (heuristic) | |
-| G-44 | Goroutines launched in loops (`go`, `sync.WaitGroup.Go`, `errgroup.Group.Go`) are bounded by a fixed worker count, a semaphore, `errgroup.SetLimit` or an explicit `//tops:ack G-44` ack | A | an | |
-| G-10 | (`tui-app`) The Bubble Tea model is mutated only inside `Update`; no model writes from goroutines or `tea.Cmd` closures | R | an | |
-| G-42 | A package with a `go` statement in non-test code has a leak check in `TestMain`: a call to `goleak.VerifyTestMain(m)`, on any Go release, or, only where the module's `go` line is 1.27 or later, the `goroutineleak` profile: after `m.Run`, `pprof.Lookup("goroutineleak")` is written with `WriteTo`, and only then is its `Count()` read, which decides the exit code. `goleak.VerifyNone` does not satisfy it. A `TestMain` in the package or in its external test package counts. One finding per non-test `go` statement. The predicate is syntactic: goroutines that a called library starts are not seen | R | an | ✓ |
+| ID | Law | Sev | Reader | v0.1 | Since |
+|---|---|---|---|---|---|
+| G-01 | Every `go` statement has a documented owner and an exit path (context, done channel, or finite work) | A | an (heuristic) | | 1.0.0 |
+| G-02 | `wg.Add` is never called inside the goroutine it counts | R | tl (vet family) | ✓ | 1.0.0 |
+| G-03 | Retired: absorbed by G-33. The language floor G-33 checks is above 1.22, where loop variables became per-iteration | R | an | | 1.0.0 |
+| G-04 | Channels are closed only by their owning sender, never by a receiver | A | an (heuristic) | | 1.0.0 |
+| G-05 | No unbuffered send that can strand a goroutine on early return (leak pattern) | A | an + goleak | | 1.0.0 |
+| G-06 | No mutex held across blocking I/O or channel operations | A | an (heuristic) | | 1.0.0 |
+| G-07 | Sync primitives are never copied | R | tl (vet `copylocks`) | ✓ | 1.0.0 |
+| G-08 | Tests never call `time.Sleep` to wait for concurrency; use `synctest` | R | an | ✓ | 1.0.0 |
+| G-09 | Fire-and-forget work from a request uses `context.WithoutCancel`, a bound, and a shutdown path | A | an (heuristic) | | 1.0.0 |
+| G-44 | Goroutines launched in loops (`go`, `sync.WaitGroup.Go`, `errgroup.Group.Go`) are bounded by a fixed worker count, a semaphore, `errgroup.SetLimit` or an explicit `//tops:ack G-44` ack | A | an | | 1.1.0 |
+| G-10 | (`tui-app`) The Bubble Tea model is mutated only inside `Update`; no model writes from goroutines or `tea.Cmd` closures | R | an | | 1.0.0 |
+| G-42 | A package with a `go` statement in non-test code has a leak check in `TestMain`: a call to `goleak.VerifyTestMain(m)`, on any Go release, or, only where the module's `go` line is 1.27 or later, the `goroutineleak` profile: after `m.Run`, `pprof.Lookup("goroutineleak")` is written with `WriteTo`, and only then is its `Count()` read, which decides the exit code. `goleak.VerifyNone` does not satisfy it. A `TestMain` in the package or in its external test package counts. One finding per non-test `go` statement. The predicate is syntactic: goroutines that a called library starts are not seen | R | an | ✓ | 1.0.0 |
 
 **Errors**
 
-| ID | Law | Sev | Reader | v0.1 |
-|---|---|---|---|---|
-| G-11 | Package-boundary errors wrap with `%w`; no matching on `err.Error()` strings | R | tl (errorlint) + an | ✓ |
-| G-12 | No ignored errors outside the allowlist, including blank assignments (`_ =`, `x, _ :=`) and unchecked type assertions | R | tl (errcheck with `check-blank`, `check-type-assertions`) | ✓ |
-| G-13 | Library code does not `panic` or call `Must*`-style helpers for recoverable conditions; each panic outside `init` and tests carries an ack naming the programmer error | A | an (flags every call) | |
-| G-14 | Exported sentinel/typed errors are documented as API | A | at | |
+| ID | Law | Sev | Reader | v0.1 | Since |
+|---|---|---|---|---|---|
+| G-11 | Package-boundary errors wrap with `%w`; no matching on `err.Error()` strings | R | tl (errorlint) + an | ✓ | 1.0.0 |
+| G-12 | No ignored errors outside the allowlist, including blank assignments (`_ =`, `x, _ :=`) and unchecked type assertions | R | tl (errcheck with `check-blank`, `check-type-assertions`) | ✓ | 1.0.0 |
+| G-13 | Library code does not `panic` or call `Must*`-style helpers for recoverable conditions; each panic outside `init` and tests carries an ack naming the programmer error | A | an (flags every call) | | 1.1.0 |
+| G-14 | Exported sentinel/typed errors are documented as API | A | at | | 1.0.0 |
 
 **Context**
 
-| ID | Law | Sev | Reader | v0.1 |
-|---|---|---|---|---|
-| G-15 | `context.Context` is the first parameter and is not stored in a struct | A | an | |
-| G-16 | Every outbound network or database call takes a context | R | tl (noctx, contextcheck) | ✓ |
-| G-17 | `context.Background()`/`TODO()` appear only in `main`, wiring, and tests | R | an | ✓ |
+| ID | Law | Sev | Reader | v0.1 | Since |
+|---|---|---|---|---|---|
+| G-15 | `context.Context` is the first parameter and is not stored in a struct | A | an | | 1.1.0 |
+| G-16 | Every outbound network or database call takes a context | R | tl (noctx, contextcheck) | ✓ | 1.0.0 |
+| G-17 | `context.Background()`/`TODO()` appear only in `main`, wiring, and tests | R | an | ✓ | 1.0.0 |
 
 **Resources**
 
-| ID | Law | Sev | Reader | v0.1 |
-|---|---|---|---|---|
-| G-18 | Acquired resources are released: response bodies, rows (and `rows.Err()` checked), files, timers | R | tl (bodyclose, sqlclosecheck, rowserrcheck) | ✓ |
-| G-19 | HTTP clients and servers set timeouts; no `http.DefaultClient` in production code | R | an | ✓ |
-| G-20 | Reads of untrusted input are bounded (`io.LimitReader`, `http.MaxBytesReader`); no `io.ReadAll` on unbounded input | A | an (heuristic) | |
+| ID | Law | Sev | Reader | v0.1 | Since |
+|---|---|---|---|---|---|
+| G-18 | Acquired resources are released: response bodies, rows (and `rows.Err()` checked), files, timers | R | tl (bodyclose, sqlclosecheck, rowserrcheck) | ✓ | 1.0.0 |
+| G-19 | HTTP clients and servers set timeouts; no `http.DefaultClient` in production code | R | an | ✓ | 1.0.0 |
+| G-20 | Reads of untrusted input are bounded (`io.LimitReader`, `http.MaxBytesReader`); no `io.ReadAll` on unbounded input | A | an (heuristic) | | 1.1.0 |
 
 **API and types**
 
-| ID | Law | Sev | Reader | v0.1 |
-|---|---|---|---|---|
-| G-21 | Exported identifiers have doc comments | A | tl (revive) | |
-| G-22 | The public API surface is recorded and checked for compatibility; breaking changes require a major version | R | tl (gorelease/apidiff **[verify]**) | tier 3 |
-| G-23 | `init()` performs registration only; no I/O or hidden state | A | an | |
-| G-24 | No package-level mutable state in `library-core` | A | an | |
+| ID | Law | Sev | Reader | v0.1 | Since |
+|---|---|---|---|---|---|
+| G-21 | Exported identifiers have doc comments | A | tl (revive) | | 1.1.0 |
+| G-22 | The public API surface is recorded and checked for compatibility; breaking changes require a major version | R | tl (gorelease/apidiff **[verify]**) | tier 3 | 1.0.0 |
+| G-23 | `init()` performs registration only; no I/O or hidden state | A | an | | 1.1.0 |
+| G-24 | No package-level mutable state in `library-core` | A | an | | 1.1.0 |
 
 **Unsafe and cgo**
 
-| ID | Law | Sev | Reader | v0.1 |
-|---|---|---|---|---|
-| G-25 | `unsafe` is confined to declared packages, each use carrying a `SAFETY:` comment | R | an | ✓ |
-| G-26 | cgo appears only in `cgo-bridge` modules; all other classes build and release with `CGO_ENABLED=0`. Test jobs are exempt: `-race` requires cgo on Linux | R | an + build | ✓ |
-| G-27 | Packages using `unsafe` or cgo are tested under `-race` and, for cgo, a sanitizer leg | A | an | |
+| ID | Law | Sev | Reader | v0.1 | Since |
+|---|---|---|---|---|---|
+| G-25 | `unsafe` is confined to declared packages, each use carrying a `SAFETY:` comment | R | an | ✓ | 1.0.0 |
+| G-26 | cgo appears only in `cgo-bridge` modules; all other classes build and release with `CGO_ENABLED=0`. Test jobs are exempt: `-race` requires cgo on Linux | R | an + build | ✓ | 1.0.0 |
+| G-27 | Packages using `unsafe` or cgo are tested under `-race` and, for cgo, a sanitizer leg | A | an | | 1.1.0 |
 
 **Testing**
 
-| ID | Law | Sev | Reader | v0.1 |
-|---|---|---|---|---|
-| G-28 | Oracle-first: tests derive from the contract, not the function body | A | **at** | |
-| G-29 | Every exported decoder/parser in `parser-codec` has a fuzz target and a committed seed corpus | R | an | |
-| G-30 | Golden files change only via an explicit `-update` run and are reviewed | A | at | |
-| G-31 | Tests do not depend on wall clock, network, or unseeded randomness | R | an (heuristic) | |
-| G-32 | Benchmarks use `b.Loop` and report allocations | A | an | |
-| G-43 | Every function that matches a glob in `layers.fuzz.calls` has a `Fuzz*` function in its package that calls it, and a committed seed under `testdata/fuzz/`. A call glob is a `go list` package pattern, a colon, and a function-name glob in `path.Match` syntax (`./internal/spec:Parse*`); `layers.fuzz.targets` holds the `Fuzz*` patterns the fuzz layer runs. G-29 is the `parser-codec` case | R | an + config | |
+| ID | Law | Sev | Reader | v0.1 | Since |
+|---|---|---|---|---|---|
+| G-28 | Oracle-first: tests derive from the contract, not the function body | A | **at** | | 1.0.0 |
+| G-29 | Every exported decoder/parser in `parser-codec` has a fuzz target and a committed seed corpus | R | an | | 1.0.0 |
+| G-30 | Golden files change only via an explicit `-update` run and are reviewed | A | at | | 1.0.0 |
+| G-31 | Tests do not depend on wall clock, network, or unseeded randomness | R | an (heuristic) | | 1.0.0 |
+| G-32 | Benchmarks use `b.Loop` and report allocations | A | an | | 1.1.0 |
+| G-43 | Every function that matches a glob in `layers.fuzz.calls` has a `Fuzz*` function in its package that calls it, and a committed seed under `testdata/fuzz/`. A call glob is a `go list` package pattern, a colon, and a function-name glob in `path.Match` syntax (`./internal/spec:Parse*`); `layers.fuzz.targets` holds the `Fuzz*` patterns the fuzz layer runs. G-29 is the `parser-codec` case | R | an + config | | 1.1.0 |
 
 **Build and determinism**
 
-| ID | Law | Sev | Reader | v0.1 |
-|---|---|---|---|---|
-| G-33 | The `go` directive's language version is at least the protocol floor, compared in Go's order (§2), and `go env GOVERSION` equals the pinned toolchain. The `toolchain` line is optional, because the pin is checked by `GOVERSION`, not by that line | R | an | ✓ |
-| G-34 | `go mod tidy -diff` is clean and `go mod verify` passes | R | tl | ✓ |
-| G-35 | Release builds are reproducible (`-trimpath`, no embedded timestamps) | A | tl (tier 3) | |
+| ID | Law | Sev | Reader | v0.1 | Since |
+|---|---|---|---|---|---|
+| G-33 | The `go` directive's language version is at least the protocol floor, compared in Go's order (§2), and `go env GOVERSION` equals the pinned toolchain. The `toolchain` line is optional, because the pin is checked by `GOVERSION`, not by that line | R | an | ✓ | 1.0.0 |
+| G-34 | `go mod tidy -diff` is clean and `go mod verify` passes | R | tl | ✓ | 1.0.0 |
+| G-35 | Release builds are reproducible (`-trimpath`, no embedded timestamps) | A | tl (tier 3) | | 1.0.0 |
 
 **Security**
 
-| ID | Law | Sev | Reader | v0.1 |
-|---|---|---|---|---|
-| G-36 | No secrets in source or fixtures | R | tl (gitleaks v8.30.1) | |
-| G-37 | No `math/rand` for security-sensitive values; stdlib crypto only | R | tl (gosec) | ✓ |
-| G-38 | SQL is parameterized; no string concatenation into `Query`/`Exec` | R | an | ✓ |
-| G-39 | No `template.HTML`/unescaped output from untrusted input | A | an (heuristic) | |
-| G-40 | Zero reachable vulnerabilities per `govulncheck` | R | tl | ✓ |
+| ID | Law | Sev | Reader | v0.1 | Since |
+|---|---|---|---|---|---|
+| G-36 | No secrets in source or fixtures; pinned gitleaks v8.30.1 scans the whole module redacted and never records secret values | R | tl (gitleaks v8.30.1) | | 1.1.0 |
+| G-37 | No `math/rand` for security-sensitive values; stdlib crypto only | R | tl (gosec) | ✓ | 1.0.0 |
+| G-38 | SQL is parameterized; no string concatenation into `Query`/`Exec` | R | an | ✓ | 1.0.0 |
+| G-39 | No `template.HTML`/unescaped output from untrusted input | A | an (heuristic) | | 1.1.0 |
+| G-40 | Zero reachable vulnerabilities per `govulncheck` | R | tl | ✓ | 1.0.0 |
 
 **Interface contracts**
 
-| ID | Law | Sev | Reader | v0.1 |
-|---|---|---|---|---|
-| G-41 | (`binary-cli`) Exit codes are documented and stable; `--json` output matches a versioned schema | A | at | |
+| ID | Law | Sev | Reader | v0.1 | Since |
+|---|---|---|---|---|---|
+| G-41 | (`binary-cli`) Exit codes are documented and stable; `--json` output matches a versioned schema | A | at | | 1.0.0 |
 
-**v0.1 target:** judge 17 laws mechanically (the ✓ rows: 17 active v0.1 laws; G-03 is retired
-into G-33, and G-10 waits for the `tui-app` profile), mirroring Rust-TOPS's approach of shipping
-a minority of laws with real readers and reporting the rest honestly as `not-evaluated`. The
-report states the count, e.g., "17 of 44 laws judged": 17 active v0.1 laws out of 44 catalog
-rows, retired rows included.
+**v0.1 target, extended in 1.1.0:** the first mechanical release targeted the 17 ✓ rows of that
+release (G-03 is retired into G-33, and G-10 waits for the `tui-app` profile). Protocol 1.1.0
+activates the twelve `Since: 1.1.0` rows, so the release judges them mechanically alongside the
+v0.1 set and reports the rest honestly as `not-evaluated`. The report states the release count,
+e.g., "29 of 44 laws judged": 17 active v0.1 laws plus the twelve 1.1.0 rows out of 44 catalog
+rows, retired rows included; the rest (14) are `not-evaluated`.
 
 ### 8.3 Law metadata
 
@@ -1620,7 +1637,7 @@ depth fails.
 
 <!-- go-tops:example path=config/go-tops.example.yaml schema=schema/go-tops.schema.json -->
 ```yaml
-protocol: "1.0.0"            # must match the schema's protocol constant
+protocol: "1.1.0"            # must match the schema's protocol constant
 version: "0.1.0"             # this config's version (non-empty)
 module: github.com/acme/myapp
 class: binary-cli            # one of the schema's classes
@@ -1692,7 +1709,7 @@ it.
 | `laws.required` | list of law IDs | Each law is in the catalog, applies to the class (§8.3), has an `analyzer` or `tool` reader and is at tier 1 or below. `go-tops.yaml` may add IDs and may not remove or override the profile's (§3.3) |
 | `enabled`, `reason`, `expires` | boolean, text, date | `enabled: false` is the only way to turn a layer off and requires a non-empty `reason`, printed with the `skip` (§3.3). A run must measure something: `gates.hygiene`, `gates.tests` and `gates.coverage` have no `enabled` key and cannot be off. `gates.crap` and `gates.mutation` may be `enabled: false` only with a `reason` and a dated `expires`; every disabled gate is listed in the report with both, and `check` fails once `expires` has passed. The class layers of §7 (`layers.fuzz`, `layers.stress`, `layers.allocs`, `layers.bench`) may be off with a `reason` alone |
 | `layers.fuzz.targets` | list of globs | `<go list package pattern>:<function-name glob>`. The tier 2 fuzz layer matches the glob against `Fuzz*` function names (§7) |
-| `layers.fuzz.calls` | list of globs | `<go list package pattern>:<function-name glob>` over the functions under test. G-43's reserved input (§8.2); the tier 2 fuzz layer does not read it |
+| `layers.fuzz.calls` | list of globs | `<go list package pattern>:<function-name glob>` over the functions under test. G-43 reads this (§8.2); the tier 2 fuzz layer does not read it |
 | `layers.fuzz.timed.duration` | duration | The `-fuzztime` of each target of the tier 2 fuzz layer; default `30s` (§7) |
 | `layers.stress.count` | integer ≥ 2 | The `-count` of the tier 2 stress run; default 10 (§7) |
 | `layers.stress.timeout` | duration | The `-timeout` of the stress run; default `60m` (§7) |
@@ -1758,6 +1775,20 @@ Purpose: make the gate reproducible, with one pin mechanism for each kind of too
   platform before it runs it, and a mismatch is exit 2 (§12.2). The hash it compares is
   `executable_sha256` where the entry has `extract` (the installed file is the executable, and an
   archive hash cannot verify it), and `sha256` where it has not.
+- **`gitleaks` v8.30.1 custody (G-36).** The pinned official secrets scanner is a
+  downloaded binary of `go-tops.lock`: four platform archive `sha256` values and the
+  extracted `executable_sha256` values for `darwin/arm64`, `darwin/amd64`, `linux/amd64` and
+  `linux/arm64`, with `arch_map: {amd64: x64}` for the upstream asset name. It resolves to
+  `.go-tops/bin/gitleaks` or `PATH` and is hash-checked like golangci-lint before every run;
+  `lock --verify` and `doctor` apply the same executable hash check. The law pass invokes it
+  non-git over the whole module root, including `testdata/`, with
+  `gitleaks dir --no-banner --redact --report-format json --report-path - <root>` and no
+  blanket `testdata/` exclusion. Exit `0` with an empty JSON array is clean; exit `1` with a
+  finding array is a violation mapped to G-36; any other exit, empty output or malformed JSON
+  fails the law pass closed. Only module-relative `File`, `StartLine` and `RuleID` are kept;
+  `Match`, `Secret`, entropy and author fields are never printed, logged or persisted. Kit CI
+  (`ci.yml`) and the `init` drop-in workflows install the same pinned release and verify its
+  archive SHA-256.
 - **`gotops lock --verify`** re-checks every pin. For a module tool it builds the binary and
   reads the module version with `go version -m` (a `go install` build reports its own version as
   `dev`, so `--version` text is never compared), then compares it with `tools/go.mod`. For a
@@ -1785,7 +1816,7 @@ identical to the file and validates the file against the schema.
 
 <!-- go-tops:example path=config/go-tops.example.lock schema=schema/lock.schema.json -->
 ```yaml
-protocol: "1.0.0"               # must match the schema protocol constant
+protocol: "1.1.0"               # must match the schema protocol constant
 toolchain: go1.27.5             # go env GOVERSION must equal this
 
 trust:
@@ -2059,7 +2090,7 @@ CI keeps the block identical to the file and validates the file against the sche
 <!-- go-tops:example path=config/gate-report.example.json schema=schema/gate-report.schema.json -->
 ```json
 {
-  "protocol": "1.0.0",
+  "protocol": "1.1.0",
   "tool_version": "0.0.0",
   "module": "github.com/acme/myapp",
   "class": "binary-cli",
@@ -2126,9 +2157,9 @@ CI keeps the block identical to the file and validates the file against the sche
     }
   ],
   "laws": {
-    "catalog": 44, "judged": 17, "not_evaluated": 26,
-    "applicable": 27, "applicable_judged": 17, "required": 17, "required_not_evaluated": 0,
-    "not_evaluated_by_reason": { "no_reader": 9, "config_off": 0, "input_missing": 1 },
+    "catalog": 44, "judged": 29, "not_evaluated": 14,
+    "applicable": 27, "applicable_judged": 25, "required": 25, "required_not_evaluated": 0,
+    "not_evaluated_by_reason": { "no_reader": 1, "config_off": 0, "input_missing": 1 },
     "out_of_range": ["G-35"],
     "results": [
       { "id": "G-02", "verdict": "allow", "reader": "tool" },
@@ -2136,28 +2167,28 @@ CI keeps the block identical to the file and validates the file against the sche
       { "id": "G-08", "verdict": "allow", "reader": "analyzer" },
       { "id": "G-11", "verdict": "allow", "reader": "tool" },
       { "id": "G-12", "verdict": "allow", "reader": "tool" },
-      { "id": "G-13", "verdict": "not-evaluated", "reason": "no_reader", "reader": "analyzer" },
-      { "id": "G-15", "verdict": "not-evaluated", "reason": "no_reader", "reader": "analyzer" },
+      { "id": "G-13", "verdict": "allow", "reader": "analyzer" },
+      { "id": "G-15", "verdict": "allow", "reader": "analyzer" },
       { "id": "G-16", "verdict": "allow", "reader": "tool" },
       { "id": "G-17", "verdict": "allow", "reader": "analyzer" },
       { "id": "G-18", "verdict": "allow", "reader": "tool" },
       { "id": "G-19", "verdict": "allow", "reader": "analyzer" },
       { "id": "G-25", "verdict": "allow", "reader": "analyzer" },
       { "id": "G-26", "verdict": "allow", "reader": "analyzer" },
-      { "id": "G-27", "verdict": "not-evaluated", "reason": "no_reader", "reader": "analyzer" },
-      { "id": "G-32", "verdict": "not-evaluated", "reason": "no_reader", "reader": "analyzer" },
+      { "id": "G-27", "verdict": "allow", "reader": "analyzer" },
+      { "id": "G-32", "verdict": "allow", "reader": "analyzer" },
       { "id": "G-33", "verdict": "allow", "reader": "analyzer" },
       { "id": "G-34", "verdict": "allow", "reader": "tool" },
       { "id": "G-35", "verdict": "not-evaluated", "reason": "input_missing", "reader": "tool" },
-      { "id": "G-36", "verdict": "not-evaluated", "reason": "no_reader", "reader": "tool" },
+      { "id": "G-36", "verdict": "allow", "reader": "tool" },
       { "id": "G-37", "verdict": "allow", "reader": "tool" },
       { "id": "G-38", "verdict": "allow", "reader": "analyzer" },
-      { "id": "G-39", "verdict": "not-evaluated", "reason": "no_reader", "reader": "analyzer" },
+      { "id": "G-39", "verdict": "allow", "reader": "analyzer" },
       { "id": "G-40", "verdict": "allow", "reader": "tool" },
       { "id": "G-41", "verdict": "not-evaluated", "reason": "no_reader", "reader": "attested" },
       { "id": "G-42", "verdict": "allow", "reader": "analyzer" },
-      { "id": "G-43", "verdict": "not-evaluated", "reason": "no_reader", "reader": "analyzer" },
-      { "id": "G-44", "verdict": "not-evaluated", "reason": "no_reader", "reader": "analyzer" }
+      { "id": "G-43", "verdict": "allow", "reader": "analyzer" },
+      { "id": "G-44", "verdict": "allow", "reader": "analyzer" }
     ]
   },
   "summary": { "outcome": "fail", "exit_code": 1, "failed": ["crap"], "enforced": true }
@@ -2175,7 +2206,7 @@ Report rules:
 - A law result carries a `verdict`, and a `not-evaluated` law carries its reason code. The laws
   counts are of two kinds. `catalog`, `judged` and `not_evaluated` describe the release and are
   the same for every class: the catalog rows, the active laws with a live reader, and the active
-  laws without one, which is the "17 of 44 laws judged" of §8.2. `applicable` (§8.3),
+  laws without one, which is the "29 of 44 laws judged" of §8.2. `applicable` (§8.3),
   `applicable_judged`, `required`, `required_not_evaluated`, `not_evaluated_by_reason` and
   `out_of_range` describe this run for the class: the laws that apply, the ones among them with
   a verdict other than `not-evaluated`, the ones the profile requires, the required ones that
@@ -2334,7 +2365,7 @@ wrong; the config wins.
 
 ---
 
-## 16. Decisions (resolved for v1.0.0; remaining calibration items noted)
+## 16. Decisions (resolved for v1.1.0; remaining calibration items noted)
 
 1. **Complexity rule (`err_guard_discount`):** **true** in every class, for guards that only return the error (wrapped or not). errcheck `check-blank` and `check-type-assertions` are required, so discarding the error is not cheaper than handling it. Explicit in every profile. (§6.3) *Changed in 0.3.0; 0.2.0 turned it off for `library-core` and `concurrency-runtime`.*
 2. **Authorship marking:** None. One CRAP cap per class for every author. (§5.2, §6.2) *Changed in 0.3.0; 0.2.0 used an `Authored-By: agent` trailer that raised the cap.*
@@ -2376,7 +2407,7 @@ wrong; the config wins.
 38. **Mutation, measured before it was built (M4):** `gotops` configures the engine by flags alone and ignores its files and variables; six mutators are on; the kit's own diff, from the diff base to the working tree, decides which mutants count; a survivor key has one text form and the report lists every survivor; mutants in files a build does not compile are counted apart; an expired survivor entry fails at tier 0; `survivors list`, `explain` and `expire` are defined; the engine's per-package meaning of `NOT COVERED` is stated; the tier 2 ledger kind is M6. (§6.4, §6.7, §9, §11, §12.1, §12.3) *New in 0.4.5.*
 39. **The native mutation engine:** `overlay` is the only engine, and the external one and its pin are gone; `vet` is off in every mutant run, so only a test kills; a mutant that does not compile is `NOT VIABLE`; a `case` expression and code after a function literal take their statement's coverage, and a package-level declaration is always run; one package's test binaries run one at a time, and its unmutated binary must pass before and after them; a test's run-time reads see unmutated files. (§2, §4.1, §6.4, §9, §10) *New in 0.4.6.*
 40. **Laws v0.1 protocol (M5 G1e):** in-process custom analyzers (D10 a); law-pass `issues` uncap; `//tops:ack` and `acks.yaml` semantics with R laws never ackable; `gotops laws` subcommands; `law.schema.json`; CRAP `functions` in the report (F18); C9 retires when `laws.judged` equals `laws.required` and `laws.required_not_evaluated` is `0`, with the verdict read from `.laws` and `summary.failed`. (§3.3, §8.1, §11, §12.1, §12.3, §18) *New in 0.4.7.*
-41. **Leak law and deep layers (M6c):** G-42 accepts `goleak.VerifyTestMain` on any release, or the `goroutineleak` profile on Go 1.27 and later with `WriteTo` before `Count()`, and counts one finding per non-test `go` statement; allocation budgets are ceilings with their own switch; `stress` has a timeout; `bench` matches a host label, never a host name; whole-module mutation is sharded by package, by file only for a package over a shard's share, and never sampled; the first `survivors` record is provisional until the first `deep` run on the default branch applies the first-ledger check; the `deep` matrix tests on native runners and compiles the rest; a recorded `survivors` kind stays in the baseline when empty, is read under `hard` too and obeys the raise rule; G-42 joins `laws.required` in the three launch profiles with its reader (17 of 44 laws judged); the ledger leg writes due law rows, scoped to the newly judged laws, and a due survivors ledger on a `protocol-change` pull request. (§6.4, §6.7, §7, §9, §11, §12.1) *New in 0.5.0.*
+41. **Leak law and deep layers (M6c):** G-42 accepts `goleak.VerifyTestMain` on any release, or the `goroutineleak` profile on Go 1.27 and later with `WriteTo` before `Count()`, and counts one finding per non-test `go` statement; allocation budgets are ceilings with their own switch; `stress` has a timeout; `bench` matches a host label, never a host name; whole-module mutation is sharded by package, by file only for a package over a shard's share, and never sampled; the first `survivors` record is provisional until the first `deep` run on the default branch applies the first-ledger check; the `deep` matrix tests on native runners and compiles the rest; a recorded `survivors` kind stays in the baseline when empty, is read under `hard` too and obeys the raise rule; G-42 joins `laws.required` in the three launch profiles with its reader (then 17 of 44); the ledger leg writes due law rows, scoped to the newly judged laws, and a due survivors ledger on a `protocol-change` pull request. (§6.4, §6.7, §7, §9, §11, §12.1) *New in 0.5.0.*
 42. **Release tier and M6 carries (M7 G1):** tier 3 defines `reproducible` (G-35), `binary-vuln`
     (JSON stream, never its exit code), `api-compat` (G-22, stdout parse, skip with reason) and
     `sbom-sig`, with a tag-triggered drop-in; `laws.release_required` scopes release laws apart
@@ -2391,6 +2422,15 @@ wrong; the config wins.
     launch `binary-service` profile, with `calibration/2026-12-m6/` recording no cap or floor
     move; §1.4 names the four distribution channels and the `v0.1.0` package pin. (§1.4, §8.2,
     §16, §19) *New in 1.0.0.*
+44. **Protocol 1.1.0 law expansion (G7):** the twelve laws G-13, G-15, G-20, G-21, G-23, G-24,
+    G-27, G-32, G-36, G-39, G-43 and G-44 are active and judged at tier 1, taking the release to
+    29 of 44 laws judged (14 not-evaluated). G-21 is judged by the pinned revive `exported`
+    linter; G-36 by the pinned gitleaks v8.30.1 binary, redacted over the whole module with no
+    `testdata/` exclusion; G-44 is the new Go-POIRE bound-aware loop fan-out law. `laws.required`
+    is computed per class (`Applicable(class) && judged && tier <= 1`): binary-cli 25,
+    binary-service 26, library-core 28. §8.2 carries a `Since` column and §10 documents gitleaks
+    custody. The package version stays 0.1.0 until the 0.2.0 release. (§2, §5.3, §8.2, §10,
+    §12.3, §16) *New in 1.1.0.*
 
 ---
 
@@ -2471,11 +2511,11 @@ The schemas are files in `schema/`, JSON Schema 2020-12:
 
 | File | What it validates |
 |---|---|
-| `schema/go-tops.schema.json` | `go-tops.yaml` and the class profiles in `profiles/`: one shape for both. `additionalProperties: false` at every object, so an unknown key at any depth fails. Its `protocol` is the constant `1.0.0` |
+| `schema/go-tops.schema.json` | `go-tops.yaml` and the class profiles in `profiles/`: one shape for both. `additionalProperties: false` at every object, so an unknown key at any depth fails. Its `protocol` is the constant `1.1.0` |
 | `schema/gate-report.schema.json` | `.go-tops/report.json` (§12.3): every layer with its tier and outcome, every law with its verdict and reason code, the laws counts, the vulnerability database timestamp and the shuffle seed |
 | `schema/core.schema.json` | The definitions the configuration and report schemas share: layer outcomes, law verdicts, reason codes, run outcomes, enforcement modes, law IDs, the baseline ledger and the exemption record. Both `$ref` it and define none of these again. It is a local copy: the TOPS shared core will replace it by a checked sync |
 | `schema/law.schema.json` | Each `laws/G-NN.yaml` (§8.3): id, title, severity, status, classes, reader, analyzer or tool name, fixture, allow_paths, rationale, fix. `additionalProperties: false` |
-| `schema/lock.schema.json` | `go-tops.lock` (§10): the toolchain, the trust mode and the downloaded binaries, each with an exact version, a URL template and a SHA-256 for each of four platforms. `additionalProperties: false` at every object. Its `protocol` is the constant `1.0.0` |
+| `schema/lock.schema.json` | `go-tops.lock` (§10): the toolchain, the trust mode and the downloaded binaries, each with an exact version, a URL template and a SHA-256 for each of four platforms. `additionalProperties: false` at every object. Its `protocol` is the constant `1.1.0` |
 
 `schema/core.schema.json` also defines the entries of the two ledger files that `check`
 validates: `survivorEntry` for `.go-tops/survivors.yaml` (§6.4) and `ackEntry` for
