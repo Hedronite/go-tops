@@ -102,3 +102,37 @@ func TestGoVersionAgainstTheConfiguredFloor(t *testing.T) {
 		})
 	}
 }
+
+// Doctor checks every binary the lock pins: gitleaks is checked alongside
+// golangci-lint, and a stale gitleaks executable is a pin mismatch (exit 2).
+func TestDoctorChecksGitleaksAlongsideGolangciLint(t *testing.T) {
+	dir := t.TempDir()
+	h1, h2 := sum(pinnedBinary), sum("the pinned gitleaks")
+	doc := "protocol: \"" + protocolID + "\"\ntoolchain: go1.27.4\ntrust:\n  mode: checksum\n  note: copied from the release checksum file\nbinaries:\n" +
+		"  - name: golangci-lint\n    version: \"2.15.0\"\n    url: https://example.com/{version}/{os}-{arch}\n    sha256:\n" +
+		"      darwin/arm64: " + h1 + "\n      darwin/amd64: " + h1 + "\n      linux/amd64: " + h1 + "\n      linux/arm64: " + h1 + "\n" +
+		"  - name: gitleaks\n    version: \"8.30.1\"\n    url: https://example.com/{version}/{os}-{arch}\n    sha256:\n" +
+		"      darwin/arm64: " + h2 + "\n      darwin/amd64: " + h2 + "\n      linux/amd64: " + h2 + "\n      linux/arm64: " + h2 + "\n"
+	if err := os.WriteFile(filepath.Join(dir, "go-tops.lock"), []byte(doc), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(filepath.Join(dir, ".go-tops", "bin"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	for name, content := range map[string]string{"golangci-lint": pinnedBinary, "gitleaks": "the pinned gitleaks"} {
+		if err := os.WriteFile(filepath.Join(dir, ".go-tops", "bin", name), []byte(content), 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	cs := Run(context.Background(), env(dir, nil, "go1.27.4"))
+	if c := get(cs, "gitleaks"); c.Status != OK || ExitCode(cs) != 0 {
+		t.Fatalf("exit %d, %+v", ExitCode(cs), cs)
+	}
+	if err := os.WriteFile(filepath.Join(dir, ".go-tops", "bin", "gitleaks"), []byte("stale gitleaks"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	cs = Run(context.Background(), env(dir, nil, "go1.27.4"))
+	if c := get(cs, "gitleaks"); c.Status != Fail || c.Exit != 2 || ExitCode(cs) != 2 {
+		t.Fatalf("a stale gitleaks must be exit 2: exit %d, %+v", ExitCode(cs), c)
+	}
+}

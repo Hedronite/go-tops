@@ -28,7 +28,7 @@ A law that is `not-evaluated` never turns a failure into a pass. A law that is n
 
 `data.mutation` has the layer's outcome, the counts (`mutants`, `killed`, `survived_explained`, `survived_unexplained`, `dropped`), `timed_out_keys`, `exempt` and `unexplained`: each survivor nothing explains, with its `key`, `line` and `status`. Kill it with a test, or accept it with `gotops survivors explain <key>` and say why. A `vacuous` layer judged nothing and is not a failure.
 
-`data` has `mutation`, `layers`, `ratchet`, `summary`, the `laws` counts (`judged_label` as `N of 43 laws judged`, `refused` ids), `laws.gaps` (every law that is not allowed, with its reason), and `problems`, each reason `ok` is false. A `not-evaluated` law is a gap, never a pass beyond the required laws C9 names.
+`data` has `mutation`, `layers`, `ratchet`, `summary`, the `laws` counts (`judged_label` as `N of 44 laws judged`, `refused` ids), `laws.gaps` (every law that is not allowed, with its reason), and `problems`, each reason `ok` is false. A `not-evaluated` law is a gap, never a pass beyond the required laws C9 names.
 
 `gotops` is found from `--gotops`, then `$GOTOPS`, then the module's `tools/go.mod` (`go tool -modfile=tools/go.mod gotops`), then PATH. A missing `gotops`, a missing report or a report that is not JSON is `ok: false`.
 

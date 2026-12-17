@@ -76,7 +76,7 @@ def laws-problems [laws: record, failed_laws: bool] {
   let judged = ($laws.judged? | default 0)
   let req = ($laws.required? | default 0)
   if $req > 0 and $judged >= $req {
-    let catalog = ($laws.catalog? | default 43)
+    let catalog = ($laws.catalog? | default 44)
     let msg = ($judged | into string) + " of " + ($catalog | into string) + " laws judged"
     $out = ($out | append ("the required laws failed and ruling C9 has retired " + $msg))
   } else if not (c9-laws-ok $laws) {
@@ -251,9 +251,9 @@ def data-of [code: int, r: record, problems: list, file: string] {
     mutation: (mutation-data $r)
     ratchet: (if $rat == null { null } else { {outcome: ($rat.outcome? | default ""), same_build: (same-build $rat.ledger_build? $rat.run_build?), judged: (($rat.outcome? | default "") in ["pass" "fail"])} })
     laws: {
-      catalog: ($r.laws?.catalog? | default 43)
+      catalog: ($r.laws?.catalog? | default 44)
       judged: ($r.laws?.judged? | default 0)
-      judged_label: (if ($r.laws?.judged? | default null) == null { null } else { $"($r.laws.judged) of ($r.laws?.catalog? | default 43) laws judged" })
+      judged_label: (if ($r.laws?.judged? | default null) == null { null } else { $"($r.laws.judged) of ($r.laws?.catalog? | default 44) laws judged" })
       applicable: ($r.laws?.applicable? | default null)
       required: ($r.laws?.required? | default null)
       required_not_evaluated: ($r.laws?.required_not_evaluated? | default null)

@@ -2,11 +2,31 @@ id: G-36
 title: No secrets in source or fixtures
 severity: refuse
 status: active
-classes: []
+classes:
+- library-core
+- binary-cli
+- tui-app
+- binary-service
+- concurrency-runtime
+- library-util
+- parser-codec
+- unsafe-kernel
+- cgo-bridge
+- codegen
+- embedded-tinygo
+- workspace-root
 reader: tool
+tool: gitleaks
 rationale: >
-  This law is in the §8.2 catalog but is not in the v0.1 mechanical set; the gate reports it not-evaluated until a later milestone provides a reader.
+  Secrets committed to source, tests or fixtures stay in git history after the
+  line is removed. The delegated law pass runs the pinned official gitleaks
+  v8.30.1 binary in non-git directory mode with --redact, over the whole module
+  root including testdata, and maps every finding to this law. Only the
+  module-relative file, line and rule ID are retained; secret values are never
+  printed, logged or persisted.
 fix: >
-  No v0.1 rewrite applies until the law's reader lands in a later milestone.
-tool: gosec
-fixture: testdata/laws/pending/G-36
+  Remove the secret from the working tree and rotate it. Use a test double or
+  synthesize the value at runtime from non-secret fragments rather than
+  committing one. Do not add a blanket testdata exclusion.
+fixture: testdata/laws/G-36
+since: "1.1.0"

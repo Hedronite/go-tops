@@ -330,22 +330,22 @@ func TestBaseDefaultsToOriginMain(t *testing.T) {
 	}
 }
 
-// The laws block states the catalog and the class counts (§12.3): 43 catalog
+// The laws block states the catalog and the class counts (§12.3): 44 catalog
 // rows; G2 judges 9 delegated/hygiene laws when the stub law pass and fake hygiene pass.
 func TestLawsBlockCounts(t *testing.T) {
 	r := mustRun(t, cfg(), opts(), deps(gateLayers(nil, nil)))
 	l := r.Report.Laws
-	if l.Catalog != 43 || l.Judged != 17 || l.NotEvaluated != 25 {
+	if l.Catalog != 44 || l.Judged != 17 || l.NotEvaluated != 26 {
 		t.Errorf("release counts %+v", l)
 	}
-	if l.Applicable != 25 || l.ApplicableJudged != 17 || l.Required != 17 || l.RequiredNotEvaluated != 0 {
+	if l.Applicable != 27 || l.ApplicableJudged != 17 || l.Required != 17 || l.RequiredNotEvaluated != 0 {
 		t.Errorf("class counts %+v", l)
 	}
 	by := l.NotEvaluatedByReason
 	if by.NoReader+by.ConfigOff+by.InputMissing != l.Applicable-l.ApplicableJudged {
 		t.Errorf("by reason %+v does not sum to applicable minus judged", by)
 	}
-	if len(l.Results) != 25 {
+	if len(l.Results) != 27 {
 		t.Errorf("%d results", len(l.Results))
 	}
 	wired := map[string]bool{"G-02": true, "G-07": true, "G-08": true, "G-11": true, "G-12": true, "G-16": true, "G-17": true, "G-18": true, "G-19": true, "G-25": true, "G-26": true, "G-33": true, "G-34": true, "G-37": true, "G-38": true, "G-40": true, "G-42": true}

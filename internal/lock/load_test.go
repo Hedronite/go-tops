@@ -46,6 +46,10 @@ func TestLoadTheExampleLock(t *testing.T) {
 	if !ok || b.Version != "2.15.0" || b.Extract == "" || len(b.SHA256) != 4 {
 		t.Fatalf("golangci-lint entry %+v (found %v)", b, ok)
 	}
+	g, ok := l.Binary("gitleaks")
+	if !ok || g.Version != "8.30.1" || g.Extract != "gitleaks" || g.ArchMap["amd64"] != "x64" || len(g.ExecutableSHA256) != 4 {
+		t.Fatalf("gitleaks entry %+v (found %v)", g, ok)
+	}
 	if _, ok := l.Binary("nope"); ok {
 		t.Error("Binary found a name that is not pinned")
 	}
@@ -156,6 +160,26 @@ func TestDuplicateBinaryNamesAreRejected(t *testing.T) {
 	l := parseOK(t, goodLock+other)
 	if len(l.Binaries) != 2 {
 		t.Errorf("%d binaries", len(l.Binaries))
+	}
+}
+
+// The lock schema accepts an arch_map from Go arch to upstream asset token and
+// refuses unknown keys or malformed tokens.
+func TestArchMapLoadsAndValidates(t *testing.T) {
+	withMap := strings.Replace(goodLock, "    extract: golangci-lint-{version}-{os}-{arch}/golangci-lint\n", "    arch_map:\n      amd64: x64\n    extract: golangci-lint-{version}-{os}-{arch}/golangci-lint\n", 1)
+	l := parseOK(t, withMap)
+	if got := l.Binaries[0].ArchMap["amd64"]; got != "x64" {
+		t.Fatalf("arch_map amd64 = %q, want x64", got)
+	}
+	for _, bad := range []struct{ name, from, to string }{
+		{"unknown go arch", "      amd64: x64", "      riscv: x64"},
+		{"bad asset token", "      amd64: x64", "      amd64: X64"},
+		{"bad asset punctuation", "      amd64: x64", "      amd64: x-64"},
+	} {
+		msg := parseBad(t, strings.Replace(withMap, bad.from, bad.to, 1))
+		if msg == "" {
+			t.Errorf("%s: bad arch_map loaded", bad.name)
+		}
 	}
 }
 

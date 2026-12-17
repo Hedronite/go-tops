@@ -58,13 +58,17 @@ func sha256hex(b []byte) string {
 	return hex.EncodeToString(sum[:])
 }
 
-// archiveFetcher answers each url with an archive that holds the golangci-lint
-// executable at the example's extract path, its content derived from the url so
-// every platform differs, and records the urls it was asked for.
+// archiveFetcher answers each url with an archive that holds the executable at
+// the example's extract path, its content derived from the url so every platform
+// differs, and records the urls it was asked for.
 func archiveFetcher(t *testing.T, urls *[]string) Fetcher {
 	t.Helper()
 	return func(url string) ([]byte, error) {
 		*urls = append(*urls, url)
+		if strings.Contains(url, "/gitleaks/") {
+			// gitleaks_{version}_{os}_{arch}.tar.gz holds gitleaks at the root.
+			return tarGz(t, "gitleaks", "executable of "+url), nil
+		}
 		// .../v2.15.0/golangci-lint-2.15.0-darwin-arm64.tar.gz -> the directory inside
 		base := url[strings.LastIndex(url, "/")+1:]
 		dir := strings.TrimSuffix(base, ".tar.gz")
@@ -88,15 +92,15 @@ func TestUpdateRehashesArchiveAndExecutableForEveryPlatform(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(urls) != 4 || !strings.Contains(urls[0], "/v2.15.0/golangci-lint-2.15.0-darwin-arm64.tar.gz") {
-		t.Fatalf("fetched %v: want the four platforms at the pinned version", urls)
+	if len(urls) != 8 || !strings.Contains(urls[0], "/v2.15.0/golangci-lint-2.15.0-darwin-arm64.tar.gz") {
+		t.Fatalf("fetched %v: want the four platforms of each binary at its pinned version", urls)
 	}
 	kinds := map[string]int{}
 	for _, c := range changes {
 		kinds[c.Kind]++
 	}
-	if kinds["archive"] != 4 || kinds["executable"] != 4 {
-		t.Fatalf("changes by kind %v, want 4 archive and 4 executable", kinds)
+	if kinds["archive"] != 8 || kinds["executable"] != 8 {
+		t.Fatalf("changes by kind %v, want 8 archive and 8 executable", kinds)
 	}
 	l, err := LoadDir(dir)
 	if err != nil {
@@ -105,14 +109,47 @@ func TestUpdateRehashesArchiveAndExecutableForEveryPlatform(t *testing.T) {
 	if l.Trust.Mode != "tofu" || !strings.Contains(l.Trust.Note, "lock --update") {
 		t.Errorf("trust %+v: changed hashes make the lock tofu", l.Trust)
 	}
-	for i, p := range []string{"darwin/arm64", "darwin/amd64", "linux/amd64", "linux/arm64"} {
-		archive := archiveBytes(t, urls[i])
-		if got, want := l.Binaries[0].SHA256[p], sha256hex(archive); got != want {
-			t.Errorf("%s archive hash %s, want %s", p, got, want)
+	platforms := []string{"darwin/arm64", "darwin/amd64", "linux/amd64", "linux/arm64"}
+	for binIdx, b := range l.Binaries {
+		for i, p := range platforms {
+			url := urls[binIdx*4+i]
+			archive := archiveBytes(t, url)
+			if got, want := b.SHA256[p], sha256hex(archive); got != want {
+				t.Errorf("%s %s archive hash %s, want %s", b.Name, p, got, want)
+			}
+			if got, want := b.ExecutableSHA256[p], sha256hex([]byte("executable of "+url)); got != want {
+				t.Errorf("%s %s executable hash %s, want %s", b.Name, p, got, want)
+			}
 		}
-		if got, want := l.Binaries[0].ExecutableSHA256[p], sha256hex([]byte("executable of "+urls[i])); got != want {
-			t.Errorf("%s executable hash %s, want %s", p, got, want)
+	}
+}
+
+// Arch map: gitleaks names its amd64 archives x64. Update must expand {arch}
+// through arch_map for the URL and the extract path alike.
+func TestUpdateExpandsArchMap(t *testing.T) {
+	dir := copyExample(t)
+	var urls []string
+	if _, err := Update(UpdateOptions{Dir: dir, Fetch: archiveFetcher(t, &urls)}); err != nil {
+		t.Fatal(err)
+	}
+	joined := strings.Join(urls, "\n")
+	for _, want := range []string{
+		"gitleaks_8.30.1_darwin_arm64.tar.gz",
+		"gitleaks_8.30.1_darwin_x64.tar.gz",
+		"gitleaks_8.30.1_linux_x64.tar.gz",
+		"gitleaks_8.30.1_linux_arm64.tar.gz",
+	} {
+		if !strings.Contains(joined, want) {
+			t.Errorf("URLs lack %s:\n%s", want, joined)
 		}
+	}
+	l, err := LoadDir(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	b, ok := l.Binary("gitleaks")
+	if !ok || b.ArchMap["amd64"] != "x64" || b.Extract != "gitleaks" {
+		t.Fatalf("gitleaks entry %+v (found %v)", b, ok)
 	}
 }
 
@@ -166,7 +203,7 @@ func TestUpdateSetRaisesAVersionBeforeHashing(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, u := range urls {
-		if !strings.Contains(u, "/v2.16.0/golangci-lint-2.16.0-") {
+		if strings.Contains(u, "golangci-lint") && !strings.Contains(u, "/v2.16.0/golangci-lint-2.16.0-") {
 			t.Errorf("fetched %s: want the raised version", u)
 		}
 	}

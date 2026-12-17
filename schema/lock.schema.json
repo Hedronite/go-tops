@@ -77,6 +77,24 @@
           "type": "string",
           "pattern": "^https://([^\\s{}]|\\{(version|os|arch)\\})+$"
         },
+        "arch_map": {
+          "description": "Optional map from Go GOARCH to the upstream asset architecture token used in {arch}; for example amd64 -> x64 where a release names its amd64 archive x64.",
+          "type": "object",
+          "additionalProperties": false,
+          "propertyNames": {
+            "pattern": "^[a-z0-9]+$"
+          },
+          "properties": {
+            "amd64": {
+              "type": "string",
+              "pattern": "^[a-z0-9]+$"
+            },
+            "arm64": {
+              "type": "string",
+              "pattern": "^[a-z0-9]+$"
+            }
+          }
+        },
         "extract": {
           "description": "Where the executable sits inside the downloaded archive, as a template with the same placeholders. Absent when the download is the executable.",
           "type": "string",

@@ -27,8 +27,8 @@ func byID(rs []Result) map[string]Result {
 // Without lint-laws.json, tool laws are input_missing; analyzers stay no_reader.
 func TestJudgeToolLawsNeedLintPass(t *testing.T) {
 	rs := Judge(Input{Evidence: Evidence{}, Class: "binary-cli", MaxTier: 1, InRange: true, Reached: true, Required: cliRequired})
-	if len(rs) != 25 {
-		t.Fatalf("%d results, want the 25 laws that apply to binary-cli", len(rs))
+	if len(rs) != 27 {
+		t.Fatalf("%d results, want the 27 laws that apply to binary-cli", len(rs))
 	}
 	analyzer := map[string]bool{"G-08": true, "G-17": true, "G-19": true, "G-25": true, "G-26": true, "G-33": true, "G-38": true, "G-42": true}
 	for _, r := range rs {

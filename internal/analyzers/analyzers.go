@@ -29,18 +29,21 @@ var LawID = map[string]string{
 // (internal/analyzers/g15.Analyzer), G-20 (internal/analyzers/g20.Analyzer),
 // G-39 (internal/analyzers/g39.Analyzer), G-23 (internal/analyzers/g23.Analyzer),
 // G-24 (internal/analyzers/g24.Analyzer), G-27 (internal/analyzers/g27.Analyzer),
-// G-32 (internal/analyzers/g32.Analyzer) and G-43
-// (internal/analyzers/g43.Analyzer) are implemented and tested but stay out of
-// this release's driver set until protocol 1.1.0 activates them with: add
-// "g13": "G-13", "g15": "G-15", "g20": "G-20", "g39": "G-39", "g23": "G-23",
-// "g24": "G-24", "g27": "G-27", "g32": "G-32" and "g43": "G-43" to LawID;
-// append g13.Analyzer, g15.Analyzer, g20.Analyzer, g39.Analyzer, g23.Analyzer,
-// g24.Analyzer, g27.Analyzer, g32.Analyzer and g43.Analyzer to All(); add
+// G-32 (internal/analyzers/g32.Analyzer), G-43
+// (internal/analyzers/g43.Analyzer) and G-44 (internal/analyzers/g44.Analyzer)
+// are implemented and tested but stay out of this release's driver set until
+// protocol 1.1.0 activates them with: add "g13": "G-13", "g15": "G-15",
+// "g20": "G-20", "g39": "G-39", "g23": "G-23", "g24": "G-24", "g27": "G-27",
+// "g32": "G-32", "g43": "G-43" and "g44": "G-44" to LawID; append g13.Analyzer,
+// g15.Analyzer, g20.Analyzer, g39.Analyzer, g23.Analyzer, g24.Analyzer,
+// g27.Analyzer, g32.Analyzer, g43.Analyzer and g44.Analyzer to All(); add
 // "G-13": true, "G-15": true, "G-20": true, "G-39": true, "G-23": true,
-// "G-24": true, "G-27": true, "G-32": true and "G-43": true to liveReaders and
-// analyzerLaws; also add G-21 (revive exported) to
-// internal/lawpass/toolLawIDs and ToolLawIDs; then update profiles, docs
-// counts, and the example report in the same protocol-change PR.
+// "G-24": true, "G-27": true, "G-32": true, "G-43": true and "G-44": true to
+// liveReaders and analyzerLaws; also add G-21 (revive exported) to
+// internal/lawpass/toolLawIDs and ToolLawIDs and G-36 (pinned gitleaks) to
+// internal/lawpass/toolLawIDs and liveReaders (not ToolLawIDs: G-36 has no
+// static marker fixture); then update profiles, docs counts, and the example
+// report in the same protocol-change PR.
 
 // All is every custom analyzer, in stable order.
 func All() []*analysis.Analyzer {

@@ -17,6 +17,7 @@ var simpleLinterLaw = map[string]string{
 	"sqlclosecheck": "G-18",
 	"rowserrcheck":  "G-18",
 	"revive":        "G-21",
+	"gitleaks":      "G-36",
 }
 
 // lawForIssue maps one lint finding to a law id, or "" when unmapped.
@@ -87,6 +88,13 @@ func bumpLawFile(out map[string]map[string]int, law, file string) {
 // but stays out of toolLawIDs until protocol 1.1.0 activates it: add "G-21" to
 // toolLawIDs and ToolLawIDs and "G-21": true to liveReaders, then update
 // profiles, docs counts, and the example report in the same protocol-change PR.
+//
+// G-36 (pinned gitleaks v8.30.1) is implemented and tested in G6 but stays out
+// of toolLawIDs until protocol 1.1.0 activates it: lawpass.Run already runs
+// gitleaks and maps its findings to G-36, so G7 adds "G-36" to toolLawIDs and
+// "G-36": true to liveReaders and the launch profiles. Do not add G-36 to
+// ToolLawIDs: its committed fixture is clean and its negative leak is
+// synthesized at runtime in tests, never appearing as a // want marker.
 var toolLawIDs = []string{"G-02", "G-07", "G-11", "G-12", "G-16", "G-18", "G-37"}
 
 // IsToolLaw reports whether id is judged from lint-laws.json.

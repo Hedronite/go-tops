@@ -1,0 +1,7 @@
+# G-36 fixture
+
+This module is intentionally clean: it carries no secret value. The G-36
+negative fixture is synthesized at runtime inside a temporary directory by the
+kit tests, using split fragments so no contiguous secret-shaped literal is
+committed to git. The committed tree is scanned normally by gitleaks, with no
+testdata/ exclusion.

@@ -150,7 +150,7 @@ func TestDriftTestCatchesEdits(t *testing.T) {
 			return s[:i] + s[i+j+1:]
 		},
 		"added row": func(s string) string {
-			return strings.Replace(s, "| G-41 | (`binary-cli`)", "| G-44 | A new law | R | an | |\n| G-41 | (`binary-cli`)", 1)
+			return strings.Replace(s, "| G-41 | (`binary-cli`)", "| G-45 | A new law | R | an | |\n| G-41 | (`binary-cli`)", 1)
 		},
 	}
 	for name, edit := range edits {
@@ -164,11 +164,12 @@ func TestDriftTestCatchesEdits(t *testing.T) {
 	}
 }
 
-// §8.2 and §12.3 state the counts: 43 catalog rows, 42 active (G-03 is
-// retired), 17 targeted for v0.1, G-42 the last wired. Every v0.1 law has a reader.
+// §8.2 and §12.3 state the counts: 44 catalog rows, 43 active (G-03 is
+// retired), 17 targeted for v0.1, G-42 the last wired. G-36 and G-44 are
+// staged for protocol 1.1.0 and not yet live. Every v0.1 law has a reader.
 func TestReleaseCounts(t *testing.T) {
 	c := Release()
-	want := Counts{Catalog: 43, Active: 42, V01: 17, Judged: 17, NotEvaluated: 25}
+	want := Counts{Catalog: 44, Active: 43, V01: 17, Judged: 17, NotEvaluated: 26}
 	if c != want {
 		t.Fatalf("Release() = %+v, want %+v", c, want)
 	}
@@ -252,11 +253,11 @@ func TestApplicableExtraLawsByClass(t *testing.T) {
 		has   []string
 		not   []string
 	}{
-		"binary-service":      {count: 25, has: []string{"G-13", "G-15", "G-19", "G-20", "G-27", "G-32", "G-39", "G-42", "G-43"}, not: []string{"G-41", "G-21"}},
-		"library-core":        {count: 28, has: []string{"G-13", "G-15", "G-21", "G-22", "G-23", "G-24", "G-27", "G-32", "G-39"}, not: []string{"G-41", "G-20"}},
-		"tui-app":             {count: 25, has: []string{"G-10", "G-13", "G-15", "G-27", "G-32", "G-39"}, not: []string{"G-41"}},
-		"concurrency-runtime": {count: 29, has: []string{"G-01", "G-09", "G-13", "G-15", "G-27", "G-32", "G-39", "G-42"}, not: []string{"G-03"}},
-		"parser-codec":        {count: 25, has: []string{"G-13", "G-15", "G-27", "G-29", "G-32", "G-39", "G-42", "G-43"}, not: []string{"G-10", "G-41"}},
+		"binary-service":      {count: 27, has: []string{"G-13", "G-15", "G-19", "G-20", "G-27", "G-32", "G-36", "G-39", "G-42", "G-43", "G-44"}, not: []string{"G-41", "G-21"}},
+		"library-core":        {count: 30, has: []string{"G-13", "G-15", "G-21", "G-22", "G-23", "G-24", "G-27", "G-32", "G-36", "G-39", "G-44"}, not: []string{"G-41", "G-20"}},
+		"tui-app":             {count: 27, has: []string{"G-10", "G-13", "G-15", "G-27", "G-32", "G-36", "G-39", "G-44"}, not: []string{"G-41"}},
+		"concurrency-runtime": {count: 31, has: []string{"G-01", "G-09", "G-13", "G-15", "G-27", "G-32", "G-36", "G-39", "G-42", "G-44"}, not: []string{"G-03"}},
+		"parser-codec":        {count: 27, has: []string{"G-13", "G-15", "G-27", "G-29", "G-32", "G-36", "G-39", "G-42", "G-43", "G-44"}, not: []string{"G-10", "G-41"}},
 	}
 	for class, c := range cases {
 		got := Applicable(class)
