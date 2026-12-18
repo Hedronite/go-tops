@@ -4,12 +4,27 @@ All notable changes to this project are listed here. The protocol version and th
 
 ## [Unreleased]
 
-### Protocol 1.2.0
+## [0.3.0] - 2026-12-18
 
+### Upgrade DX, five new laws and Protocol 1.2.0
+
+- **Package 0.3.0.** The kit cuts `v0.3.0` on Protocol `1.2.0`. The tag and GitHub Release are created by the maintainer from the merged release commit; no agent creates a tag, releases or pushes the tap.
 - **Protocol 1.2.0.** Five more laws are judged at tier 1: G-05, G-06, G-31 and the new G-45 and G-46, taking the release to **34 of 46 laws judged** (`G-01`–`G-46`; 45 active, 1 retired, 11 not-evaluated). `laws.required` is 30 for `binary-cli`, 31 for `binary-service` and 33 for `library-core`.
 - **New readers.** G-05 flags unbuffered channel sends in goroutines without a select done/default guard, G-06 flags a mutex held across blocking I/O or channel operations, G-31 refuses live non-loopback network, unseeded global randomness and wall-clock wait loops in tests outside `testing/synctest`, G-45 refuses statically typed-nil error returns, and G-46 flags untrusted taint and unconfined dynamic paths reaching `os` filesystem sinks unless confined by `os.Root` or a validation guard.
 - **Upgrade DX.** `gotops upgrade` refreshes the drop-in files while editing only the top-level `protocol:` line of `go-tops.yaml` and preserving `.github/CODEOWNERS` byte-for-byte; `init` requires `--owner`, and `--force` keeps repo-owned `go-tops.yaml` and `.github/CODEOWNERS` unless `--reset-repo-owned` is given.
 - **Protocol files.** Schemas, profiles, examples, `init` goldens, upgrade fixtures, the gate report example and the documentation count anchors move to 1.2.0.
+- **Green main runs.** Kit `main` `4f3699ab`: `ci` **50240994890** green, docs **50240994918** green, `go-tops-deep` **50241033876** green on attempt 1.
+
+### Kit merges
+
+| Step | PR | Merge SHA | Contents |
+|---|---|---|---|
+| G1 | #88 | `37c25f37e2a4656bd38f3d7a544ac0274f039f47` | `gotops upgrade`, non-destructive `init --force`, bare-org refusal, multi-version `judgedSince` |
+| G2 | #89 | `a21b35e25c9993ef36e7b4592effaa0aa6a91981` | G-06 mutex across direct blocking I/O and channel operations |
+| G3 | #90 | `681a2bd4a78fa76bad4ab4d7eb2004956f43406a` | G-05 unbuffered channel send strand |
+| G4 | #91 | `9ad0d05e98dc6b9c09016f009808b0a8fb8bce5b` | G-31 test determinism `R` core |
+| G5 | #92 | `76f61b216473c2d3af27527727b0f527ab13c9ff` | G-45 typed-nil error `R` and G-46 `os.Root`/path containment `A` |
+| G6 | #93 | `4f3699abfb0326903ee7286e1601fa35d5d2807b` | Protocol 1.2.0 freeze, law metadata, goldens, docs, count and CI anchors |
 
 ## [0.2.1] - 2026-12-17
 
