@@ -518,8 +518,8 @@ validates the file against the schema.
 A profile does not list which laws apply: that is the `classes` list of each law file (§8.3). It
 lists in `laws.required` the laws whose `not-evaluated` fails the gate (§3.3): every active law
 that applies to the class, has a live reader in this release and is at tier 1 or below
-(`Applicable(class) && judged && tier <= 1`): 25 for `binary-cli`, 26 for `binary-service` and
-28 for `library-core`. A law with no reader yet (G-41 is attested and G-29 is planned)
+(`Applicable(class) && judged && tier <= 1`): 30 for `binary-cli`, 31 for `binary-service` and
+33 for `library-core`. A law with no reader yet (G-41 is attested and G-29 is planned)
 applies to the class and is reported, and joins the required set when its reader lands. It lists
 in `laws.release_required` the release laws a release run must judge: G-35 for every class, and
 G-22 for `library-core` (§3.3). The CRAP caps and floors are those of §5.2. A repo declares the
