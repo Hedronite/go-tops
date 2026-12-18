@@ -20,11 +20,10 @@ import (
 
 const leakSource = `package main
 
-// Wait starts a goroutine and joins it: one go statement with no leak check.
+// Wait starts a goroutine that blocks forever: one go statement with no leak check.
 func Wait() bool {
-	done := make(chan bool)
-	go func() { done <- true }()
-	return <-done
+	go func() { <-make(chan struct{}) }()
+	return true
 }
 `
 
