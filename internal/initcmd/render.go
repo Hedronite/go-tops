@@ -33,11 +33,15 @@ var (
 )
 
 func (in *inputs) values() map[string]string {
+	enforce := in.enforce
+	if enforce == "" {
+		enforce = "ratchet"
+	}
 	return map[string]string{
 		"{PROTOCOL}":                  in.protocol,
 		"{MODULE}":                    in.module,
 		"{CLASS}":                     in.o.Class,
-		"{ENFORCE}":                   "ratchet",
+		"{ENFORCE}":                   enforce,
 		"{COVERAGE_FLOOR}":            number(in.profile.Gates.Coverage.Floor),
 		"{CRAP_CAP}":                  number(in.profile.Gates.Crap.Cap),
 		"{GO_FLOOR}":                  in.goFloor,

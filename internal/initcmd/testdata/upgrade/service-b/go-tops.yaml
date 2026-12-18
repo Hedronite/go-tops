@@ -1,0 +1,52 @@
+# Go-TOPS configuration (GO_TOPS.md §9), written by gotops init.
+protocol: "1.1.0"
+version: "0.1.0"
+module: github.com/example/service-b
+class: binary-service
+enforce: ratchet           # hard | ratchet | advisory (§6.7)
+baseline: .go-tops/baseline.json
+
+toolchain:
+  go_floor: "1.27.0"
+  go_current: "1.27.5"
+  cgo: false
+
+gates:
+  hygiene:
+    golangci_lint: { config: .go-tops/golangci.yml }
+    govulncheck:   { fail_on: reachable }
+    deps:          { depguard: true, licenses: { allow: [MIT, Apache-2.0, BSD-3-Clause, BSD-2-Clause, ISC] } }
+  tests:
+    race: true
+    shuffle: true
+    count: 1
+  coverage:
+    statements_floor: 75
+    exclude_generated: true
+  crap:
+    enabled: true
+    cap: 10
+    complexity: { err_guard_discount: true, wrap_functions: [] }
+  mutation:
+    enabled: true
+    unexplained_survivors_max: 0
+    ledger: .go-tops/survivors.yaml
+
+layers:
+  fuzz:
+    enabled: true
+    targets:
+      - ./internal/config:FuzzLoadConfig
+      - ./internal/config:FuzzValidateRefs
+      - ./internal/overlay:FuzzLoadOverlay
+      - ./internal/transport:FuzzDecodeStatus
+    timed: { duration: 2m }
+  stress: { enabled: true, count: 10, timeout: 60m }
+  allocs: { enabled: false, reason: "no per-benchmark budget is declared; TestAllocationsPerCheck holds the allocation ceilings in the tests layer" }
+  bench:  { enabled: false, reason: "no benchmark host is named, and time per op gates only on a named host", regression_pct: 5 }
+
+laws:
+  ack_ledger: .go-tops/acks.yaml
+
+report:
+  path: .go-tops/report.json

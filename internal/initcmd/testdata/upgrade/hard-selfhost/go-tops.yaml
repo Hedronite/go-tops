@@ -1,0 +1,42 @@
+# Go-TOPS gating its own repository (GO_TOPS.md §17).
+#
+# The kit self-hosts under enforce: hard (M5 G6). CI reads .go-tops/report.json
+# and fails unless every enabled layer passes and summary.enforced is true (§6.7, §17).
+protocol: "1.1.0"
+version: "0.2.1"
+module: github.com/example/kit
+class: binary-cli
+enforce: hard
+
+toolchain:
+  go_floor: "1.26"
+  go_current: "1.27"
+  cgo: false                 # builds and releases; test jobs run with cgo for -race
+
+gates:
+  hygiene:
+    golangci_lint: { config: .golangci.yml }
+    govulncheck:   { fail_on: reachable }
+    deps:          { depguard: true, licenses: { allow: [MIT, Apache-2.0, BSD-3-Clause, BSD-2-Clause, ISC] } }
+  tests:
+    race: true
+    shuffle: true
+    count: 1
+  coverage:
+    statements_floor: 70
+    exclude_generated: true
+  crap:
+    cap: 10
+  mutation:
+    enabled: true
+
+layers:
+  fuzz:  { targets: ["./internal/config:FuzzLoad"] }
+  bench: { enabled: false, reason: "binary-cli does not gate benchmarks" }
+  # Tier 3 self-host (§7): the kit builds twice under the same flags and is
+  # scanned as a binary. Signatures are optional: the kit has no signing key.
+  reproducible: { packages: ["./cmd/gotops"] }
+  sbom-sig: { sbom_format: cyclonedx-json, signature: optional }
+
+# Exemptions (GO_TOPS.md section 6.8). M5 G5 split gate.Execute/assemble to meet CRAP.
+exemptions: []

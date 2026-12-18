@@ -51,18 +51,14 @@ type inputs struct {
 	warnings []string
 
 	goCurrent     string // go_current of go-tops.yaml
-	ownerFromPath bool   // the CODEOWNERS owner came from the module path, not --owner
+	enforce       string // enforce of go-tops.yaml; empty keeps init's ratchet
 	defaultBranch string // the repository's default branch for the drop-in workflows
 	toolsText     string // the new tools/go.mod: the existing one with the kit's pins added
 	pinned        string // the gotops version tools/go.mod pins, "" when it pins none
 }
 
 func (in *inputs) notes() []string {
-	notes := append([]string(nil), in.warnings...)
-	if in.ownerFromPath {
-		notes = append(notes, "the CODEOWNERS owner "+in.owner+" comes from the module path: a bare organisation is not a valid owner, only a user or @org/team is; pass --owner with one, and check .github/CODEOWNERS with gh api repos/<owner>/<repo>/codeowners/errors on the default branch, or on a pull request branch with gh api repos/<owner>/<repo>/codeowners/errors?ref=<branch>")
-	}
-	return append(notes, lintBinaryNote)
+	return append(append([]string(nil), in.warnings...), lintBinaryNote)
 }
 
 // lintBinaryNote is the F6 advice: the gate finds golangci-lint in .go-tops/bin
@@ -142,7 +138,6 @@ func (in *inputs) loadProfile() error {
 var (
 	moduleRe  = regexp.MustCompile(`^module\s+("?)(\S+?)("?)\s*(//.*)?$`)
 	goLineRe  = regexp.MustCompile(`^go\s+(\d+)\.(\d+)(\.\d+)?\s*(//.*)?$`)
-	githubRe  = regexp.MustCompile(`^github\.com/([^/]+)/[^/]+`)
 	releaseRe = regexp.MustCompile(`^v\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$`)
 )
 
@@ -189,21 +184,15 @@ func (in *inputs) checkFloor(minor int) error {
 	return nil
 }
 
-// resolveOwner takes --owner, else the owner of a github.com module path. An
-// owner GitHub cannot resolve makes CODEOWNERS silently inert, so none at all
-// is a refusal.
+// resolveOwner requires --owner. A module path names only an organisation,
+// which is not a valid CODEOWNERS owner, and silently deriving one makes
+// CODEOWNERS inert; the adopter names a user or @org/team explicitly.
 func (in *inputs) resolveOwner() error {
-	switch owner := strings.TrimSpace(in.o.Owner); {
-	case owner != "":
-		in.owner = "@" + strings.TrimPrefix(owner, "@")
-	default:
-		m := githubRe.FindStringSubmatch(in.module)
-		if m == nil {
-			return refuse("the module %s is not on github.com: pass --owner <handle> for CODEOWNERS", in.module)
-		}
-		in.owner = "@" + m[1]
-		in.ownerFromPath = true
+	owner := strings.TrimSpace(in.o.Owner)
+	if owner == "" {
+		return refuse("--owner <handle> is required for CODEOWNERS: the module path names only an organisation, which is not a valid owner, only a user or @org/team is")
 	}
+	in.owner = "@" + strings.TrimPrefix(owner, "@")
 	return nil
 }
 

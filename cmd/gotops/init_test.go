@@ -68,14 +68,25 @@ func TestInitUsageErrorsExitTwo(t *testing.T) {
 
 func TestInitHelpExitsZero(t *testing.T) {
 	code, stdout, stderr := gotopsCmd(t, "init", "--help")
-	if code != 0 || !strings.Contains(stdout, "--class") || stderr != "" {
+	if code != 0 || !strings.Contains(stdout, "--class") || !strings.Contains(stdout, "--owner") || !strings.Contains(stdout, "--reset-repo-owned") || stderr != "" {
 		t.Fatalf("exit %d, stdout %q, stderr %q", code, stdout, stderr)
+	}
+}
+
+func TestInitRequiresOwnerAndNeverDerivesBareOrg(t *testing.T) {
+	dir := goModule(t, "github.com/Acme/demo")
+	code, _, stderr := initCmdIn(t, dir, "init", "--class", "binary-cli", "--offline")
+	if code != 2 || !strings.Contains(stderr, "--owner") || !strings.Contains(stderr, "organisation") {
+		t.Fatalf("exit %d, stderr %q", code, stderr)
+	}
+	if _, err := os.Stat(filepath.Join(dir, "go-tops.yaml")); err == nil {
+		t.Error("a refusal wrote go-tops.yaml")
 	}
 }
 
 func TestInitWritesIntoTheCurrentModule(t *testing.T) {
 	dir := goModule(t, "github.com/acme/demo")
-	code, stdout, stderr := initCmdIn(t, dir, "init", "--class", "binary-cli", "--offline")
+	code, stdout, stderr := initCmdIn(t, dir, "init", "--class", "binary-cli", "--owner", "acme", "--offline")
 	if code != 0 {
 		t.Fatalf("exit %d\n%s%s", code, stdout, stderr)
 	}
@@ -89,7 +100,7 @@ func TestInitWritesIntoTheCurrentModule(t *testing.T) {
 	if err != nil || strings.Contains(string(mod), "Hedronite/go-tops") {
 		t.Errorf("a development build must not pin gotops: %v\n%s", err, mod)
 	}
-	if code, _, _ := initCmdIn(t, dir, "init", "--class", "binary-cli", "--offline"); code != 2 {
+	if code, _, _ := initCmdIn(t, dir, "init", "--class", "binary-cli", "--owner", "acme", "--offline"); code != 2 {
 		t.Errorf("a second init without --force exits %d, want 2", code)
 	}
 }
