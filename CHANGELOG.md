@@ -15,7 +15,7 @@ All notable changes to this project are listed here. The protocol version and th
 - **Protocol files.** Schemas, profiles, examples, `init` goldens, upgrade fixtures, the gate report example and the documentation count anchors move to 1.2.0.
 - **Green main runs.** Kit `main` `4f3699ab`: `ci` **50240994890** green, docs **50240994918** green, `go-tops-deep` **50241033876** green on attempt 1.
 
-### Kit merges
+### Kit merges (v0.3.0)
 
 | Step | PR | Merge SHA | Contents |
 |---|---|---|---|
