@@ -441,15 +441,22 @@ func (tr *tracker) isTrackedSend(expr ast.Expr, extra map[types.Object]bool) boo
 }
 
 func selectGuarded(parents map[ast.Node]ast.Node, send *ast.SendStmt) bool {
-	for cur := parents[send]; cur != nil; cur = parents[cur] {
-		switch x := cur.(type) {
-		case *ast.SelectStmt:
-			return selectHasGuard(x)
-		case *ast.FuncLit:
-			return false
-		}
+	cc, ok := parents[send].(*ast.CommClause)
+	if !ok {
+		return false
 	}
-	return false
+	if cc.Comm != send {
+		return false
+	}
+	block, ok := parents[cc].(*ast.BlockStmt)
+	if !ok {
+		return false
+	}
+	sel, ok := parents[block].(*ast.SelectStmt)
+	if !ok {
+		return false
+	}
+	return selectHasGuard(sel)
 }
 
 func selectHasGuard(sel *ast.SelectStmt) bool {

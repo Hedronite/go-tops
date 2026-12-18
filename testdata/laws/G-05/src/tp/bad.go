@@ -194,3 +194,16 @@ func badDirectMakeSend() {
 		make(chan int) <- 21 // want "unbuffered channel send in goroutine"
 	}()
 }
+
+func badSendInSelectCaseBody(other chan int, done chan struct{}) {
+	ch := make(chan int)
+	go func() {
+		select {
+		case <-other:
+			ch <- 22 // want "unbuffered channel send in goroutine"
+		case <-done:
+			return
+		}
+	}()
+	_ = ch
+}

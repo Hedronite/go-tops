@@ -231,16 +231,59 @@ func TestDoneGuards(t *testing.T) {
 	}
 
 	send := &ast.SendStmt{Chan: ast.NewIdent("ch")}
-	parents := map[ast.Node]ast.Node{send: withDone}
-	if !selectGuarded(parents, send) {
-		t.Fatal("send directly under guarded select not guarded")
-	}
-	parents[send] = &ast.FuncLit{Body: &ast.BlockStmt{}}
-	parents[parents[send]] = withDone
-	if selectGuarded(parents, send) {
-		t.Fatal("send inside nested func lit treated as guarded")
-	}
 	if selectGuarded(map[ast.Node]ast.Node{}, send) {
 		t.Fatal("send with no parents reported guarded")
+	}
+	cc := &ast.CommClause{Comm: send}
+	guardedParents := map[ast.Node]ast.Node{
+		send:          cc,
+		cc:            withDone.Body,
+		withDone.Body: withDone,
+	}
+	if !selectGuarded(guardedParents, send) {
+		t.Fatal("send as guarded select comm not guarded")
+	}
+	unguardedParents := map[ast.Node]ast.Node{
+		send:           cc,
+		cc:             unguarded.Body,
+		unguarded.Body: unguarded,
+	}
+	if selectGuarded(unguardedParents, send) {
+		t.Fatal("send as unguarded select comm reported guarded")
+	}
+
+	bodySend := &ast.SendStmt{Chan: ast.NewIdent("ch")}
+	caseClause := &ast.CommClause{Comm: &ast.ExprStmt{X: doneRecv}, Body: []ast.Stmt{bodySend}}
+	bodyParents := map[ast.Node]ast.Node{
+		bodySend:      caseClause,
+		caseClause:    withDone.Body,
+		withDone.Body: withDone,
+	}
+	if selectGuarded(bodyParents, bodySend) {
+		t.Fatal("send inside select case body reported guarded")
+	}
+
+	otherSend := &ast.SendStmt{Chan: ast.NewIdent("other")}
+	mismatched := &ast.CommClause{Comm: otherSend}
+	mismatchParents := map[ast.Node]ast.Node{
+		send:          mismatched,
+		mismatched:    withDone.Body,
+		withDone.Body: withDone,
+	}
+	if selectGuarded(mismatchParents, send) {
+		t.Fatal("send not the comm clause reported guarded")
+	}
+
+	notBlock := map[ast.Node]ast.Node{send: cc, cc: withDone}
+	if selectGuarded(notBlock, send) {
+		t.Fatal("comm clause without block parent reported guarded")
+	}
+	notSelect := map[ast.Node]ast.Node{send: cc, cc: withDone.Body, withDone.Body: &ast.BlockStmt{}}
+	if selectGuarded(notSelect, send) {
+		t.Fatal("comm clause block without select parent reported guarded")
+	}
+	notComm := map[ast.Node]ast.Node{send: &ast.BlockStmt{}}
+	if selectGuarded(notComm, send) {
+		t.Fatal("send whose parent is not a comm clause reported guarded")
 	}
 }
