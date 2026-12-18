@@ -10,7 +10,7 @@ A written spec, a JSON Schema, per-class profiles, and a thin orchestrator (`got
 <p align="center">
   <a href="https://go.dev"><img alt="Go 1.26 language floor" src="https://img.shields.io/badge/go-1.26-00ADD8?style=flat-square&logo=go&logoColor=white&labelColor=0A0A0A" /></a>
   <a href="https://github.com/Hedronite"><img alt="Hedronite" src="https://img.shields.io/badge/org-Hedronite-08ACF0?style=flat-square&logo=github&logoColor=white&labelColor=0A0A0A" /></a>
-  <a href="GO_TOPS.md"><img alt="Protocol 1.1.0" src="https://img.shields.io/badge/protocol-1.1.0-08ACF0?style=flat-square&labelColor=0A0A0A" /></a>
+  <a href="GO_TOPS.md"><img alt="Protocol 1.2.0" src="https://img.shields.io/badge/protocol-1.2.0-08ACF0?style=flat-square&labelColor=0A0A0A" /></a>
   <a href="LICENSE"><img alt="License: MIT OR Apache-2.0" src="https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-08ACF0?style=flat-square&labelColor=0A0A0A" /></a>
   <a href="https://github.com/Hedronite/go-tops/actions/workflows/ci.yml"><img alt="CI workflow: ci" src="https://img.shields.io/github/actions/workflow/status/Hedronite/go-tops/ci.yml?branch=main&style=flat-square&label=ci&labelColor=0A0A0A&color=08ACF0" /></a>
   <a href="https://github.com/Hedronite/go-tops/actions/workflows/docs.yml"><img alt="Docs workflow" src="https://img.shields.io/github/actions/workflow/status/Hedronite/go-tops/docs.yml?branch=main&style=flat-square&label=docs&labelColor=0A0A0A&color=08ACF0" /></a>
@@ -35,7 +35,7 @@ A written spec, a JSON Schema, per-class profiles, and a thin orchestrator (`got
 
 Go-TOPS (Go Testing and Optimization Protocol Suite) is a protocol: a written spec, a JSON Schema, per-class profiles, and the `gotops` CLI that runs the Go tools you already use. This repository is the public kit for that protocol.
 
-It is for authors of Go libraries and binaries, and for the people who own their CI, who want one gate order: hygiene, tests, coverage, CRAP and mutation on the changed lines, then the **laws** layer (29 of 44 laws judged at tier 1 today), with allocation budgets where a repository declares them; and at tier 2, on a schedule, timed fuzzing, stress, benchmark regression and whole-module mutation. A legacy repository can adopt it under `ratchet`, where a debt ledger holds the line and counts only fall.
+It is for authors of Go libraries and binaries, and for the people who own their CI, who want one gate order: hygiene, tests, coverage, CRAP and mutation on the changed lines, then the **laws** layer (34 of 46 laws judged at tier 1 today), with allocation budgets where a repository declares them; and at tier 2, on a schedule, timed fuzzing, stress, benchmark regression and whole-module mutation. A legacy repository can adopt it under `ratchet`, where a debt ledger holds the line and counts only fall.
 
 The package is **0.2.1** (tag `v0.2.1`). Three public repositories, [`vigil`](https://github.com/Hedronite/vigil), [`simplex`](https://github.com/Hedronite/simplex) and [`augur`](https://github.com/Hedronite/augur), run the gate and the deep job beside their own CI under `ratchet`, pinned to the Protocol 1.0.0 kit until their v0.2.0 cutover.
 
@@ -43,8 +43,8 @@ The package is **0.2.1** (tag `v0.2.1`). Three public repositories, [`vigil`](ht
 
 | Plane | Pin | Where |
 | --- | --- | --- |
-| Protocol | 1.1.0 | [`GO_TOPS.md`](GO_TOPS.md), [`go-tops.yaml`](go-tops.yaml), [`go-tops.lock`](go-tops.lock), and the schema `protocol` constants |
-| Package | 0.2.1 (tag `v0.2.1`) | `gotops version`; the release links `0.2.1` at link time and reports Protocol 1.1.0 |
+| Protocol | 1.2.0 | [`GO_TOPS.md`](GO_TOPS.md), [`go-tops.yaml`](go-tops.yaml), [`go-tops.lock`](go-tops.lock), and the schema `protocol` constants |
+| Package | 0.2.1 (tag `v0.2.1`) | `gotops version`; the release links `0.2.1` at link time and reports Protocol 1.2.0 |
 | Language floor | Go 1.26 | [`go.mod`](go.mod) and `toolchain.go_floor` in [`go-tops.yaml`](go-tops.yaml) |
 | Toolchain | go1.27.5 | [`go-tops.lock`](go-tops.lock) |
 | Pinned tools | golangci-lint 2.15.0, gitleaks v8.30.1 | [`go-tops.lock`](go-tops.lock) |
@@ -62,19 +62,19 @@ go run ./cmd/gotops gate
 
 `check` validates `go-tops.yaml` and `go-tops.lock` against their schemas, then the semantic rules. `gate` runs every enabled layer at tier 1 (hygiene, tests, coverage, CRAP, mutation, **laws**) and writes `.go-tops/report.json`. This repository's CI runs `go run ./cmd/gotops gate` and then asserts the report, including law bars in §17.
 
-To adopt it in another module, `gotops init --class` accepts `binary-cli`, `binary-service`, or `library-core`, and `gotops baseline --init` writes the first `.go-tops/baseline.json` ledger for the `ratchet` mode. A new configuration has mutation on: a mutant that survives on a changed line fails the gate until a test kills it or `gotops survivors explain` records why it is accepted. The `go-tops-adopt`, `go-tops-gate` and `go-tops-review` skills under [`.agents/skills/`](.agents/skills/) walk an agent through the same steps.
+To adopt it in another module, `gotops init --class` accepts `binary-cli`, `binary-service`, or `library-core` (with `--owner`), `gotops upgrade` refreshes an existing drop-in without clobbering repo-owned `go-tops.yaml` or `CODEOWNERS`, and `gotops baseline --init` writes the first `.go-tops/baseline.json` ledger for the `ratchet` mode. A new configuration has mutation on: a mutant that survives on a changed line fails the gate until a test kills it or `gotops survivors explain` records why it is accepted. The `go-tops-adopt`, `go-tops-gate` and `go-tops-review` skills under [`.agents/skills/`](.agents/skills/) walk an agent through the same steps.
 
 ## What you get
 
 | | `go test` and linters alone | This kit |
 | --- | --- | --- |
-| Contract | Docs and tests you arrange | Protocol 1.1.0 and JSON Schemas for the config, the gate report, and the tool lock |
+| Contract | Docs and tests you arrange | Protocol 1.2.0 and JSON Schemas for the config, the gate report, and the tool lock |
 | Class floors | None | Three launch profiles |
-| Orchestrator | You sequence the commands | `gotops` `version`, `check`, `init`, `gate`, `report`, `lock`, `doctor`, `baseline`, `survivors`, `laws` |
+| Orchestrator | You sequence the commands | `gotops` `version`, `check`, `init`, `upgrade`, `gate`, `report`, `lock`, `doctor`, `baseline`, `survivors`, `laws` |
 | CRAP | A separate tool, if any | Native CRAP on every production function: complexity, guard-neutral coverage, exemptions |
 | Mutation | A separate tool, if any | Mutants on the lines a change touches, run by `gotops` itself over `go test -overlay`, with a survivor ledger whose entries expire |
 | Deep layers | Jobs you write | Timed fuzzing, stress, benchmark regression and whole-module mutation at tier 2, in a deep workflow `init` writes; allocation budgets at tier 1 |
-| Laws | Ad hoc `go vet` / linter rules | 29 of 44 laws judged at tier 1 across the `G-01`–`G-44` catalog, including the pinned gitleaks v8.30.1 `G-36` scan; kit gates itself under **`enforce: hard`** |
+| Laws | Ad hoc `go vet` / linter rules | 34 of 46 laws judged at tier 1 across the `G-01`–`G-46` catalog, including the pinned gitleaks v8.30.1 `G-36` scan; kit gates itself under **`enforce: hard`** |
 | Legacy code | All or nothing | `ratchet`: a debt ledger records only what is over the line, and counts only fall |
 | CI on this repo | — | `gate` (Linux, macOS, language floor), `skills`, `bootstrap`, `mutation`, `law-diff`, `laws-fixtures`, `cheat-suite`, `distribution`, `poire-go`, weekly `adoption`, the `go-tops-deep` job, and docs CI |
 
@@ -84,7 +84,7 @@ To adopt it in another module, `gotops init --class` accepts `binary-cli`, `bina
 | --- | --- |
 | Windows binaries | Release archives cover `darwin/arm64`, `linux/amd64` and `linux/arm64` only (no Windows) |
 | Whole-module mutation on every change | The merge gate mutates the changed lines only. The whole module runs in the tier 2 deep job, on a schedule or by dispatch |
-| The whole law catalog | Tier 1 judges **29 of 44 laws**. A law that is not judged is reported as not evaluated, never as a pass |
+| The whole law catalog | Tier 1 judges **34 of 46 laws**. A law that is not judged is reported as not evaluated, never as a pass |
 | A test framework | `gotops` runs `go test` and the pinned tools; it does not replace them |
 
 ## How it works
@@ -95,7 +95,7 @@ Write the oracle from the contract, then the smallest production code that meets
 
 | Path | Role |
 | --- | --- |
-| [`GO_TOPS.md`](GO_TOPS.md) | The protocol, 1.1.0 |
+| [`GO_TOPS.md`](GO_TOPS.md) | The protocol, 1.2.0 |
 | [`schema/`](schema/) | JSON Schemas: configuration, gate report, tool lock, and shared core definitions |
 | [`cmd/gotops/`](cmd/gotops/), [`internal/`](internal/) | The `gotops` CLI: one file per command, and the layers, CRAP, ratchet, runner, lock, report and `init` packages behind them |
 | [`go-tops.yaml`](go-tops.yaml), [`go-tops.lock`](go-tops.lock), [`tools/`](tools/) | This repository gating itself: configuration, tool pins, and module tools |
@@ -111,11 +111,11 @@ Write the oracle from the contract, then the smallest production code that meets
 
 ## Status
 
-Protocol **1.1.0**. Package **0.2.1** (tag `v0.2.1`).
+Protocol **1.2.0**. Package **0.2.1** (tag `v0.2.1`).
 
 **v0.2.1 is a patch release on Protocol 1.1.0.** It filters law refusal counts and law-pass findings to `laws.Applicable(class)` before the baseline ledger and the ratchet read them, so non-applicable class laws (for example `library-core` `G-21`, `G-23` and `G-24` on a `binary-service` repository) no longer become ratchet rows. Protocol, schemas, profiles and the law catalog are unchanged.
 
-**v0.2.0 is the Protocol 1.1.0 release.** The kit gates itself **`hard`** at tier 1 (29 of 44 laws judged, 0 exemptions) and its deep job runs tier 2. Tier 3 release layers, SARIF/JUnit reports, GoReleaser archives, the Homebrew tap and a Nix flake are in place. The law catalog is `G-01`–`G-44` (43 active, 1 retired, 14 not-evaluated); Protocol 1.1.0 activates the twelve new laws including `G-44` (GO-23 bound-aware loop fan-out) and pins gitleaks v8.30.1 for `G-36`, scanning the whole module redacted with no `testdata/` exclusion. `laws.required` is computed per class: 25 for `binary-cli`, 26 for `binary-service` and 28 for `library-core`.
+**v0.2.0 was the Protocol 1.1.0 release.** The kit gates itself **`hard`** at tier 1 (twenty-nine judged rows out of the then-44-row catalog, no exemptions) and its deep job runs tier 2. Tier 3 release layers, SARIF/JUnit reports, GoReleaser archives, the Homebrew tap and a Nix flake are in place. The law catalog was `G-01` through `G-44` (43 active, 1 retired, fourteen not-evaluated); Protocol 1.1.0 activated the twelve new laws including `G-44` (GO-23 bound-aware loop fan-out) and pinned gitleaks v8.30.1 for `G-36`, scanning the whole module redacted with no `testdata/` exclusion. `laws.required` was computed per class as 25 for `binary-cli`, 26 for `binary-service` and 28 for `library-core`.
 
 The v0.2.0 kit merges are G1 `6cba9338` (plumbing: `since`, per-class `laws.required`, driver config seam), G2 `57e5b0ea` (G-13, G-15 and kit hard burn-down), G3 `d74ee65e` (G-20 and G-39), G4 `8d6d1a01` (G-21, G-23, G-24), G5 `d727c838` (G-27, G-32, G-43), G6 `645f65df` (G-36 gitleaks v8.30.1 and G-44), G7 `489d016d` (Protocol 1.1.0 freeze, goldens, docs and count anchors) and G7b `dbfe41f8` (gate the G-27 cgo fixture test on `//go:build cgo`). Main `dbfe41f8` has green `ci` (49982274575), docs (49982274415) and deep (49982343556).
 
@@ -131,13 +131,13 @@ The three adopters are pinned to Protocol 1.0.0 (`v0.0.0-20261207162932-0b4c15b5
 | **M5** laws and custody (done) | Protocol 0.4.7 and errata 1–3; the ✓ laws at tier 1; `gotops laws`; the law ratchet and acks; the `held` verdict; `/laws/` custody in CI; the kit under `enforce: hard` |
 | **M6** deep layers, second and third adopters (done) | The leak law G-42; fuzz, stress, benchmark and allocation layers; whole-module mutation, the survivor ledger and the deep job; `simplex` and `augur` adopted; the threshold review |
 | **M7** release tier and 1.0 (done) | Tier 3, SARIF/JUnit, distribution through `go tool`, binaries, Homebrew and Nix; law IDs frozen, Protocol 1.0.0 declared; all three adopters re-pinned |
-| **v0.2.0** Laws v0.2 and Protocol 1.1.0 (done) | Twelve newly judged laws (29 of 44), per-class `laws.required` (25/26/28), `G-44` GO-23 fan-out, `G-36` via pinned gitleaks v8.30.1, Protocol 1.1.0 freeze, docs count anchors and the v0.2.0 release |
+| **v0.2.0** Laws v0.2 and Protocol 1.1.0 (done) | Twelve newly judged laws (twenty-nine judged rows of the then-44 catalog), per-class `laws.required` (25/26/28), `G-44` GO-23 fan-out, `G-36` via pinned gitleaks v8.30.1, Protocol 1.1.0 freeze, docs count anchors and the v0.2.0 release |
 
 ### After v0.2.0
 
 Future work, not part of the v0.2.0 release:
 
-- Judge the remaining not-evaluated catalog laws in `G-01`–`G-44`.
+- Judge the remaining not-evaluated catalog laws in `G-01`–`G-46`.
 - Sync the shared `tops-core` definitions when the build-room spec lands.
 - Recalibrate the `library-core` cap once a real Go library adopter exists.
 - Turn on `layers.bench` on a dedicated benchmark host.

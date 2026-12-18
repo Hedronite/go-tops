@@ -2,7 +2,7 @@
 #
 # The kit self-hosts under enforce: hard (M5 G6). CI reads .go-tops/report.json
 # and fails unless every enabled layer passes and summary.enforced is true (§6.7, §17).
-protocol: "1.1.0"
+protocol: "1.2.0"
 version: "0.2.1"
 module: github.com/example/kit
 class: binary-cli

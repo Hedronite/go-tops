@@ -1,4 +1,4 @@
-# Agent standing orders (Go-TOPS 1.1.0)
+# Agent standing orders (Go-TOPS 1.2.0)
 
 Goal: correct, dense, fast Go.
 Production: the fewest lines that keep the named invariants and measured performance.
@@ -9,7 +9,7 @@ The protocol text is [`GO_TOPS.md`](GO_TOPS.md). This file is the harness for wo
 
 ## State
 
-Protocol **1.1.0**; **v0.2.1 released**. The kit gates itself `hard` and judges **29 of 44** laws at tier 1; `go-tops-deep.yml` runs tier 2 (timed fuzzing, stress, and whole-module mutation with the `survivors` ledger; its class does not gate benchmarks). Tier 3 release layers, SARIF/JUnit reports, GoReleaser archives, the Homebrew tap and the Nix flake are in place. The law catalog is `G-01`–`G-44` (43 active, 1 retired, 14 not-evaluated); Protocol 1.1.0 activates the twelve new laws including `G-44` (GO-23 bound-aware loop fan-out), and `G-36` uses the pinned gitleaks v8.30.1 binary over the whole module redacted with no `testdata/` exclusion. `laws.required` is computed per class: 25 for `binary-cli`, 26 for `binary-service` and 28 for `library-core`. Package **0.2.1** is the `v0.2.1` release; the release links `0.2.1` and reports Protocol 1.1.0. `v0.2.1` is a patch on Protocol 1.1.0 (no protocol, schema, profile or law change) that scopes law refusals and law-pass findings to `laws.Applicable(class)` for the baseline and ratchet.
+Protocol **1.2.0**; **v0.2.1 released**. The kit gates itself `hard` and judges **34 of 46** laws at tier 1; `go-tops-deep.yml` runs tier 2 (timed fuzzing, stress, and whole-module mutation with the `survivors` ledger; its class does not gate benchmarks). Tier 3 release layers, SARIF/JUnit reports, GoReleaser archives, the Homebrew tap and the Nix flake are in place. The law catalog is `G-01`–`G-46` (45 active, 1 retired, 11 not-evaluated); Protocol 1.2.0 adds G-05, G-06 and G-31 and the new G-45 and G-46, and `G-36` uses the pinned gitleaks v8.30.1 binary over the whole module redacted with no `testdata/` exclusion. `laws.required` is computed per class: 30 for `binary-cli`, 31 for `binary-service` and 33 for `library-core`. Package **0.2.1** is the latest `v0.2.1` release; the release links `0.2.1` and reports Protocol 1.2.0. `gotops upgrade` refreshes an existing drop-in while preserving repo-owned `go-tops.yaml` and `CODEOWNERS`.
 
 Kit v0.2.0 merges: G1 `6cba9338` (plumbing: `since`, per-class `laws.required`, driver config seam), G2 `57e5b0ea` (G-13, G-15 and kit hard burn-down), G3 `d74ee65e` (G-20 and G-39), G4 `8d6d1a01` (G-21, G-23, G-24), G5 `d727c838` (G-27, G-32, G-43), G6 `645f65df` (G-36 gitleaks v8.30.1 and G-44), G7 `489d016d` (Protocol 1.1.0 freeze, goldens, docs and count anchors) and G7b `dbfe41f8` (gate the G-27 cgo fixture test on `//go:build cgo`). Kit main `dbfe41f8` has green `ci` 49982274575, docs 49982274415 and deep 49982343556.
 

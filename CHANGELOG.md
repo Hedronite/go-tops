@@ -4,6 +4,13 @@ All notable changes to this project are listed here. The protocol version and th
 
 ## [Unreleased]
 
+### Protocol 1.2.0
+
+- **Protocol 1.2.0.** Five more laws are judged at tier 1: G-05, G-06, G-31 and the new G-45 and G-46, taking the release to **34 of 46 laws judged** (`G-01`–`G-46`; 45 active, 1 retired, 11 not-evaluated). `laws.required` is 30 for `binary-cli`, 31 for `binary-service` and 33 for `library-core`.
+- **New readers.** G-05 flags unbuffered channel sends in goroutines without a select done/default guard, G-06 flags a mutex held across blocking I/O or channel operations, G-31 refuses live non-loopback network, unseeded global randomness and wall-clock wait loops in tests outside `testing/synctest`, G-45 refuses statically typed-nil error returns, and G-46 flags untrusted taint and unconfined dynamic paths reaching `os` filesystem sinks unless confined by `os.Root` or a validation guard.
+- **Upgrade DX.** `gotops upgrade` refreshes the drop-in files while editing only the top-level `protocol:` line of `go-tops.yaml` and preserving `.github/CODEOWNERS` byte-for-byte; `init` requires `--owner`, and `--force` keeps repo-owned `go-tops.yaml` and `.github/CODEOWNERS` unless `--reset-repo-owned` is given.
+- **Protocol files.** Schemas, profiles, examples, `init` goldens, upgrade fixtures, the gate report example and the documentation count anchors move to 1.2.0.
+
 ## [0.2.1] - 2026-12-17
 
 ### Ratchet law class scoping

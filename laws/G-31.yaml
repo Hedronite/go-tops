@@ -2,11 +2,45 @@ id: G-31
 title: Tests do not depend on wall clock, network, or unseeded randomness
 severity: refuse
 status: active
-classes: []
+classes:
+- library-core
+- binary-cli
+- tui-app
+- binary-service
+- concurrency-runtime
+- library-util
+- parser-codec
+- unsafe-kernel
+- cgo-bridge
+- codegen
+- embedded-tinygo
+- workspace-root
 reader: analyzer
 rationale: >
-  This law is in the §8.2 catalog but is not in the v0.1 mechanical set; the gate reports it not-evaluated until a later milestone provides a reader.
+  Tests that depend on the wall clock, live external network or unseeded global
+  randomness are nondeterministic. The non-ackable analyzer inspects
+  non-generated _test.go files only and flags three clauses: (1) live
+  non-loopback network calls (net.Dial/Listen/Lookup, net.Dialer, net.Resolver,
+  http.Get/Post/PostForm/Head and http.Client requests/Do); (2) top-level
+  math/rand and math/rand/v2 generators, rand.Seed and wall-clock seeded
+  NewSource/NewPCG; (3) time.Now/Since/Until used in a for-loop condition or a
+  deadline break/return/fail comparison inside a loop outside a
+  testing/synctest bubble (synctest.Test/Run) or a helper in an all-synctest
+  test file. The allow-list is explicit: loopback literals (127.0.0.1,
+  localhost, ::1, :0), httptest.NewServer/NewTLSServer/NewUnstartedServer URLs
+  and Listener addresses, unix/temp sockets, local net.Listen addresses and
+  dynamic local test-helper addresses; explicit deterministic seeds
+  (rand.New(rand.NewSource(const/param))), *rand.Rand methods and crypto/rand;
+  benign fixture timestamps, clock test doubles/default-clock range checks,
+  bounded time.After/NewTicker timeout guards, elapsed/log measurements and
+  elapsed/liveness upper-bound smoke assertions outside wait loops. It does not
+  duplicate G-08 (time.Sleep).
 fix: >
-  No v0.1 rewrite applies until the law's reader lands in a later milestone.
+  Replace external network calls with httptest or loopback/unix local
+  listeners, use an explicitly seeded *rand.Rand or crypto/rand instead of
+  global math/rand functions, and replace wall-clock wait loops with a
+  testing/synctest bubble or bounded timeout guards. G-31 is severity R and
+  cannot be acknowledged.
 analyzer: gotops/g-31
-fixture: testdata/laws/pending/G-31
+fixture: testdata/laws/G-31
+since: "1.2.0"

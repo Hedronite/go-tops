@@ -3,11 +3,37 @@ title: No mutex held across blocking I/O or channel operations
 severity: ack
 status: active
 classes:
+- library-core
+- binary-cli
+- tui-app
+- binary-service
 - concurrency-runtime
+- library-util
+- parser-codec
+- unsafe-kernel
+- cgo-bridge
+- codegen
+- embedded-tinygo
+- workspace-root
 reader: analyzer
 rationale: >
-  This law is in the §8.2 catalog but is not in the v0.1 mechanical set; the gate reports it not-evaluated until a later milestone provides a reader.
+  Holding a sync.Mutex or sync.RWMutex across blocking I/O or a channel
+  operation serializes unrelated requests and can deadlock cancellation.
+  The analyzer tracks Lock/Unlock and RLock/RUnlock intervals on the same
+  receiver, extends deferred unlocks to the end of the function without
+  descending into nested function literals, and reports one finding per lock
+  region at the first blocking operation: channel send/receive/range/select,
+  blocking os, *os.Root and *os.File calls, blocking io operations, actual
+  net/net/http I/O, database/sql operations, os/exec Cmd calls and time.Sleep.
+  Pure in-memory and accessor calls (bytes.Buffer, strings.Builder,
+  bytes.Reader, net/url, http.Header getters/setters and http.Request getters)
+  are excluded. A //tops:ack G-06 comment with a rationale of at least three
+  words suppresses the finding.
 fix: >
-  No v0.1 rewrite applies until the law's reader lands in a later milestone.
+  Move blocking I/O and channel operations outside the critical section, copy
+  or prepare data under the lock and release it before the call, or add
+  //tops:ack G-06 <reason> on the blocking line or the line above it naming
+  the deliberate invariant.
 analyzer: gotops/g-06
-fixture: testdata/laws/pending/G-06
+fixture: testdata/laws/G-06
+since: "1.2.0"

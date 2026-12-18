@@ -1,0 +1,43 @@
+id: G-46
+title: Filesystem paths from untrusted input are confined by os.Root or validated
+severity: ack
+status: active
+classes:
+- library-core
+- binary-cli
+- tui-app
+- binary-service
+- concurrency-runtime
+- library-util
+- parser-codec
+- unsafe-kernel
+- cgo-bridge
+- codegen
+- embedded-tinygo
+- workspace-root
+reader: analyzer
+rationale: >
+  Untrusted path segments reaching filesystem sinks can traverse out of the
+  intended root. The analyzer inspects non-test, non-generated files and
+  tracks taint from HTTP request values (URL path/query, PathValue, FormValue,
+  Header.Get, decoded payload and body fields) and archive/tar Header.Name and
+  archive/zip File.Name into os filesystem sinks (Open, OpenFile, ReadFile,
+  WriteFile, Create, CreateTemp, Mkdir, MkdirAll, Remove, RemoveAll, Rename,
+  Stat, Lstat, ReadDir, Readlink, Chmod, Chown, Truncate, Symlink, Link). It
+  also flags unconfined dynamic filepath.Join/path.Join and string
+  concatenations reaching those sinks. Methods on *os.Root and os.OpenRoot are
+  exempt as the intended confinement API. Confinement is recognized through
+  filepath.IsLocal, filepath.Rel followed by a ".." guard, filepath.Clean or
+  Abs followed by a prefix guard, sanitized base names (filepath.Base,
+  os.ReadDir DirEntry.Name, filepath.Split base), trusted-internal CLI/config/
+  repo/temp/home paths, or a //tops:ack G-46 comment with a rationale of at
+  least three words.
+fix: >
+  Resolve or verify the path under os.OpenRoot/os.Root, or check
+  filepath.IsLocal, reject filepath.Rel results starting with "..", or clean
+  and verify a prefix before calling os filesystem functions. Sanitize with a
+  base name where appropriate, or add //tops:ack G-46 <reason> on the join or
+  sink line or the line above it naming the validation.
+analyzer: gotops/g-46
+fixture: testdata/laws/G-46
+since: "1.2.0"

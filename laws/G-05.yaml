@@ -3,11 +3,35 @@ title: No unbuffered send that can strand a goroutine on early return (leak patt
 severity: ack
 status: active
 classes:
+- library-core
+- binary-cli
+- tui-app
+- binary-service
 - concurrency-runtime
+- library-util
+- parser-codec
+- unsafe-kernel
+- cgo-bridge
+- codegen
+- embedded-tinygo
+- workspace-root
 reader: analyzer
 rationale: >
-  This law is in the §8.2 catalog but is not in the v0.1 mechanical set; the gate reports it not-evaluated until a later milestone provides a reader.
+  A send on an unbuffered channel inside a goroutine blocks until a receiver is
+  ready, so an early return or a missing receiver strands the goroutine and
+  leaks it. The analyzer records unbuffered channels created with make(chan T)
+  or make(chan T, 0), follows them through local variables, assignments and
+  struct literal fields with go/types, and inspects go statements with function
+  literals. A send is exempt when its nearest enclosing select has a
+  cancellation/done receive case (<-ctx.Done() or an identifier/field named
+  done, stop, quit, cancel or shutdown) or a default clause, or when the send
+  carries a //tops:ack G-05 comment with a rationale of at least three words.
+  The analyzer skips tests and generated files.
 fix: >
-  No v0.1 rewrite applies until the law's reader lands in a later milestone.
+  Guard the send with a select that also receives from a done/cancellation
+  channel or has a default case, make the channel buffered with capacity, or
+  add //tops:ack G-05 <reason> on the send line or the line above it naming
+  why the receiver is guaranteed to be live.
 analyzer: gotops/g-05
-fixture: testdata/laws/pending/G-05
+fixture: testdata/laws/G-05
+since: "1.2.0"

@@ -25,9 +25,9 @@ func olderLedger() string {
 
 // legacyDue are the laws this release judges for binary-cli that a ledger
 // without a judged list does not hold: the legacy sixteen omit G-42, and the
-// 1.1.0 laws are new.
+// 1.1.0 and 1.2.0 laws are new.
 func legacyDue() []string {
-	return []string{"G-13", "G-15", "G-27", "G-32", "G-36", "G-39", "G-42", "G-43", "G-44"}
+	return []string{"G-05", "G-06", "G-13", "G-15", "G-27", "G-31", "G-32", "G-36", "G-39", "G-42", "G-43", "G-44", "G-45", "G-46"}
 }
 
 // judging is the fixture of a run that judges the release's laws and finds two
@@ -124,7 +124,7 @@ func TestNewLawsRefusals(t *testing.T) {
 		"a two-word reason":  {cfg: ratchetConfig(t), args: []string{"--accept-regression", "--new-laws", "--reason", "bump pin", "--owner", "me"}, code: 2, want: "at least three words"},
 		"under hard":         {cfg: goodConfig(t), args: accept, code: 1, want: "only enforce: ratchet reads"},
 		"another leg":        {cfg: ratchetConfig(t), args: accept, arch: "mips", code: 1, want: "is not the ledger build"},
-		"the law not judged": {cfg: ratchetConfig(t), judged: []string{"G-02"}, args: accept, code: 1, want: "did not judge G-13"},
+		"the law not judged": {cfg: ratchetConfig(t), judged: []string{"G-02"}, args: accept, code: 1, want: "did not judge G-05"},
 		"advisory":           {cfg: advisoryConfig(t), args: accept, code: 1, want: "enforce: advisory"},
 	} {
 		dir := repoWith(t, c.cfg, olderLedger())

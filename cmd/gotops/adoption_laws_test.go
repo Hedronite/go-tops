@@ -49,8 +49,8 @@ func TestAdoptionRecordsLawRows(t *testing.T) {
 	if led.Ledger.Laws["G-17"]["laws.go"] != 1 {
 		t.Fatalf("the first ledger has laws %v, want G-17 laws.go 1", led.Ledger.Laws)
 	}
-	if led.JudgedLaws != 28 {
-		t.Fatalf("judged_laws %d, want 28", led.JudgedLaws)
+	if led.JudgedLaws != 33 {
+		t.Fatalf("judged_laws %d, want 33", led.JudgedLaws)
 	}
 
 	// 2. Commit, and the first gate passes on the held law with no source edit.

@@ -113,7 +113,7 @@ func TestPlantedConfigsFail(t *testing.T) {
 		// laws.required: whatever the profile requires stays.
 		{name: "required removes a profile law", mut: set("laws.required", []any{"G-02"}), want: want{rule: "loosens-profile", pointer: ptr("/laws/required"), contains: "G-07"}},
 		{name: "required emptied", mut: set("laws.required", []any{}), want: want{rule: "loosens-profile", pointer: ptr("/laws/required")}},
-		{name: "required law not in the catalog", mut: func(d doc) { setPath(d, "laws.required", append(profileLaws(t), "G-99")) }, want: want{rule: "laws-required", pointer: ptr("/laws/required/25"), contains: "catalog"}},
+		{name: "required law not in the catalog", mut: func(d doc) { setPath(d, "laws.required", append(profileLaws(t), "G-99")) }, want: want{rule: "laws-required", pointer: ptr("/laws/required/30"), contains: "catalog"}},
 		{name: "required duplicate", mut: func(d doc) { setPath(d, "laws.required", append(profileLaws(t), "G-02")) }, want: want{rule: "schema", pointer: ptr("/laws/required")}},
 
 		// Exemptions: well formed and unexpired (§6.8).
@@ -314,7 +314,7 @@ func TestLaunchProfilesAgreeWithTheClassTable(t *testing.T) {
 			if want := laws.Required(class); strings.Join(p.Laws.Required, ",") != strings.Join(want, ",") {
 				t.Errorf("profile requires %v, want Required(%s) = %v", p.Laws.Required, class, want)
 			}
-			if wantLen := map[string]int{"binary-cli": 25, "binary-service": 26, "library-core": 28}[class]; len(p.Laws.Required) != wantLen {
+			if wantLen := map[string]int{"binary-cli": 30, "binary-service": 31, "library-core": 33}[class]; len(p.Laws.Required) != wantLen {
 				t.Errorf("profile requires %d laws, want %d", len(p.Laws.Required), wantLen)
 			}
 		})
@@ -395,7 +395,7 @@ func TestRequiredLawsAreJudgedAgainstTheCatalog(t *testing.T) {
 				}
 				return
 			}
-			expect(t, res.Issues, want{rule: "laws-required", pointer: ptr("/laws/required/25"), contains: tt.wantErr})
+			expect(t, res.Issues, want{rule: "laws-required", pointer: ptr("/laws/required/30"), contains: tt.wantErr})
 		})
 	}
 }

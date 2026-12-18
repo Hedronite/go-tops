@@ -61,11 +61,12 @@ func TestWrappingWithVLosesTheCause(t *testing.T) {
 
 // GO-06's harm: a nil pointer in an error interface is not a nil error.
 func TestATypedNilIsNotNil(t *testing.T) {
-	typed := func() error {
+	typed := func() any {
 		var over *OverdraftError // stays nil
 		return over
 	}
-	if typed() == nil {
+	err, ok := typed().(error)
+	if !ok || err == nil {
 		t.Fatal("a typed nil compared equal to nil")
 	}
 }

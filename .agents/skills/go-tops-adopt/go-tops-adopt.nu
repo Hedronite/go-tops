@@ -77,7 +77,7 @@ def laws-summary [path: string] {
   let r = (try { open $file } catch { return null })
   let laws = ($r.laws? | default null)
   if $laws == null { return null }
-  let catalog = ($laws.catalog? | default 44)
+  let catalog = ($laws.catalog? | default 46)
   let judged = ($laws.judged? | default 0)
   let refused = (($laws.results? | default []) | where {|x| ($x.verdict? | default "") == "refuse" } | each {|x| $x.id? | default ""})
   {

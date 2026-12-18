@@ -1,10 +1,10 @@
 # Go-TOPS gating its own repository (GO_TOPS.md §17).
 #
 # The kit self-hosts under enforce: hard (M5 G6). CI reads .go-tops/report.json
-# and fails unless every enabled layer passes, all 29 judged laws are available
-# with the 25 binary-cli required laws judged and none required_not_evaluated,
+# and fails unless every enabled layer passes, all 34 judged laws are available
+# with the 30 binary-cli required laws judged and none required_not_evaluated,
 # and summary.enforced is true (§6.7, §17).
-protocol: "1.1.0"
+protocol: "1.2.0"
 version: "0.2.1"
 module: github.com/Hedronite/go-tops
 class: binary-cli

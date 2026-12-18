@@ -163,7 +163,7 @@ func TestDriftTestCatchesEdits(t *testing.T) {
 			return strings.Replace(s, "| | 1.1.0 |\n| G-10 |", "| | 1.0.0 |\n| G-10 |", 1)
 		},
 		"added row": func(s string) string {
-			return strings.Replace(s, "| G-41 | (`binary-cli`)", "| G-45 | A new law | R | an | | 1.1.0 |\n| G-41 | (`binary-cli`)", 1)
+			return strings.Replace(s, "| G-45 | No statically typed-nil error return", "| G-47 | A new law | R | an | | 1.2.0 |\n| G-45 | No statically typed-nil error return", 1)
 		},
 	}
 	for name, edit := range edits {
@@ -177,24 +177,26 @@ func TestDriftTestCatchesEdits(t *testing.T) {
 	}
 }
 
-// §8.2 and §12.3 state the counts: 44 catalog rows, 43 active (G-03 is
-// retired), 17 targeted for v0.1, and 29 judged in Protocol 1.1.0 (the 17 ✓
-// rows plus the twelve laws added for 1.1.0). The legacy V01 count stays 17.
+// §8.2 and §12.3 state the counts: 46 catalog rows, 45 active (G-03 is
+// retired), 17 targeted for v0.1, and 34 judged in Protocol 1.2.0 (the 17 ✓
+// rows plus the twelve laws added for 1.1.0 and the five added for 1.2.0).
+// The legacy V01 count stays 17.
 func TestReleaseCounts(t *testing.T) {
 	c := Release()
-	want := Counts{Catalog: 44, Active: 43, V01: 17, Judged: 29, NotEvaluated: 14}
+	want := Counts{Catalog: 46, Active: 45, V01: 17, Judged: 34, NotEvaluated: 11}
 	if c != want {
 		t.Fatalf("Release() = %+v, want %+v", c, want)
 	}
 }
 
-// All 29 live readers are present: the 17 legacy ✓ laws and the twelve 1.1.0 laws.
+// All 34 live readers are present: the 17 legacy ✓ laws, the twelve 1.1.0 laws
+// and the five 1.2.0 laws.
 func TestLiveReadersCount(t *testing.T) {
-	if len(liveReaders) != 29 {
-		t.Fatalf("liveReaders = %d, want 29 readers", len(liveReaders))
+	if len(liveReaders) != 34 {
+		t.Fatalf("liveReaders = %d, want 34 readers", len(liveReaders))
 	}
 	for _, l := range Catalog() {
-		wantLive := l.Active() && (l.V01 || l.Since == "1.1.0")
+		wantLive := l.Active() && (l.V01 || l.Since == "1.1.0" || l.Since == "1.2.0")
 		if liveReaders[l.ID] != wantLive {
 			t.Errorf("%s: v0.1=%v since=%q live=%v, want %v", l.ID, l.V01, l.Since, liveReaders[l.ID], wantLive)
 		}
@@ -224,7 +226,7 @@ func ids(ls []Law) []string {
 }
 
 // config/gate-report.example.json is the protocol's own worked report for
-// binary-cli: its 20 results are the laws that apply to the class.
+// binary-cli: its 32 results are the laws that apply to the class.
 func TestApplicableBinaryCLIMatchesExampleReport(t *testing.T) {
 	b, err := os.ReadFile(filepath.Join(repoRoot, "config", "gate-report.example.json"))
 	if err != nil {
@@ -272,11 +274,11 @@ func TestApplicableExtraLawsByClass(t *testing.T) {
 		has   []string
 		not   []string
 	}{
-		"binary-service":      {count: 27, has: []string{"G-13", "G-15", "G-19", "G-20", "G-27", "G-32", "G-36", "G-39", "G-42", "G-43", "G-44"}, not: []string{"G-41", "G-21"}},
-		"library-core":        {count: 30, has: []string{"G-13", "G-15", "G-21", "G-22", "G-23", "G-24", "G-27", "G-32", "G-36", "G-39", "G-44"}, not: []string{"G-41", "G-20"}},
-		"tui-app":             {count: 27, has: []string{"G-10", "G-13", "G-15", "G-27", "G-32", "G-36", "G-39", "G-44"}, not: []string{"G-41"}},
-		"concurrency-runtime": {count: 31, has: []string{"G-01", "G-09", "G-13", "G-15", "G-27", "G-32", "G-36", "G-39", "G-42", "G-44"}, not: []string{"G-03"}},
-		"parser-codec":        {count: 27, has: []string{"G-13", "G-15", "G-27", "G-29", "G-32", "G-36", "G-39", "G-42", "G-43", "G-44"}, not: []string{"G-10", "G-41"}},
+		"binary-service":      {count: 32, has: []string{"G-05", "G-06", "G-13", "G-15", "G-19", "G-20", "G-27", "G-31", "G-32", "G-36", "G-39", "G-42", "G-43", "G-44", "G-45", "G-46"}, not: []string{"G-41", "G-21"}},
+		"library-core":        {count: 35, has: []string{"G-05", "G-06", "G-13", "G-15", "G-21", "G-22", "G-23", "G-24", "G-27", "G-31", "G-32", "G-36", "G-39", "G-44", "G-45", "G-46"}, not: []string{"G-41", "G-20"}},
+		"tui-app":             {count: 32, has: []string{"G-05", "G-06", "G-10", "G-13", "G-15", "G-27", "G-31", "G-32", "G-36", "G-39", "G-44", "G-45", "G-46"}, not: []string{"G-41"}},
+		"concurrency-runtime": {count: 34, has: []string{"G-01", "G-05", "G-06", "G-09", "G-13", "G-15", "G-27", "G-31", "G-32", "G-36", "G-39", "G-42", "G-44", "G-45", "G-46"}, not: []string{"G-03"}},
+		"parser-codec":        {count: 32, has: []string{"G-05", "G-06", "G-13", "G-15", "G-27", "G-29", "G-31", "G-32", "G-36", "G-39", "G-42", "G-43", "G-44", "G-45", "G-46"}, not: []string{"G-10", "G-41"}},
 	}
 	for class, c := range cases {
 		got := Applicable(class)
@@ -304,7 +306,7 @@ func TestApplicableExtraLawsByClass(t *testing.T) {
 // (§5.3): Applicable(class) && judged && tier <= 1. A profile cannot require a
 // law the class lacks, and a class-scoped law stays off the other classes.
 func TestProfilesRequireTheClassLaws(t *testing.T) {
-	wantLen := map[string]int{"binary-cli": 25, "binary-service": 26, "library-core": 28}
+	wantLen := map[string]int{"binary-cli": 30, "binary-service": 31, "library-core": 33}
 	for _, class := range []string{"binary-cli", "binary-service", "library-core"} {
 		b, err := os.ReadFile(filepath.Join(repoRoot, "profiles", class+".yaml"))
 		if err != nil {
@@ -340,7 +342,7 @@ func TestProfilesRequireTheClassLaws(t *testing.T) {
 }
 
 // Required is per class: every class of the schema takes the 17 legacy ✓ laws
-// plus the 1.1.0 laws that apply to it; laws that are not live, not applicable,
+// plus the 1.1.0 and 1.2.0 laws that apply to it; laws that are not live, not applicable,
 // retired or above tier 1 are excluded.
 func TestRequiredIsPerClassAndJudgedAtTierOneOrBelow(t *testing.T) {
 	var v01 []string

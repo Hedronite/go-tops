@@ -1,0 +1,37 @@
+id: G-45
+title: No statically typed-nil error return
+severity: refuse
+status: active
+classes:
+- library-core
+- binary-cli
+- tui-app
+- binary-service
+- concurrency-runtime
+- library-util
+- parser-codec
+- unsafe-kernel
+- cgo-bridge
+- codegen
+- embedded-tinygo
+- workspace-root
+reader: analyzer
+rationale: >
+  Returning a concrete typed-nil value as an error produces a non-nil error
+  interface wrapping a nil pointer, so callers checking err != nil take the
+  failure path while dereferencing the error can panic. The non-ackable
+  analyzer inspects functions, methods and function literals whose last result
+  is builtin error (or an identical interface) in non-generated files including
+  tests. It flags concrete typed-nil conversions ((*T)(nil)/(T)(nil)), zero or
+  assigned-nil concrete pointer/nilable error locals returned without a
+  guaranteed non-nil assignment, and interface error locals assigned a
+  typed-nil concrete conversion or zero local. It does not flag &T{}, new(T),
+  non-nil composite literals, sentinel values, value-type errors such as
+  syscall.Errno, or constructor calls returning concrete error pointers.
+fix: >
+  Return an untyped nil error for success, return a non-nil value or
+  constructor result, or keep the concrete nilability check before converting
+  to error. G-45 is severity R and cannot be acknowledged.
+analyzer: gotops/g-45
+fixture: testdata/laws/G-45
+since: "1.2.0"

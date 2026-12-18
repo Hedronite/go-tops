@@ -330,25 +330,25 @@ func TestBaseDefaultsToOriginMain(t *testing.T) {
 	}
 }
 
-// The laws block states the catalog and the class counts (§12.3): 44 catalog
-// rows, 29 judged in Protocol 1.1.0, 25 required for binary-cli.
+// The laws block states the catalog and the class counts (§12.3): 46 catalog
+// rows, 34 judged in Protocol 1.2.0, 30 required for binary-cli.
 func TestLawsBlockCounts(t *testing.T) {
 	r := mustRun(t, cfg(), opts(), deps(gateLayers(nil, nil)))
 	l := r.Report.Laws
-	if l.Catalog != 44 || l.Judged != 29 || l.NotEvaluated != 14 {
+	if l.Catalog != 46 || l.Judged != 34 || l.NotEvaluated != 11 {
 		t.Errorf("release counts %+v", l)
 	}
-	if l.Applicable != 27 || l.ApplicableJudged != 25 || l.Required != 25 || l.RequiredNotEvaluated != 0 {
+	if l.Applicable != 32 || l.ApplicableJudged != 30 || l.Required != 30 || l.RequiredNotEvaluated != 0 {
 		t.Errorf("class counts %+v", l)
 	}
 	by := l.NotEvaluatedByReason
 	if by.NoReader+by.ConfigOff+by.InputMissing != l.Applicable-l.ApplicableJudged {
 		t.Errorf("by reason %+v does not sum to applicable minus judged", by)
 	}
-	if len(l.Results) != 27 {
+	if len(l.Results) != 32 {
 		t.Errorf("%d results", len(l.Results))
 	}
-	wired := map[string]bool{"G-02": true, "G-07": true, "G-08": true, "G-11": true, "G-12": true, "G-13": true, "G-15": true, "G-16": true, "G-17": true, "G-18": true, "G-19": true, "G-25": true, "G-26": true, "G-27": true, "G-32": true, "G-33": true, "G-34": true, "G-36": true, "G-37": true, "G-38": true, "G-39": true, "G-40": true, "G-42": true, "G-43": true, "G-44": true}
+	wired := map[string]bool{"G-02": true, "G-05": true, "G-06": true, "G-07": true, "G-08": true, "G-11": true, "G-12": true, "G-13": true, "G-15": true, "G-16": true, "G-17": true, "G-18": true, "G-19": true, "G-25": true, "G-26": true, "G-27": true, "G-31": true, "G-32": true, "G-33": true, "G-34": true, "G-36": true, "G-37": true, "G-38": true, "G-39": true, "G-40": true, "G-42": true, "G-43": true, "G-44": true, "G-45": true, "G-46": true}
 	for _, res := range l.Results {
 		if wired[res.ID] && res.Verdict != "allow" {
 			t.Errorf("%s is %s, want allow from release readers", res.ID, res.Verdict)
