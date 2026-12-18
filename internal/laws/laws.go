@@ -107,12 +107,13 @@ func Lookup(id string) (Law, bool) {
 
 // liveReaders holds the laws that have a reader in this release.
 var liveReaders = map[string]bool{
-	"G-02": true, "G-07": true, "G-08": true, "G-11": true, "G-12": true,
-	"G-13": true, "G-15": true, "G-16": true, "G-17": true, "G-18": true,
-	"G-19": true, "G-20": true, "G-21": true, "G-23": true, "G-24": true,
-	"G-25": true, "G-26": true, "G-27": true, "G-32": true, "G-33": true,
-	"G-34": true, "G-36": true, "G-37": true, "G-38": true, "G-39": true,
-	"G-40": true, "G-42": true, "G-43": true, "G-44": true,
+	"G-02": true, "G-05": true, "G-06": true, "G-07": true, "G-08": true,
+	"G-11": true, "G-12": true, "G-13": true, "G-15": true, "G-16": true,
+	"G-17": true, "G-18": true, "G-19": true, "G-20": true, "G-21": true,
+	"G-23": true, "G-24": true, "G-25": true, "G-26": true, "G-27": true,
+	"G-31": true, "G-32": true, "G-33": true, "G-34": true, "G-36": true,
+	"G-37": true, "G-38": true, "G-39": true, "G-40": true, "G-42": true,
+	"G-43": true, "G-44": true, "G-45": true, "G-46": true,
 }
 
 // Live reports whether id has a reader implemented in this release.

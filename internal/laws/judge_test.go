@@ -19,10 +19,10 @@ func byID(rs []Result) map[string]Result {
 // Without lint-laws.json, tool laws are input_missing; analyzers stay no_reader.
 func TestJudgeToolLawsNeedLintPass(t *testing.T) {
 	rs := Judge(Input{Evidence: Evidence{}, Class: "binary-cli", MaxTier: 1, InRange: true, Reached: true, Required: cliRequired})
-	if len(rs) != 27 {
-		t.Fatalf("%d results, want the 27 laws that apply to binary-cli", len(rs))
+	if len(rs) != 32 {
+		t.Fatalf("%d results, want the 32 laws that apply to binary-cli", len(rs))
 	}
-	analyzer := map[string]bool{"G-08": true, "G-13": true, "G-15": true, "G-17": true, "G-19": true, "G-25": true, "G-26": true, "G-27": true, "G-32": true, "G-33": true, "G-38": true, "G-39": true, "G-42": true, "G-43": true, "G-44": true}
+	analyzer := map[string]bool{"G-05": true, "G-06": true, "G-08": true, "G-13": true, "G-15": true, "G-17": true, "G-19": true, "G-25": true, "G-26": true, "G-27": true, "G-31": true, "G-32": true, "G-33": true, "G-38": true, "G-39": true, "G-42": true, "G-43": true, "G-44": true, "G-45": true, "G-46": true}
 	for _, r := range rs {
 		if r.OutOfRange {
 			continue
@@ -56,7 +56,7 @@ func TestJudgeMaxTierZero(t *testing.T) {
 			t.Errorf("%s = %+v, want out of range / input_missing", id, r)
 		}
 	}
-	for _, id := range []string{"G-08", "G-13", "G-15", "G-17", "G-19", "G-25", "G-26", "G-27", "G-32", "G-33", "G-38", "G-39", "G-43", "G-44"} {
+	for _, id := range []string{"G-05", "G-06", "G-08", "G-13", "G-15", "G-17", "G-19", "G-25", "G-26", "G-27", "G-31", "G-32", "G-33", "G-38", "G-39", "G-43", "G-44", "G-45", "G-46"} {
 		if r := m[id]; r.OutOfRange || r.Verdict != Allow {
 			t.Errorf("%s = %+v, want in range / allow with clean analyzers", id, r)
 		}

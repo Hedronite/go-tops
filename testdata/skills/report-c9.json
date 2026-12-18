@@ -1,5 +1,5 @@
 {
-  "protocol": "1.1.0",
+  "protocol": "1.2.0",
   "tool_version": "0.0.0-dev",
   "module": "github.com/example/fx",
   "class": "binary-cli",
@@ -131,25 +131,39 @@
     }
   ],
   "laws": {
-    "catalog": 44,
+    "catalog": 46,
     "judged": 0,
-    "not_evaluated": 43,
-    "applicable": 19,
+    "not_evaluated": 45,
+    "applicable": 32,
     "applicable_judged": 0,
-    "required": 16,
-    "required_not_evaluated": 16,
+    "required": 30,
+    "required_not_evaluated": 30,
     "not_evaluated_by_reason": {
-      "no_reader": 19,
+      "no_reader": 31,
       "config_off": 0,
-      "input_missing": 0
+      "input_missing": 1
     },
-    "out_of_range": [],
+    "out_of_range": [
+      "G-35"
+    ],
     "results": [
       {
         "id": "G-02",
         "verdict": "not-evaluated",
         "reason": "no_reader",
         "reader": "tool"
+      },
+      {
+        "id": "G-05",
+        "verdict": "not-evaluated",
+        "reason": "no_reader",
+        "reader": "analyzer"
+      },
+      {
+        "id": "G-06",
+        "verdict": "not-evaluated",
+        "reason": "no_reader",
+        "reader": "analyzer"
       },
       {
         "id": "G-07",
@@ -174,6 +188,18 @@
         "verdict": "not-evaluated",
         "reason": "no_reader",
         "reader": "tool"
+      },
+      {
+        "id": "G-13",
+        "verdict": "not-evaluated",
+        "reason": "no_reader",
+        "reader": "analyzer"
+      },
+      {
+        "id": "G-15",
+        "verdict": "not-evaluated",
+        "reason": "no_reader",
+        "reader": "analyzer"
       },
       {
         "id": "G-16",
@@ -212,6 +238,24 @@
         "reader": "analyzer"
       },
       {
+        "id": "G-27",
+        "verdict": "not-evaluated",
+        "reason": "no_reader",
+        "reader": "analyzer"
+      },
+      {
+        "id": "G-31",
+        "verdict": "not-evaluated",
+        "reason": "no_reader",
+        "reader": "analyzer"
+      },
+      {
+        "id": "G-32",
+        "verdict": "not-evaluated",
+        "reason": "no_reader",
+        "reader": "analyzer"
+      },
+      {
         "id": "G-33",
         "verdict": "not-evaluated",
         "reason": "no_reader",
@@ -224,6 +268,18 @@
         "reader": "tool"
       },
       {
+        "id": "G-35",
+        "verdict": "not-evaluated",
+        "reason": "input_missing",
+        "reader": "tool"
+      },
+      {
+        "id": "G-36",
+        "verdict": "not-evaluated",
+        "reason": "no_reader",
+        "reader": "tool"
+      },
+      {
         "id": "G-37",
         "verdict": "not-evaluated",
         "reason": "no_reader",
@@ -231,6 +287,12 @@
       },
       {
         "id": "G-38",
+        "verdict": "not-evaluated",
+        "reason": "no_reader",
+        "reader": "analyzer"
+      },
+      {
+        "id": "G-39",
         "verdict": "not-evaluated",
         "reason": "no_reader",
         "reader": "analyzer"
@@ -255,6 +317,24 @@
       },
       {
         "id": "G-43",
+        "verdict": "not-evaluated",
+        "reason": "no_reader",
+        "reader": "analyzer"
+      },
+      {
+        "id": "G-44",
+        "verdict": "not-evaluated",
+        "reason": "no_reader",
+        "reader": "analyzer"
+      },
+      {
+        "id": "G-45",
+        "verdict": "not-evaluated",
+        "reason": "no_reader",
+        "reader": "analyzer"
+      },
+      {
+        "id": "G-46",
         "verdict": "not-evaluated",
         "reason": "no_reader",
         "reader": "analyzer"

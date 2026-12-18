@@ -182,7 +182,7 @@ jobs:
       #   - summary.outcome is `pass` and summary.enforced is true;
       #   - hygiene, tests, coverage and crap are `pass`;
       #   - mutation is `pass` or `vacuous` (never `skip`);
-      #   - laws.judged is 29, laws.required is 25 for binary-cli, laws.required_not_evaluated is 0, and the laws layer passes;
+      #   - laws.judged is 34, laws.required is 30 for binary-cli, laws.required_not_evaluated is 0, and the laws layer passes;
       #   - every enabled layer in range ran.
       # To plant a failure locally, change .go-tops/report.json and run this step's
       # script from the repository root.
@@ -209,22 +209,22 @@ jobs:
                 | layer($id) as $l
                 | select($l == null or ($l.outcome != "pass" and $l.outcome != "vacuous"))
                 | "\($id): outcome \($l.outcome // "absent"), want pass or vacuous" ),
-              ( select((.laws.judged // 0) != 29)
-                | "laws: judged \(.laws.judged // 0), want 29" ),
-              ( select((.laws.required // 0) != 25)
-                | "laws: required \(.laws.required // 0), want 25" ),
+              ( select((.laws.judged // 0) != 34)
+                | "laws: judged \(.laws.judged // 0), want 34" ),
+              ( select((.laws.required // 0) != 30)
+                | "laws: required \(.laws.required // 0), want 30" ),
               ( select(.laws.required_not_evaluated != 0)
                 | "laws: required_not_evaluated \(.laws.required_not_evaluated), want 0 (G3)" ),
               ( (.laws.results // [])[] as $r
-                | select( ($r.id | test("^G-(02|07|08|11|12|13|15|16|17|18|19|25|26|27|32|33|34|36|37|38|39|40|42|43|44)$"))
+                | select( ($r.id | test("^G-(02|05|06|07|08|11|12|13|15|16|17|18|19|25|26|27|31|32|33|34|36|37|38|39|40|42|43|44|45|46)$"))
                   and (($r.verdict | IN("allow","refuse")) | not) )
                 | "law \($r.id): \($r.verdict) \($r.reason // ""), want allow or refuse (G3)" ),
               ( (.laws.results // [])[] as $r
-                | select( ($r.id | test("^G-(02|07|08|11|12|13|15|16|17|18|19|25|26|27|32|33|34|36|37|38|39|40|42|43|44)$"))
+                | select( ($r.id | test("^G-(02|05|06|07|08|11|12|13|15|16|17|18|19|25|26|27|31|32|33|34|36|37|38|39|40|42|43|44|45|46)$"))
                   and ($r.reason // "") == "no_reader" )
                 | "law \($r.id): still no_reader, want a tier-1 judgment (G3)" ),
               ( (.laws.results // [])[] as $r
-                | select( ($r.id | test("^G-(02|07|08|11|12|13|15|16|17|18|19|25|26|27|32|33|34|36|37|38|39|40|42|43|44)$"))
+                | select( ($r.id | test("^G-(02|05|06|07|08|11|12|13|15|16|17|18|19|25|26|27|31|32|33|34|36|37|38|39|40|42|43|44|45|46)$"))
                   and ($r.verdict == "refuse") )
                 | "law \($r.id): verdict refuse (G5, §11)" ),
               ( select((.summary.failed // []) | index("laws"))
@@ -243,7 +243,7 @@ jobs:
   # excerpt from it. It runs the kit's gate, built from this checkout, inside the
   # module, and holds it to the kit's bar under enforce: hard (GO_TOPS.md §17):
   # hygiene, tests, coverage and crap `pass`, mutation `pass` or `vacuous`,
-  # laws.judged 29, laws.required 28, required_not_evaluated 0, and every
+  # laws.judged 34, laws.required 33, required_not_evaluated 0, and every
   # library-core tier-1 law allowed. The lintproof test runs golangci-lint,
   # so the linter is installed first.
   poire-go:
@@ -326,18 +326,18 @@ jobs:
                 | layer($id) as $l
                 | select($l == null or ($l.outcome != "pass" and $l.outcome != "vacuous"))
                 | "\($id): outcome \($l.outcome // "absent"), want pass or vacuous" ),
-              ( select((.laws.judged // 0) != 29)
-                | "laws: judged \(.laws.judged // 0), want 29" ),
-              ( select((.laws.required // 0) != 28)
-                | "laws: required \(.laws.required // 0), want 28" ),
+              ( select((.laws.judged // 0) != 34)
+                | "laws: judged \(.laws.judged // 0), want 34" ),
+              ( select((.laws.required // 0) != 33)
+                | "laws: required \(.laws.required // 0), want 33" ),
               ( select(.laws.required_not_evaluated != 0)
                 | "laws: required_not_evaluated \(.laws.required_not_evaluated), want 0" ),
               ( (.laws.results // [])[] as $r
-                | select( ($r.id | test("^G-(02|07|08|11|12|13|15|16|17|18|19|21|23|24|25|26|27|32|33|34|36|37|38|39|40|42|43|44)$"))
+                | select( ($r.id | test("^G-(02|05|06|07|08|11|12|13|15|16|17|18|19|21|23|24|25|26|27|31|32|33|34|36|37|38|39|40|42|43|44|45|46)$"))
                   and (($r.verdict | IN("allow","refuse")) | not) )
                 | "law \($r.id): \($r.verdict) \($r.reason // ""), want allow or refuse" ),
               ( (.laws.results // [])[] as $r
-                | select( ($r.id | test("^G-(02|07|08|11|12|13|15|16|17|18|19|21|23|24|25|26|27|32|33|34|36|37|38|39|40|42|43|44)$"))
+                | select( ($r.id | test("^G-(02|05|06|07|08|11|12|13|15|16|17|18|19|21|23|24|25|26|27|31|32|33|34|36|37|38|39|40|42|43|44|45|46)$"))
                   and ($r.verdict == "refuse") )
                 | "law \($r.id): verdict refuse" ),
               ( select((.summary.failed // []) | index("laws"))

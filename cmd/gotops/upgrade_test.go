@@ -126,7 +126,7 @@ func TestUpgradeRequiresExistingConfig(t *testing.T) {
 func TestUpgradeCLIDryRunApplyIdempotenceAndProtocolLine(t *testing.T) {
 	dir := upgradeFixture(t, "service-a")
 	origYAML := readCmdFile(t, dir, "go-tops.yaml")
-	oldYAML := strings.Replace(origYAML, `protocol: "1.1.0"`, `protocol: "1.0.0"`, 1)
+	oldYAML := strings.Replace(origYAML, `protocol: "1.2.0"`, `protocol: "1.0.0"`, 1)
 	writeCmdFile(t, dir, "go-tops.yaml", oldYAML)
 	origCO := readCmdFile(t, dir, ".github/CODEOWNERS")
 	before := cmdTree(t, dir)
@@ -143,7 +143,7 @@ func TestUpgradeCLIDryRunApplyIdempotenceAndProtocolLine(t *testing.T) {
 	if code != 0 || !strings.Contains(stdout, "wrote go-tops.yaml") {
 		t.Fatalf("upgrade: exit %d out %q err %q", code, stdout, stderr)
 	}
-	wantYAML := strings.Replace(origYAML, `protocol: "1.1.0"`, `protocol: "`+protocolID+`"`, 1)
+	wantYAML := strings.Replace(origYAML, `protocol: "1.2.0"`, `protocol: "`+protocolID+`"`, 1)
 	if got := readCmdFile(t, dir, "go-tops.yaml"); got != wantYAML {
 		t.Errorf("only the protocol line must change:\n%s\n---\n%s", wantYAML, got)
 	}
@@ -205,7 +205,7 @@ func TestInitForceIsNonDestructiveAndResetRepoOwnedReplaces(t *testing.T) {
 	if code != 0 {
 		t.Fatalf("init: exit %d out %q err %q", code, stdout, stderr)
 	}
-	const customYAML = "# repo-owned\nprotocol: \"1.1.0\"\ncustom: true\n"
+	const customYAML = "# repo-owned\nprotocol: \"1.2.0\"\ncustom: true\n"
 	const customCO = "# custom owners\n/go-tops.yaml @example-owner\n"
 	writeCmdFile(t, dir, "go-tops.yaml", customYAML)
 	writeCmdFile(t, dir, ".github/CODEOWNERS", customCO)
