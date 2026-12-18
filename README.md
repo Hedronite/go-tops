@@ -37,14 +37,14 @@ Go-TOPS (Go Testing and Optimization Protocol Suite) is a protocol: a written sp
 
 It is for authors of Go libraries and binaries, and for the people who own their CI, who want one gate order: hygiene, tests, coverage, CRAP and mutation on the changed lines, then the **laws** layer (34 of 46 laws judged at tier 1 today), with allocation budgets where a repository declares them; and at tier 2, on a schedule, timed fuzzing, stress, benchmark regression and whole-module mutation. A legacy repository can adopt it under `ratchet`, where a debt ledger holds the line and counts only fall.
 
-The package is **0.2.1** (tag `v0.2.1`). Three public repositories, [`vigil`](https://github.com/Hedronite/vigil), [`simplex`](https://github.com/Hedronite/simplex) and [`augur`](https://github.com/Hedronite/augur), run the gate and the deep job beside their own CI under `ratchet`, pinned to the Protocol 1.0.0 kit until their v0.2.0 cutover.
+The package is **0.3.0** (tag `v0.3.0`). Three public repositories, [`vigil`](https://github.com/Hedronite/vigil), [`simplex`](https://github.com/Hedronite/simplex) and [`augur`](https://github.com/Hedronite/augur), run the gate and the deep job beside their own CI under `ratchet`.
 
 ## Pins
 
 | Plane | Pin | Where |
 | --- | --- | --- |
 | Protocol | 1.2.0 | [`GO_TOPS.md`](GO_TOPS.md), [`go-tops.yaml`](go-tops.yaml), [`go-tops.lock`](go-tops.lock), and the schema `protocol` constants |
-| Package | 0.2.1 (tag `v0.2.1`) | `gotops version`; the release links `0.2.1` at link time and reports Protocol 1.2.0 |
+| Package | 0.3.0 (tag `v0.3.0`) | `gotops version`; the release links `0.3.0` at link time and reports Protocol 1.2.0 |
 | Language floor | Go 1.26 | [`go.mod`](go.mod) and `toolchain.go_floor` in [`go-tops.yaml`](go-tops.yaml) |
 | Toolchain | go1.27.5 | [`go-tops.lock`](go-tops.lock) |
 | Pinned tools | golangci-lint 2.15.0, gitleaks v8.30.1 | [`go-tops.lock`](go-tops.lock) |
@@ -111,7 +111,11 @@ Write the oracle from the contract, then the smallest production code that meets
 
 ## Status
 
-Protocol **1.2.0**. Package **0.2.1** (tag `v0.2.1`).
+Protocol **1.2.0**. Package **0.3.0** (tag `v0.3.0`).
+
+**v0.3.0 is the Protocol 1.2.0 release.** The kit gates itself **`hard`** at tier 1 (34 of 46 laws judged, 0 exemptions) and its deep job runs tier 2. Tier 3 release layers, SARIF/JUnit reports, GoReleaser archives, the Homebrew tap and a Nix flake are in place. The law catalog is `G-01`–`G-46` (45 active, 1 retired, 11 not-evaluated); Protocol 1.2.0 activates G-05, G-06, G-31, G-45 and G-46, and `G-36` uses the pinned gitleaks v8.30.1 binary over the whole module redacted with no `testdata/` exclusion. `laws.required` is 30 for `binary-cli`, 31 for `binary-service` and 33 for `library-core`. `gotops upgrade` refreshes the drop-in files while preserving repo-owned `go-tops.yaml` and `CODEOWNERS`, and `init --owner` requires an explicit owner.
+
+The v0.3.0 kit merges are G1 `37c25f37` (PR #88: `gotops upgrade`, non-destructive `init --force`, bare-org refusal, multi-version `judgedSince`), G2 `a21b35e2` (PR #89: G-06 mutex across direct blocking I/O and channel operations), G3 `681a2bd4` (PR #90: G-05 unbuffered channel send strand), G4 `9ad0d05e` (PR #91: G-31 test determinism R core), G5 `76f61b21` (PR #92: G-45 typed-nil error R and G-46 os.Root/path containment A) and G6 `4f3699ab` (PR #93: Protocol 1.2.0 freeze, law metadata, goldens, docs, count and CI anchors). Main `4f3699ab` has green `ci` (50240994890), docs (50240994918) and deep (50241033876).
 
 **v0.2.1 is a patch release on Protocol 1.1.0.** It filters law refusal counts and law-pass findings to `laws.Applicable(class)` before the baseline ledger and the ratchet read them, so non-applicable class laws (for example `library-core` `G-21`, `G-23` and `G-24` on a `binary-service` repository) no longer become ratchet rows. Protocol, schemas, profiles and the law catalog are unchanged.
 
@@ -132,11 +136,13 @@ The three adopters are pinned to Protocol 1.0.0 (`v0.0.0-20261207162932-0b4c15b5
 | **M6** deep layers, second and third adopters (done) | The leak law G-42; fuzz, stress, benchmark and allocation layers; whole-module mutation, the survivor ledger and the deep job; `simplex` and `augur` adopted; the threshold review |
 | **M7** release tier and 1.0 (done) | Tier 3, SARIF/JUnit, distribution through `go tool`, binaries, Homebrew and Nix; law IDs frozen, Protocol 1.0.0 declared; all three adopters re-pinned |
 | **v0.2.0** Laws v0.2 and Protocol 1.1.0 (done) | Twelve newly judged laws (twenty-nine judged rows of the then-44 catalog), per-class `laws.required` (25/26/28), `G-44` GO-23 fan-out, `G-36` via pinned gitleaks v8.30.1, Protocol 1.1.0 freeze, docs count anchors and the v0.2.0 release |
+| **v0.3.0** Upgrade DX and Protocol 1.2.0 (done) | Five newly judged laws (34 of 46 laws judged), per-class `laws.required` (30/31/33), `gotops upgrade`, non-destructive `init --force`, `G-45`/`G-46`, Protocol 1.2.0 freeze and the v0.3.0 release |
 
-### After v0.2.0
+### After v0.3.0
 
-Future work, not part of the v0.2.0 release:
+Future work, not part of the v0.3.0 release:
 
+- Cut over the public adopters to `v0.3.0` and Protocol 1.2.0 with `gotops upgrade`.
 - Judge the remaining not-evaluated catalog laws in `G-01`–`G-46`.
 - Sync the shared `tops-core` definitions when the build-room spec lands.
 - Recalibrate the `library-core` cap once a real Go library adopter exists.
