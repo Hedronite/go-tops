@@ -16,7 +16,7 @@ import (
 //	active   rows not retired
 //	v01      rows whose v0.1 cell is exactly "✓" and that are not retired
 //	judged   active laws with a live reader in this release: the ✓ rows plus
-//	         active rows whose Since is 1.1.0 (protocol 1.1.0 activation)
+//	         active rows whose Since is a release in judgedSince
 //	notEval  active - judged: the laws a report lists as not-evaluated
 //
 // A row is retired when its Law cell, after leading "~", "*" and spaces,
@@ -26,8 +26,9 @@ type catalog struct {
 	Catalog, Active, V01, Judged, Retired int
 }
 
-// judgedSince is the protocol version whose new rows are judged by the release.
-const judgedSince = "1.1.0"
+// judgedSince is the set of protocol versions whose new rows are judged by
+// the release. Protocol 1.2.0 adds five laws on top of 1.1.0.
+var judgedSince = map[string]bool{"1.1.0": true, "1.2.0": true}
 
 // notEvaluated is the "not_evaluated" figure of a report: active laws that
 // are not judged in this release. Retired rows are in neither term.
@@ -89,7 +90,7 @@ func parseCatalog(f *mdFile) (catalog, []finding) {
 		if sinceCol >= 0 && sinceCol < len(cells) {
 			since = cells[sinceCol]
 		}
-		if cells[v01Col] == "✓" || since == judgedSince {
+		if cells[v01Col] == "✓" || judgedSince[since] {
 			c.Judged++
 		}
 	}

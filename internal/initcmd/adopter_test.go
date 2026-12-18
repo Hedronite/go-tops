@@ -243,19 +243,28 @@ func TestAGoLineAboveThePinnedToolchainIsRefused(t *testing.T) {
 	}
 }
 
-// F8: a CODEOWNERS owner taken from the module path may be a bare organisation.
-func TestOwnerFromTheModulePathIsFlaggedAndAnExplicitOwnerIsNot(t *testing.T) {
+// F8: a CODEOWNERS owner is never derived from the module path, because that
+// emits a bare organisation; init requires --owner and never writes a file.
+func TestOwnerIsRequiredAndNeverDerivedFromTheModulePath(t *testing.T) {
 	dir := newModule(t, "github.com/Acme/demo", "1.26")
-	_, out, _ := run(opts(dir, "binary-cli"))
-	if !strings.Contains(out, "@Acme") || !strings.Contains(out, "organisation") || !strings.Contains(out, "--owner") || !strings.Contains(out, "codeowners/errors?ref=<branch>") {
-		t.Errorf("a derived owner is not flagged:\n%s", out)
+	o := opts(dir, "binary-cli")
+	o.Owner = ""
+	code, out, errs := run(o)
+	if code != ExitRefused || !strings.Contains(errs, "organisation") || !strings.Contains(errs, "--owner") {
+		t.Fatalf("exit %d, want %d naming --owner and organisation; out %q err %q", code, ExitRefused, out, errs)
+	}
+	if got := listing(t, dir); len(got) != 1 || got[0] != "go.mod" {
+		t.Fatalf("a refusal wrote files: %v", got)
 	}
 	dir = newModule(t, "github.com/Acme/demo", "1.26")
-	o := opts(dir, "binary-cli")
+	o = opts(dir, "binary-cli")
 	o.Owner = "@Acme/platform"
 	_, out, _ = run(o)
 	if strings.Contains(out, "organisation") {
 		t.Errorf("an explicit owner is flagged:\n%s", out)
+	}
+	if !strings.Contains(read(t, dir, ".github/CODEOWNERS"), "@Acme/platform") {
+		t.Error("CODEOWNERS lacks the explicit team owner")
 	}
 }
 

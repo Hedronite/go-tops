@@ -54,7 +54,7 @@ func read(t *testing.T, dir, rel string) string {
 }
 
 func opts(dir, class string) Options {
-	return Options{Class: class, Dir: dir, Offline: true, Assets: os.DirFS(repoRoot), KitVersion: "v0.1.0"}
+	return Options{Class: class, Dir: dir, Owner: "@acme", Offline: true, Assets: os.DirFS(repoRoot), KitVersion: "v0.1.0"}
 }
 
 // printer collects what init prints.
@@ -285,8 +285,22 @@ func TestExistingFilesAreRefusedWithoutForce(t *testing.T) {
 			}
 			force := opts(dir, "binary-cli")
 			force.Force = true
-			if code, _, errs := run(force); code != ExitOK || read(t, dir, victim) == "mine\n" {
-				t.Fatalf("--force must overwrite: exit %d\n%s", code, errs)
+			kept := victim == "go-tops.yaml" || victim == ".github/CODEOWNERS"
+			code, out, errs := run(force)
+			if code != ExitOK {
+				t.Fatalf("--force: exit %d\n%s%s", code, out, errs)
+			}
+			if kept {
+				if read(t, dir, victim) != "mine\n" || !strings.Contains(out, "kept "+victim) {
+					t.Fatalf("--force must keep repo-owned %s and say so:\n%s", victim, out)
+				}
+				reset := opts(dir, "binary-cli")
+				reset.Force, reset.ResetRepoOwned = true, true
+				if code, _, errs := run(reset); code != ExitOK || read(t, dir, victim) == "mine\n" {
+					t.Fatalf("--reset-repo-owned must overwrite %s: exit %d\n%s", victim, code, errs)
+				}
+			} else if read(t, dir, victim) == "mine\n" {
+				t.Fatalf("--force must overwrite %s:\n%s", victim, out)
 			}
 		})
 	}
@@ -314,7 +328,8 @@ func TestUsageAndInputRefusals(t *testing.T) {
 		{"unknown-class", "github.com/acme/demo", "1.26", func(o *Options) { o.Class = "web-app" }, "no profile"},
 		{"go-line-below-floor", "github.com/acme/demo", "1.25", nil, "protocol floor"},
 		{"go-line-above-pin", "github.com/acme/demo", "1.28", nil, "above the pinned toolchain"},
-		{"no-owner-off-github", "example.com/acme/demo", "1.26", nil, "--owner"},
+		{"no-owner-off-github", "example.com/acme/demo", "1.26", func(o *Options) { o.Owner = "" }, "--owner"},
+		{"no-owner-on-github", "github.com/Acme/demo", "1.26", func(o *Options) { o.Owner = "" }, "--owner"},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -347,6 +362,17 @@ func TestUsageAndInputRefusals(t *testing.T) {
 		}
 		if !strings.Contains(read(t, dir, ".github/CODEOWNERS"), "/go-tops.lock") || !strings.Contains(read(t, dir, ".github/CODEOWNERS"), "@platform") {
 			t.Error("the CODEOWNERS fragment lacks the owner")
+		}
+	})
+	t.Run("owner-normalizes-at-prefix", func(t *testing.T) {
+		dir := newModule(t, "github.com/Acme/demo", "1.26")
+		o := opts(dir, "binary-cli")
+		o.Owner = "@Acme/platform"
+		if code, _, errs := run(o); code != ExitOK {
+			t.Fatal(errs)
+		}
+		if !strings.Contains(read(t, dir, ".github/CODEOWNERS"), "@Acme/platform") {
+			t.Error("the CODEOWNERS fragment lacks the explicit team owner")
 		}
 	})
 }

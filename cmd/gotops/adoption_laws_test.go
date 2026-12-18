@@ -38,7 +38,7 @@ func TestAdoptionRecordsLawRows(t *testing.T) {
 
 	// 1. init and the first ledger: the law row is measured by the write, not
 	// hand-written, and judged_laws says the run judged the required set.
-	if code, stdout, stderr := gotopsEnv(t, dir, nil, "init", "--class", "library-core"); code != 0 {
+	if code, stdout, stderr := gotopsEnv(t, dir, nil, "init", "--class", "library-core", "--owner", "acme"); code != 0 {
 		t.Fatalf("init: exit %d\n%s\n%s", code, stdout, stderr)
 	}
 	code, stdout, stderr := gotopsEnv(t, dir, cgo, "baseline", "--init")

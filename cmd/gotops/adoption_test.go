@@ -309,7 +309,7 @@ func adoptLegacy(t *testing.T, sub string) {
 	writeFile(t, dir, ".gitignore", ".go-tops/bin/\n.go-tops/report.json\n.go-tops/cover.out\n.go-tops/lint-style.json\n")
 
 	// 1. init: CRAP on, the next step printed.
-	code, stdout, stderr := gotopsEnv(t, dir, nil, "init", "--class", "binary-cli")
+	code, stdout, stderr := gotopsEnv(t, dir, nil, "init", "--class", "binary-cli", "--owner", "acme")
 	if code != 0 || !strings.Contains(stdout, "next: ") || !strings.Contains(stdout, "gotops baseline --init") {
 		t.Fatalf("init: exit %d\n%s\n%s", code, stdout, stderr)
 	}

@@ -34,7 +34,7 @@ func TestAdoptionHoldsADelegatedLintLaw(t *testing.T) {
 	adGit(t, repo, "checkout", "-q", "-b", "adopt")
 	writeFile(t, dir, ".gitignore", ".go-tops/bin/\n.go-tops/report.json\n.go-tops/cover.out\n.go-tops/lint-style.json\n")
 
-	if code, stdout, stderr := gotopsEnv(t, dir, nil, "init", "--class", "library-core"); code != 0 {
+	if code, stdout, stderr := gotopsEnv(t, dir, nil, "init", "--class", "library-core", "--owner", "acme"); code != 0 {
 		t.Fatalf("init: exit %d\n%s\n%s", code, stdout, stderr)
 	}
 	code, stdout, stderr := gotopsEnv(t, dir, cgo, "baseline", "--init")

@@ -20,17 +20,18 @@ func init() {
 	})
 }
 
-const initUsage = `Usage: gotops init --class <class> [--force] [--offline] [--owner <handle>]
+const initUsage = `Usage: gotops init --class <class> --owner <handle> [--force] [--reset-repo-owned] [--offline]
 
 Writes go-tops.yaml, go-tops.lock, tools/go.mod, .golangci.yml, the CI workflow,
 a CODEOWNERS fragment, justfile and GO-TOPS.md, and the gotops block of AGENTS.md,
 into the module in the current directory. It runs no gate and writes no baseline.
 
 Flags:
-  --class    binary-cli, binary-service or library-core (required)
-  --force    overwrite files that already exist
-  --offline  do not run go mod tidy for tools/go.sum
-  --owner    the CODEOWNERS owner (default: the owner of a github.com module path)
+  --class             binary-cli, binary-service or library-core (required)
+  --owner             the CODEOWNERS owner, a user or @org/team (required)
+  --force             overwrite files that already exist; keeps existing go-tops.yaml and .github/CODEOWNERS
+  --reset-repo-owned  with --force, also replace go-tops.yaml and .github/CODEOWNERS from the templates
+  --offline           do not run go mod tidy for tools/go.sum
 `
 
 func runInit(env cli.Env, args []string) int {
@@ -38,6 +39,7 @@ func runInit(env cli.Env, args []string) int {
 	fs.SetOutput(io.Discard)
 	class := fs.String("class", "", "")
 	force := fs.Bool("force", false, "")
+	resetRepoOwned := fs.Bool("reset-repo-owned", false, "")
 	offline := fs.Bool("offline", false, "")
 	owner := fs.String("owner", "", "")
 	if err := fs.Parse(args); err != nil {
@@ -60,7 +62,8 @@ func runInit(env cli.Env, args []string) int {
 	ctx, stop := signalContext()
 	defer stop()
 	return initcmd.Run(ctx, initcmd.Options{
-		Class: *class, Dir: dir, Owner: *owner, Force: *force, Offline: *offline,
+		Class: *class, Dir: dir, Owner: *owner, Force: *force,
+		ResetRepoOwned: *resetRepoOwned, Offline: *offline,
 		Assets: gotops.Files(), KitVersion: kitVersion(),
 	}, env.Stdout, env.Stderr)
 }

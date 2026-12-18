@@ -23,13 +23,14 @@ const (
 
 // Options are the inputs of one init run.
 type Options struct {
-	Class      string
-	Dir        string // the module root
-	Owner      string // CODEOWNERS owner; empty derives it from a github.com module path
-	Force      bool
-	Offline    bool   // do not run go mod tidy for tools/go.sum
-	Assets     fs.FS  // the kit's embedded files, in repo layout: profiles/, config/
-	KitVersion string // the gotops release; empty or not a release leaves gotops out of tools/go.mod
+	Class          string
+	Dir            string // the module root
+	Owner          string // CODEOWNERS owner (required: a user or @org/team)
+	Force          bool
+	ResetRepoOwned bool   // with Force, also replace repo-owned go-tops.yaml and .github/CODEOWNERS
+	Offline        bool   // do not run go mod tidy for tools/go.sum
+	Assets         fs.FS  // the kit's embedded files, in repo layout: profiles/, config/
+	KitVersion     string // the gotops release; empty or not a release leaves gotops out of tools/go.mod
 	// Tidy fills tools/go.sum. Nil runs `go -C tools mod tidy` in Dir.
 	Tidy func(context.Context, string) error
 }
@@ -56,6 +57,9 @@ func Run(ctx context.Context, o Options, stdout, stderr Printer) int {
 	if err := p.write(o.Dir); err != nil {
 		stderr.Printf("gotops init: %v\n", err)
 		return ExitFailure
+	}
+	for _, k := range p.kept {
+		stdout.Printf("kept %s (repo-owned; pass --reset-repo-owned with --force to replace it)\n", k)
 	}
 	for _, f := range p.files {
 		stdout.Printf("wrote %s\n", f.path)
@@ -115,6 +119,7 @@ type file struct {
 type plan struct {
 	files  []file // every file except AGENTS.md
 	agents []byte // the full new AGENTS.md
+	kept   []string
 	notes  []string
 }
 
@@ -141,7 +146,36 @@ func buildPlan(ctx context.Context, o Options) (*plan, error) {
 	if err := checkConflicts(o, files); err != nil {
 		return nil, err
 	}
-	return &plan{files: files, agents: agents, notes: in.notes()}, nil
+	p := &plan{files: files, agents: agents, notes: in.notes()}
+	if o.Force && !o.ResetRepoOwned {
+		p.kept, p.files = keepRepoOwned(o.Dir, files)
+	}
+	return p, nil
+}
+
+// keepRepoOwned drops existing repo-owned files from the write set on --force:
+// they are the repository's, not the template's, unless --reset-repo-owned
+// asks for a full reset.
+func keepRepoOwned(dir string, files []file) (kept []string, out []file) {
+	for _, f := range files {
+		if !repoOwned(f.path) {
+			out = append(out, f)
+			continue
+		}
+		if _, err := os.Lstat(filepath.Join(dir, filepath.FromSlash(f.path))); err == nil {
+			kept = append(kept, f.path)
+			continue
+		}
+		out = append(out, f)
+	}
+	sort.Strings(kept)
+	return kept, out
+}
+
+// repoOwned reports whether init treats the file as the repository's own on
+// --force: go-tops.yaml and .github/CODEOWNERS.
+func repoOwned(path string) bool {
+	return path == "go-tops.yaml" || path == ".github/CODEOWNERS"
 }
 
 // checkConflicts refuses to overwrite an existing file without Force, listing
