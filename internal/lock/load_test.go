@@ -70,8 +70,7 @@ func parseBad(t *testing.T, text string) string {
 	if err == nil {
 		t.Fatalf("a bad lock loaded:\n%s", text)
 	}
-	var le *Error
-	if !errors.As(err, &le) {
+	if _, ok := errors.AsType[*Error](err); !ok {
 		t.Fatalf("err %T is not a *lock.Error", err)
 	}
 	return err.Error()
@@ -208,16 +207,16 @@ func TestExecutableSHA256IsLoadedAndRequiredWithExtract(t *testing.T) {
 	if b.ExecutableSHA256["linux/amd64"] != "d9af4564c05beb2f5e130119aec45e5e89d28e5017d558d3ca382659f2427894" || len(b.ExecutableSHA256) != 4 {
 		t.Fatalf("executable_sha256 %v", b.ExecutableSHA256)
 	}
-	i := strings.Index(goodLock, "    executable_sha256:")
-	if i < 0 {
+	before, _, ok := strings.Cut(goodLock, "    executable_sha256:")
+	if !ok {
 		t.Fatal("no executable_sha256 block in the fixture")
 	}
-	msg := parseBad(t, goodLock[:i])
+	msg := parseBad(t, before)
 	if !strings.Contains(msg, "/binaries/0") || !strings.Contains(msg, "executable_sha256") {
 		t.Errorf("extract without executable_sha256: %q", msg)
 	}
 	// an entry with no extract carries no executable_sha256: the download is the executable
-	plain := strings.Replace(goodLock[:i], "    extract: golangci-lint-{version}-{os}-{arch}/golangci-lint\n", "", 1)
+	plain := strings.Replace(before, "    extract: golangci-lint-{version}-{os}-{arch}/golangci-lint\n", "", 1)
 	if l := parseOK(t, plain); l.Binaries[0].ExecutableSHA256 != nil {
 		t.Errorf("executable_sha256 %v on an entry without extract", l.Binaries[0].ExecutableSHA256)
 	}

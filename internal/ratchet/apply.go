@@ -53,9 +53,7 @@ func merge(ran, read, judged report.Layer, keys ...string) report.Layer {
 		return ran
 	}
 	details := make(map[string]any, len(ran.Details))
-	for k, v := range ran.Details {
-		details[k] = v
-	}
+	maps.Copy(details, ran.Details)
 	for _, k := range changed {
 		details[k] = judged.Details[k]
 	}
@@ -101,13 +99,9 @@ func judgeLint(l report.Layer, j Judgment) report.Layer {
 	}
 	verdict := lintVerdict(j)
 	details := make(map[string]any, len(l.Details))
-	for k, v := range l.Details {
-		details[k] = v
-	}
+	maps.Copy(details, l.Details)
 	entry := make(map[string]any, len(lint))
-	for k, v := range lint {
-		entry[k] = v
-	}
+	maps.Copy(entry, lint)
 	entry["outcome"] = "pass"
 	delete(entry, "message")
 	if verdict != "" {
@@ -146,9 +140,7 @@ func applyCrap(l report.Layer, j Judgment, ledger *Ledger) report.Layer {
 		return l
 	}
 	details := make(map[string]any, len(l.Details))
-	for k, v := range l.Details {
-		details[k] = v
-	}
+	maps.Copy(details, l.Details)
 	details["violations"] = withEntries(l.Details["violations"], j, ledger)
 	l.Details = details
 	kinds := []string{"functions", "not measured", ProblemKind}
@@ -205,9 +197,7 @@ func withEntries(rows any, j Judgment, ledger *Ledger) any {
 			continue
 		}
 		cp := make(map[string]any, len(row))
-		for k, v := range row {
-			cp[k] = v
-		}
+		maps.Copy(cp, row)
 		if key, ok := row["func"].(string); ok {
 			if entry, has := ledger.Functions[key]; has {
 				cp["baseline"] = entry

@@ -12,6 +12,7 @@ import (
 	"golang.org/x/tools/go/packages"
 
 	"github.com/Hedronite/go-tops/internal/analyzers/g46"
+	"github.com/Hedronite/go-tops/internal/analyzers/load"
 )
 
 // TestKitHasNoG46Findings runs the staged G-46 analyzer across the whole kit
@@ -22,7 +23,7 @@ func TestKitHasNoG46Findings(t *testing.T) {
 		t.Fatal(err)
 	}
 	fset := token.NewFileSet()
-	pkgs, err := packages.Load(&packages.Config{
+	pkgs, err := load.Packages(&packages.Config{
 		Mode: packages.NeedName | packages.NeedFiles | packages.NeedCompiledGoFiles |
 			packages.NeedSyntax | packages.NeedTypes | packages.NeedTypesInfo,
 		Dir:  root,

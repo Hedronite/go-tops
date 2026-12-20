@@ -244,21 +244,21 @@ func TestLowerRemovesARecordPaidBackToItsEarlierValue(t *testing.T) {
 	old := baseline.File{
 		Ledger: baseline.Ledger{Functions: map[string]float64{"m/a.F": 25, "m/a.G": 22, "m/a.H": 20}},
 		Regressions: []baseline.Regression{
-			{Kind: "functions", Key: "m/a.F", From: f64(21), To: 25, Reason: goodReason, Owner: "o"}, // paid back to 21
-			{Kind: "functions", Key: "m/a.G", From: f64(21), To: 25, Reason: goodReason, Owner: "o"}, // lowered, not paid
-			{Kind: "functions", Key: "m/a.H", From: nil, To: 20, Reason: goodReason, Owner: "o"},     // added, and now gone
+			{Kind: "functions", Key: "m/a.F", From: new(float64(21)), To: 25, Reason: goodReason, Owner: "o"}, // paid back to 21
+			{Kind: "functions", Key: "m/a.G", From: new(float64(21)), To: 25, Reason: goodReason, Owner: "o"}, // lowered, not paid
+			{Kind: "functions", Key: "m/a.H", From: nil, To: 20, Reason: goodReason, Owner: "o"},              // added, and now gone
 		},
 	}
 	m := baseline.Measure{Functions: map[string]float64{"m/a.F": 21, "m/a.G": 22}}
 	got := baseline.Lower(old, m)
-	want := []baseline.Regression{{Kind: "functions", Key: "m/a.G", From: f64(21), To: 22, Reason: goodReason, Owner: "o"}}
+	want := []baseline.Regression{{Kind: "functions", Key: "m/a.G", From: new(float64(21)), To: 22, Reason: goodReason, Owner: "o"}}
 	if !reflect.DeepEqual(got.Regressions, want) {
 		t.Errorf("regressions %+v, want %+v", got.Regressions, want)
 	}
 }
 
 func TestLowerKeepsARecordWhileItsEntryIsAboveTheEarlierValue(t *testing.T) {
-	r := baseline.Regression{Kind: "functions", Key: "m/a.F", From: f64(21), To: 25, Reason: goodReason, Owner: "o"}
+	r := baseline.Regression{Kind: "functions", Key: "m/a.F", From: new(float64(21)), To: 25, Reason: goodReason, Owner: "o"}
 	old := baseline.File{Ledger: baseline.Ledger{Functions: map[string]float64{"m/a.F": 25}}, Regressions: []baseline.Regression{r}}
 	got := baseline.Lower(old, baseline.Measure{Functions: map[string]float64{"m/a.F": 25}})
 	if !reflect.DeepEqual(got.Regressions, []baseline.Regression{r}) {
@@ -267,7 +267,7 @@ func TestLowerKeepsARecordWhileItsEntryIsAboveTheEarlierValue(t *testing.T) {
 }
 
 func TestLowerRegressionOfJudgedLawsIsPaidWhenItRisesBack(t *testing.T) {
-	old := baseline.File{JudgedLaws: 3, Regressions: []baseline.Regression{{Kind: "judged_laws", Key: "judged_laws", From: f64(5), To: 3, Reason: goodReason, Owner: "o"}}}
+	old := baseline.File{JudgedLaws: 3, Regressions: []baseline.Regression{{Kind: "judged_laws", Key: "judged_laws", From: new(float64(5)), To: 3, Reason: goodReason, Owner: "o"}}}
 	if got := baseline.Lower(old, baseline.Measure{JudgedLaws: 5}); len(got.Regressions) != 0 || got.JudgedLaws != 5 {
 		t.Errorf("%+v", got)
 	}
@@ -284,7 +284,7 @@ func TestAcceptRaisesAnEntryAndRecordsIt(t *testing.T) {
 	if got.Ledger.Functions["m/a.F1"] != 25 {
 		t.Errorf("entry %v, want 25", got.Ledger.Functions["m/a.F1"])
 	}
-	want := []baseline.Regression{{Kind: "functions", Key: "m/a.F1", From: f64(21), To: 25, Reason: goodReason, Owner: "maintainer"}}
+	want := []baseline.Regression{{Kind: "functions", Key: "m/a.F1", From: new(float64(21)), To: 25, Reason: goodReason, Owner: "maintainer"}}
 	if !reflect.DeepEqual(got.Regressions, want) {
 		t.Errorf("regressions %+v, want %+v", got.Regressions, want)
 	}
@@ -305,7 +305,7 @@ func TestAcceptAddsAnEntryWithANullFrom(t *testing.T) {
 		t.Errorf("ledger %+v", got.Ledger)
 	}
 	want := []baseline.Regression{
-		{Kind: "exemptions", Key: "exemptions", From: f64(1), To: 2, Reason: goodReason, Owner: "maintainer"},
+		{Kind: "exemptions", Key: "exemptions", From: new(float64(1)), To: 2, Reason: goodReason, Owner: "maintainer"},
 		{Kind: "findings", Key: "errcheck:z.go", From: nil, To: 1, Reason: goodReason, Owner: "maintainer"},
 		{Kind: "functions", Key: "m/new.Grew", From: nil, To: 33, Reason: goodReason, Owner: "maintainer"},
 		{Kind: "suppressions.nolint", Key: "gosec:c.go", From: nil, To: 1, Reason: goodReason, Owner: "maintainer"},
@@ -331,9 +331,9 @@ func TestAcceptRecordsAPackageThatGotWorse(t *testing.T) {
 		t.Errorf("packages %v", got.Ledger.Packages)
 	}
 	want := []baseline.Regression{
-		{Kind: "packages.statements_pct", Key: "m/d", From: f64(62.5), To: 50, Reason: goodReason, Owner: "maintainer"},
+		{Kind: "packages.statements_pct", Key: "m/d", From: new(62.5), To: 50, Reason: goodReason, Owner: "maintainer"},
 		{Kind: "packages.statements_pct", Key: "m/e", From: nil, To: 10, Reason: goodReason, Owner: "maintainer"},
-		{Kind: "packages.uncovered", Key: "m/d", From: f64(30), To: 45, Reason: goodReason, Owner: "maintainer"},
+		{Kind: "packages.uncovered", Key: "m/d", From: new(float64(30)), To: 45, Reason: goodReason, Owner: "maintainer"},
 		{Kind: "packages.uncovered", Key: "m/e", From: nil, To: 90, Reason: goodReason, Owner: "maintainer"},
 	}
 	if !reflect.DeepEqual(got.Regressions, want) {
@@ -347,7 +347,7 @@ func TestAcceptRecordsLoweredJudgedLaws(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := []baseline.Regression{{Kind: "judged_laws", Key: "judged_laws", From: f64(6), To: 4, Reason: goodReason, Owner: "maintainer"}}
+	want := []baseline.Regression{{Kind: "judged_laws", Key: "judged_laws", From: new(float64(6)), To: 4, Reason: goodReason, Owner: "maintainer"}}
 	if got.JudgedLaws != 4 || !reflect.DeepEqual(got.Regressions, want) {
 		t.Errorf("%+v", got)
 	}
@@ -379,13 +379,13 @@ func TestAcceptRaisedAgainKeepsTheEarliestFrom(t *testing.T) {
 	// acceptance before merge must not hide how far the entry has moved.
 	old := baseline.File{
 		Ledger:      baseline.Ledger{Functions: map[string]float64{"m/a.F": 25}},
-		Regressions: []baseline.Regression{{Kind: "functions", Key: "m/a.F", From: f64(21), To: 25, Reason: "first reason given", Owner: "first"}},
+		Regressions: []baseline.Regression{{Kind: "functions", Key: "m/a.F", From: new(float64(21)), To: 25, Reason: "first reason given", Owner: "first"}},
 	}
 	got, err := baseline.Accept(old, baseline.Measure{Functions: map[string]float64{"m/a.F": 30}}, goodReason, "maintainer")
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := []baseline.Regression{{Kind: "functions", Key: "m/a.F", From: f64(21), To: 30, Reason: goodReason, Owner: "maintainer"}}
+	want := []baseline.Regression{{Kind: "functions", Key: "m/a.F", From: new(float64(21)), To: 30, Reason: goodReason, Owner: "maintainer"}}
 	if !reflect.DeepEqual(got.Regressions, want) {
 		t.Errorf("regressions %+v, want %+v", got.Regressions, want)
 	}
@@ -433,9 +433,9 @@ func TestRaisedListsEveryRaisedAddedOrLoweredEntry(t *testing.T) {
 	old.JudgedLaws = 2
 	got := baseline.Raised(old, cur)
 	want := []baseline.Change{
-		{Kind: "functions", Key: "m/a.F1", From: f64(21), To: 22},
+		{Kind: "functions", Key: "m/a.F1", From: new(float64(21)), To: 22},
 		{Kind: "functions", Key: "m/new.G", From: nil, To: 12},
-		{Kind: "judged_laws", Key: "judged_laws", From: f64(2), To: 0},
+		{Kind: "judged_laws", Key: "judged_laws", From: new(float64(2)), To: 0},
 	}
 	if !reflect.DeepEqual(got, want) {
 		t.Errorf("Raised\n%+v\nwant\n%+v", got, want)
@@ -507,8 +507,7 @@ func TestRenameRefusals(t *testing.T) {
 		"a package still in the code":      {"m/d", "m/dd", inv{pkgs: set("m/d", "m/dd")}},
 	} {
 		got, err := baseline.Rename(old, c.from, c.to, c.inv)
-		var ref *baseline.RefusalError
-		if !errors.As(err, &ref) {
+		if _, ok := errors.AsType[*baseline.RefusalError](err); !ok {
 			t.Errorf("%s: err %v, want a refusal", name, err)
 		}
 		if !reflect.DeepEqual(got, baseline.File{}) {
@@ -520,7 +519,7 @@ func TestRenameRefusals(t *testing.T) {
 func TestRenameFollowsTheKeyIntoItsRecords(t *testing.T) {
 	old := baseline.File{
 		Ledger:      baseline.Ledger{Functions: map[string]float64{"m/a.F": 25}, Packages: map[string]baseline.Package{"m/p": {StatementsPct: 50, Uncovered: 9}}},
-		Regressions: []baseline.Regression{{Kind: "functions", Key: "m/a.F", From: f64(21), To: 25, Reason: goodReason, Owner: "o"}, {Kind: "packages.uncovered", Key: "m/p", From: nil, To: 9, Reason: goodReason, Owner: "o"}},
+		Regressions: []baseline.Regression{{Kind: "functions", Key: "m/a.F", From: new(float64(21)), To: 25, Reason: goodReason, Owner: "o"}, {Kind: "packages.uncovered", Key: "m/p", From: nil, To: 9, Reason: goodReason, Owner: "o"}},
 	}
 	got, err := baseline.Rename(old, "m/a.F", "m/a.G", inv{fns: set("m/a.G")})
 	if err != nil {

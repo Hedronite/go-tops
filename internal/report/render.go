@@ -76,7 +76,7 @@ func validateDocument(data []byte) []string {
 		return nil
 	}
 	var probs []string
-	for _, line := range strings.Split(verr.Error(), "\n") {
+	for line := range strings.SplitSeq(verr.Error(), "\n") {
 		if line = strings.TrimSpace(line); strings.HasPrefix(line, "- at '") {
 			probs = append(probs, strings.TrimPrefix(line, "- at "))
 		}

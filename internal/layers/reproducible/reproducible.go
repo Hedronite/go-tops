@@ -97,7 +97,7 @@ func mainPackages(ctx context.Context, env *gate.Env, patterns []string) ([]pkgI
 	}
 	var pkgs []pkgInfo
 	seen := map[string]bool{}
-	for _, line := range strings.Split(string(out.Stdout), "\n") {
+	for line := range strings.SplitSeq(string(out.Stdout), "\n") {
 		f := strings.SplitN(strings.TrimSpace(line), "\t", 2)
 		if len(f) != 2 || f[1] != "main" || seen[f[0]] {
 			continue
@@ -111,7 +111,7 @@ func mainPackages(ctx context.Context, env *gate.Env, patterns []string) ([]pkgI
 func buildTwice(ctx context.Context, env *gate.Env, pkg pkgInfo, release string) (map[string]any, string, *gate.Result) {
 	var sums []string
 	var data [2][]byte
-	for i := 0; i < 2; i++ {
+	for i := range 2 {
 		dir, err := os.MkdirTemp("", "gotops-repro-*")
 		if err != nil {
 			r := gate.Failf("temp dir: %v", err)

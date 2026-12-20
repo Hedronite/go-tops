@@ -2,6 +2,7 @@ package config_test
 
 import (
 	"context"
+	"maps"
 	"os"
 	"path/filepath"
 	"strings"
@@ -54,93 +55,91 @@ func TestPlantedConfigsFail(t *testing.T) {
 	offCrap := func(extra doc) func(doc) {
 		return func(d doc) {
 			c := doc{"enabled": false}
-			for k, v := range extra {
-				c[k] = v
-			}
+			maps.Copy(c, extra)
 			setPath(d, "gates.crap", c)
 		}
 	}
 	tests := []bad{
 		// Schema (JSON Schema 2020-12, strict objects).
-		{name: "unknown top-level key", mut: set("bogus", 1), want: want{rule: "schema", pointer: ptr("/bogus")}},
-		{name: "unknown nested key", mut: set("gates.hygiene.foo", true), want: want{rule: "schema", pointer: ptr("/gates/hygiene/foo")}},
-		{name: "wrong type", mut: set("gates.crap.cap", "ten"), want: want{rule: "schema", pointer: ptr("/gates/crap/cap")}},
-		{name: "unknown class", mut: set("class", "web-app"), want: want{rule: "schema", pointer: ptr("/class")}},
-		{name: "removed key laws.enable", mut: set("laws.enable", []any{"G-02"}), want: want{rule: "schema", pointer: ptr("/laws/enable")}},
-		{name: "mutation survivors above 0", mut: set("gates.mutation.unexplained_survivors_max", 1), want: want{rule: "schema", pointer: ptr("/gates/mutation/unexplained_survivors_max")}},
-		{name: "tests race off", mut: set("gates.tests.race", false), want: want{rule: "schema", pointer: ptr("/gates/tests/race")}},
+		{name: "unknown top-level key", mut: set("bogus", 1), want: want{rule: "schema", pointer: new("/bogus")}},
+		{name: "unknown nested key", mut: set("gates.hygiene.foo", true), want: want{rule: "schema", pointer: new("/gates/hygiene/foo")}},
+		{name: "wrong type", mut: set("gates.crap.cap", "ten"), want: want{rule: "schema", pointer: new("/gates/crap/cap")}},
+		{name: "unknown class", mut: set("class", "web-app"), want: want{rule: "schema", pointer: new("/class")}},
+		{name: "removed key laws.enable", mut: set("laws.enable", []any{"G-02"}), want: want{rule: "schema", pointer: new("/laws/enable")}},
+		{name: "mutation survivors above 0", mut: set("gates.mutation.unexplained_survivors_max", 1), want: want{rule: "schema", pointer: new("/gates/mutation/unexplained_survivors_max")}},
+		{name: "tests race off", mut: set("gates.tests.race", false), want: want{rule: "schema", pointer: new("/gates/tests/race")}},
 
 		// Protocol id.
-		{name: "protocol id", mut: set("protocol", "0.0.1"), want: want{rule: "schema", pointer: ptr("/protocol")}},
+		{name: "protocol id", mut: set("protocol", "0.0.1"), want: want{rule: "schema", pointer: new("/protocol")}},
 
 		// Non-empty version.
-		{name: "version blank", mut: set("version", "  "), want: want{rule: "version", pointer: ptr("/version")}},
-		{name: "version missing", mut: set("version", deleted), want: want{rule: "version", pointer: ptr("/version")}},
+		{name: "version blank", mut: set("version", "  "), want: want{rule: "version", pointer: new("/version")}},
+		{name: "version missing", mut: set("version", deleted), want: want{rule: "version", pointer: new("/version")}},
 
 		// Module name equals go.mod.
-		{name: "module missing", mut: set("module", deleted), want: want{rule: "module", pointer: ptr("/module")}},
-		{name: "module differs from go.mod", mut: set("module", "other.example/app"), want: want{rule: "module", pointer: ptr("/module"), contains: "example.com/app"}},
+		{name: "module missing", mut: set("module", deleted), want: want{rule: "module", pointer: new("/module")}},
+		{name: "module differs from go.mod", mut: set("module", "other.example/app"), want: want{rule: "module", pointer: new("/module"), contains: "example.com/app"}},
 
 		// Language floor <= current.
-		{name: "go floor above current", mut: set("toolchain", doc{"go_floor": "1.28", "go_current": "1.27"}), want: want{rule: "toolchain", pointer: ptr("/toolchain/go_floor")}},
+		{name: "go floor above current", mut: set("toolchain", doc{"go_floor": "1.28", "go_current": "1.27"}), want: want{rule: "toolchain", pointer: new("/toolchain/go_floor")}},
 
 		// Cap not above the class column; floor not below it.
-		{name: "cap above class column", mut: set("gates.crap.cap", 11), want: want{rule: "cap-class", pointer: ptr("/gates/crap/cap"), contains: "10"}},
-		{name: "floor below class column", mut: set("gates.coverage.statements_floor", 60), want: want{rule: "floor-class", pointer: ptr("/gates/coverage/statements_floor"), contains: "70"}},
-		{name: "no-column class cap above 8", mut: func(d doc) { d["class"] = "library-util"; setPath(d, "gates.crap.cap", 9) }, want: want{rule: "cap-class", pointer: ptr("/gates/crap/cap"), contains: "8"}},
-		{name: "no-column class floor below 90", mut: func(d doc) { d["class"] = "library-util"; setPath(d, "gates.coverage.statements_floor", 89) }, want: want{rule: "floor-class", pointer: ptr("/gates/coverage/statements_floor"), contains: "90"}},
-		{name: "library-core cap above 8", mut: func(d doc) { d["class"] = "library-core"; setPath(d, "gates.crap.cap", 10) }, want: want{rule: "cap-class", pointer: ptr("/gates/crap/cap")}},
+		{name: "cap above class column", mut: set("gates.crap.cap", 11), want: want{rule: "cap-class", pointer: new("/gates/crap/cap"), contains: "10"}},
+		{name: "floor below class column", mut: set("gates.coverage.statements_floor", 60), want: want{rule: "floor-class", pointer: new("/gates/coverage/statements_floor"), contains: "70"}},
+		{name: "no-column class cap above 8", mut: func(d doc) { d["class"] = "library-util"; setPath(d, "gates.crap.cap", 9) }, want: want{rule: "cap-class", pointer: new("/gates/crap/cap"), contains: "8"}},
+		{name: "no-column class floor below 90", mut: func(d doc) { d["class"] = "library-util"; setPath(d, "gates.coverage.statements_floor", 89) }, want: want{rule: "floor-class", pointer: new("/gates/coverage/statements_floor"), contains: "90"}},
+		{name: "library-core cap above 8", mut: func(d doc) { d["class"] = "library-core"; setPath(d, "gates.crap.cap", 10) }, want: want{rule: "cap-class", pointer: new("/gates/crap/cap")}},
 
 		// enabled: false needs a reason.
-		{name: "crap off without reason", mut: offCrap(doc{"expires": "2027-03-01"}), want: want{rule: "schema", pointer: ptr("/gates/crap")}},
-		{name: "crap off with blank reason", mut: offCrap(doc{"reason": "   ", "expires": "2027-03-01"}), want: want{rule: "reason", pointer: ptr("/gates/crap/reason")}},
-		{name: "bench off without reason", mut: set("layers.bench", doc{"enabled": false}), want: want{rule: "schema", pointer: ptr("/layers/bench")}},
-		{name: "fuzz off with blank reason", mut: set("layers.fuzz", doc{"enabled": false, "reason": " "}), want: want{rule: "reason", pointer: ptr("/layers/fuzz/reason")}},
-		{name: "allocs off with blank reason", mut: set("layers.allocs", doc{"enabled": false, "reason": " "}), want: want{rule: "reason", pointer: ptr("/layers/allocs/reason")}},
+		{name: "crap off without reason", mut: offCrap(doc{"expires": "2027-03-01"}), want: want{rule: "schema", pointer: new("/gates/crap")}},
+		{name: "crap off with blank reason", mut: offCrap(doc{"reason": "   ", "expires": "2027-03-01"}), want: want{rule: "reason", pointer: new("/gates/crap/reason")}},
+		{name: "bench off without reason", mut: set("layers.bench", doc{"enabled": false}), want: want{rule: "schema", pointer: new("/layers/bench")}},
+		{name: "fuzz off with blank reason", mut: set("layers.fuzz", doc{"enabled": false, "reason": " "}), want: want{rule: "reason", pointer: new("/layers/fuzz/reason")}},
+		{name: "allocs off with blank reason", mut: set("layers.allocs", doc{"enabled": false, "reason": " "}), want: want{rule: "reason", pointer: new("/layers/allocs/reason")}},
 
 		// A disabled crap or mutation needs an expires that has not passed.
-		{name: "crap off without expires", mut: offCrap(doc{"reason": "lands at M2"}), want: want{rule: "schema", pointer: ptr("/gates/crap")}},
-		{name: "crap off expired yesterday", mut: offCrap(doc{"reason": "lands at M2", "expires": "2026-11-16"}), want: want{rule: "expiry", pointer: ptr("/gates/crap/expires")}},
-		{name: "crap off expiring today is expired", mut: offCrap(doc{"reason": "lands at M2", "expires": "2026-11-17"}), want: want{rule: "expiry", pointer: ptr("/gates/crap/expires")}},
-		{name: "crap off impossible day", mut: offCrap(doc{"reason": "lands at M2", "expires": "2027-02-30"}), want: want{rule: "expiry", pointer: ptr("/gates/crap/expires"), contains: "calendar"}},
-		{name: "mutation off expired", mut: set("gates.mutation", doc{"enabled": false, "reason": "lands at M4", "expires": "2026-01-01"}), want: want{rule: "expiry", pointer: ptr("/gates/mutation/expires")}},
+		{name: "crap off without expires", mut: offCrap(doc{"reason": "lands at M2"}), want: want{rule: "schema", pointer: new("/gates/crap")}},
+		{name: "crap off expired yesterday", mut: offCrap(doc{"reason": "lands at M2", "expires": "2026-11-16"}), want: want{rule: "expiry", pointer: new("/gates/crap/expires")}},
+		{name: "crap off expiring today is expired", mut: offCrap(doc{"reason": "lands at M2", "expires": "2026-11-17"}), want: want{rule: "expiry", pointer: new("/gates/crap/expires")}},
+		{name: "crap off impossible day", mut: offCrap(doc{"reason": "lands at M2", "expires": "2027-02-30"}), want: want{rule: "expiry", pointer: new("/gates/crap/expires"), contains: "calendar"}},
+		{name: "mutation off expired", mut: set("gates.mutation", doc{"enabled": false, "reason": "lands at M4", "expires": "2026-01-01"}), want: want{rule: "expiry", pointer: new("/gates/mutation/expires")}},
 
 		// No enabled key on gates 1-3.
-		{name: "enabled on hygiene", mut: set("gates.hygiene.enabled", false), want: want{rule: "schema", pointer: ptr("/gates/hygiene/enabled")}},
-		{name: "enabled on tests", mut: set("gates.tests.enabled", false), want: want{rule: "schema", pointer: ptr("/gates/tests/enabled")}},
-		{name: "enabled on coverage", mut: set("gates.coverage.enabled", false), want: want{rule: "schema", pointer: ptr("/gates/coverage/enabled")}},
+		{name: "enabled on hygiene", mut: set("gates.hygiene.enabled", false), want: want{rule: "schema", pointer: new("/gates/hygiene/enabled")}},
+		{name: "enabled on tests", mut: set("gates.tests.enabled", false), want: want{rule: "schema", pointer: new("/gates/tests/enabled")}},
+		{name: "enabled on coverage", mut: set("gates.coverage.enabled", false), want: want{rule: "schema", pointer: new("/gates/coverage/enabled")}},
 
 		// laws.required: whatever the profile requires stays.
-		{name: "required removes a profile law", mut: set("laws.required", []any{"G-02"}), want: want{rule: "loosens-profile", pointer: ptr("/laws/required"), contains: "G-07"}},
-		{name: "required emptied", mut: set("laws.required", []any{}), want: want{rule: "loosens-profile", pointer: ptr("/laws/required")}},
-		{name: "required law not in the catalog", mut: func(d doc) { setPath(d, "laws.required", append(profileLaws(t), "G-99")) }, want: want{rule: "laws-required", pointer: ptr("/laws/required/30"), contains: "catalog"}},
-		{name: "required duplicate", mut: func(d doc) { setPath(d, "laws.required", append(profileLaws(t), "G-02")) }, want: want{rule: "schema", pointer: ptr("/laws/required")}},
+		{name: "required removes a profile law", mut: set("laws.required", []any{"G-02"}), want: want{rule: "loosens-profile", pointer: new("/laws/required"), contains: "G-07"}},
+		{name: "required emptied", mut: set("laws.required", []any{}), want: want{rule: "loosens-profile", pointer: new("/laws/required")}},
+		{name: "required law not in the catalog", mut: func(d doc) { setPath(d, "laws.required", append(profileLaws(t), "G-99")) }, want: want{rule: "laws-required", pointer: new("/laws/required/30"), contains: "catalog"}},
+		{name: "required duplicate", mut: func(d doc) { setPath(d, "laws.required", append(profileLaws(t), "G-02")) }, want: want{rule: "schema", pointer: new("/laws/required")}},
 
 		// Exemptions: well formed and unexpired (§6.8).
-		{name: "exemption expired", mut: exemption(map[string]any{"expires": "2026-06-01"}), want: want{rule: "expiry", pointer: ptr("/exemptions/0/expires")}},
-		{name: "exemption impossible day", mut: exemption(map[string]any{"expires": "2027-02-29"}), want: want{rule: "expiry", pointer: ptr("/exemptions/0/expires")}},
-		{name: "exemption expires missing", mut: exemption(map[string]any{"expires": deleted}), want: want{rule: "schema", pointer: ptr("/exemptions/0")}},
-		{name: "exemption unknown field", mut: exemption(map[string]any{"colour": "red"}), want: want{rule: "schema", pointer: ptr("/exemptions/0/colour")}},
-		{name: "exemption layer outside the table", mut: exemption(map[string]any{"layer": "coverage"}), want: want{rule: "schema", pointer: ptr("/exemptions/0/layer")}},
-		{name: "exemption shape on mutation", mut: exemption(map[string]any{"shape": "table-switch", "symbol": "F"}), want: want{rule: "schema", pointer: ptr("/exemptions/0/layer")}},
-		{name: "exemption shape without symbol", mut: exemption(map[string]any{"shape": "table-switch", "layer": "crap"}), want: want{rule: "schema", pointer: ptr("/exemptions/0")}},
-		{name: "exemption symbol without path", mut: exemption(map[string]any{"symbol": "F", "path": deleted}), want: want{rule: "schema", pointer: ptr("/exemptions/0")}},
-		{name: "exemption two-word reason", mut: exemption(map[string]any{"reason": "too short"}), want: want{rule: "schema", pointer: ptr("/exemptions/0/reason")}},
-		{name: "exemption bad glob", mut: exemption(map[string]any{"path": "internal/[x"}), want: want{rule: "exemption", pointer: ptr("/exemptions/0/path")}},
-		{name: "exemption backslash path", mut: exemption(map[string]any{"path": `internal\x`}), want: want{rule: "exemption", pointer: ptr("/exemptions/0/path")}},
-		{name: "exemption absolute path", mut: exemption(map[string]any{"path": "/etc/passwd"}), want: want{rule: "exemption", pointer: ptr("/exemptions/0/path")}},
-		{name: "exemption dot-dot path", mut: exemption(map[string]any{"path": "../x/**"}), want: want{rule: "exemption", pointer: ptr("/exemptions/0/path")}},
+		{name: "exemption expired", mut: exemption(map[string]any{"expires": "2026-06-01"}), want: want{rule: "expiry", pointer: new("/exemptions/0/expires")}},
+		{name: "exemption impossible day", mut: exemption(map[string]any{"expires": "2027-02-29"}), want: want{rule: "expiry", pointer: new("/exemptions/0/expires")}},
+		{name: "exemption expires missing", mut: exemption(map[string]any{"expires": deleted}), want: want{rule: "schema", pointer: new("/exemptions/0")}},
+		{name: "exemption unknown field", mut: exemption(map[string]any{"colour": "red"}), want: want{rule: "schema", pointer: new("/exemptions/0/colour")}},
+		{name: "exemption layer outside the table", mut: exemption(map[string]any{"layer": "coverage"}), want: want{rule: "schema", pointer: new("/exemptions/0/layer")}},
+		{name: "exemption shape on mutation", mut: exemption(map[string]any{"shape": "table-switch", "symbol": "F"}), want: want{rule: "schema", pointer: new("/exemptions/0/layer")}},
+		{name: "exemption shape without symbol", mut: exemption(map[string]any{"shape": "table-switch", "layer": "crap"}), want: want{rule: "schema", pointer: new("/exemptions/0")}},
+		{name: "exemption symbol without path", mut: exemption(map[string]any{"symbol": "F", "path": deleted}), want: want{rule: "schema", pointer: new("/exemptions/0")}},
+		{name: "exemption two-word reason", mut: exemption(map[string]any{"reason": "too short"}), want: want{rule: "schema", pointer: new("/exemptions/0/reason")}},
+		{name: "exemption bad glob", mut: exemption(map[string]any{"path": "internal/[x"}), want: want{rule: "exemption", pointer: new("/exemptions/0/path")}},
+		{name: "exemption backslash path", mut: exemption(map[string]any{"path": `internal\x`}), want: want{rule: "exemption", pointer: new("/exemptions/0/path")}},
+		{name: "exemption absolute path", mut: exemption(map[string]any{"path": "/etc/passwd"}), want: want{rule: "exemption", pointer: new("/exemptions/0/path")}},
+		{name: "exemption dot-dot path", mut: exemption(map[string]any{"path": "../x/**"}), want: want{rule: "exemption", pointer: new("/exemptions/0/path")}},
 
 		// Ledger files validate against core.schema.json.
 		{
 			name: "survivors entry with a short hash", mut: set("gates.mutation.ledger", ".go-tops/survivors.yaml"),
 			files: map[string]string{".go-tops/survivors.yaml": "survivors:\n  - {file: a.go, function: F, mutator: ARITHMETIC_BASE, line_hash: abc, reason: three words here, owner: x, expires: \"2027-01-01\"}\n"},
-			want:  want{file: ".go-tops/survivors.yaml", rule: "schema", pointer: ptr("/survivors/0/line_hash")},
+			want:  want{file: ".go-tops/survivors.yaml", rule: "schema", pointer: new("/survivors/0/line_hash")},
 		},
 		{
 			name: "survivors entry with an impossible day", mut: set("gates.mutation.base", "origin/main"),
 			files: map[string]string{".go-tops/survivors.yaml": "survivors:\n  - {file: a.go, function: F, mutator: ARITHMETIC_BASE, line_hash: " + shaOK + ", reason: three words here, owner: x, expires: \"2027-02-30\"}\n"},
-			want:  want{file: ".go-tops/survivors.yaml", rule: "expiry", pointer: ptr("/survivors/0/expires")},
+			want:  want{file: ".go-tops/survivors.yaml", rule: "expiry", pointer: new("/survivors/0/expires")},
 		},
 		{
 			name: "survivors file empty", mut: set("gates.mutation.base", "origin/main"),
@@ -150,31 +149,31 @@ func TestPlantedConfigsFail(t *testing.T) {
 		{
 			name: "acks entry with a bad law id", mut: set("laws.ack_ledger", ".go-tops/acks.yaml"),
 			files: map[string]string{".go-tops/acks.yaml": "acks:\n  - {law: G-1, file: a.go, reason: three words here, owner: x}\n"},
-			want:  want{file: ".go-tops/acks.yaml", rule: "schema", pointer: ptr("/acks/0/law")},
+			want:  want{file: ".go-tops/acks.yaml", rule: "schema", pointer: new("/acks/0/law")},
 		},
 		{
 			name: "acks file with an unknown key", mut: set("report.path", ".go-tops/report.json"),
 			files: map[string]string{".go-tops/acks.yaml": "acks: []\nextra: 1\n"},
-			want:  want{file: ".go-tops/acks.yaml", rule: "schema", pointer: ptr("/extra")},
+			want:  want{file: ".go-tops/acks.yaml", rule: "schema", pointer: new("/extra")},
 		},
-		{name: "ledger path leaves the module", mut: set("gates.mutation.ledger", "../survivors.yaml"), want: want{rule: "ledger-file", pointer: ptr("/gates/mutation/ledger")}},
-		{name: "ack ledger path absolute", mut: set("laws.ack_ledger", "/tmp/acks.yaml"), want: want{rule: "ledger-file", pointer: ptr("/laws/ack_ledger")}},
+		{name: "ledger path leaves the module", mut: set("gates.mutation.ledger", "../survivors.yaml"), want: want{rule: "ledger-file", pointer: new("/gates/mutation/ledger")}},
+		{name: "ack ledger path absolute", mut: set("laws.ack_ledger", "/tmp/acks.yaml"), want: want{rule: "ledger-file", pointer: new("/laws/ack_ledger")}},
 
 		// enforce: advisory carries the advisory key with an unexpired expires.
-		{name: "advisory without the key", mut: set("enforce", "advisory"), want: want{rule: "schema", pointer: ptr("")}},
-		{name: "advisory key without advisory enforce", mut: set("advisory", doc{"reason": "the laws layer lands at M5", "owner": "x", "expires": "2027-06-01"}), want: want{rule: "schema", pointer: ptr("/enforce")}},
+		{name: "advisory without the key", mut: set("enforce", "advisory"), want: want{rule: "schema", pointer: new("")}},
+		{name: "advisory key without advisory enforce", mut: set("advisory", doc{"reason": "the laws layer lands at M5", "owner": "x", "expires": "2027-06-01"}), want: want{rule: "schema", pointer: new("/enforce")}},
 		{name: "advisory expired", mut: func(d doc) {
 			d["enforce"] = "advisory"
 			d["advisory"] = doc{"reason": "the laws layer lands at M5", "owner": "x", "expires": "2026-11-01"}
-		}, want: want{rule: "expiry", pointer: ptr("/advisory/expires")}},
+		}, want: want{rule: "expiry", pointer: new("/advisory/expires")}},
 		{name: "advisory blank reason", mut: func(d doc) {
 			d["enforce"] = "advisory"
 			d["advisory"] = doc{"reason": "   ", "owner": "x", "expires": "2027-06-01"}
-		}, want: want{rule: "schema", pointer: ptr("/advisory/reason")}},
+		}, want: want{rule: "schema", pointer: new("/advisory/reason")}},
 		{name: "advisory two-word reason", mut: func(d doc) {
 			d["enforce"] = "advisory"
 			d["advisory"] = doc{"reason": "no laws", "owner": "x", "expires": "2027-06-01"}
-		}, want: want{rule: "schema", pointer: ptr("/advisory/reason")}},
+		}, want: want{rule: "schema", pointer: new("/advisory/reason")}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -335,8 +334,8 @@ func TestAProfileFileIsNotAConfig(t *testing.T) {
 	}
 	dir := writeModule(t, nil, map[string]string{"go-tops.yaml": string(data)})
 	res := check(t, dir)
-	expect(t, res.Issues, want{rule: "version", pointer: ptr("/version")})
-	expect(t, res.Issues, want{rule: "module", pointer: ptr("/module")})
+	expect(t, res.Issues, want{rule: "version", pointer: new("/version")})
+	expect(t, res.Issues, want{rule: "module", pointer: new("/module")})
 }
 
 // The profile supplies the class defaults; a config tightens it and never loosens it.
@@ -346,7 +345,7 @@ func TestConfigCannotLoosenTheProfile(t *testing.T) {
 	setPath(d, "gates.coverage.statements_floor", 75)
 	setPath(d, "layers.bench.regression_pct", 10)
 	res := check(t, writeModule(t, d, nil))
-	expect(t, res.Issues, want{rule: "loosens-profile", pointer: ptr("/layers/bench/regression_pct"), contains: "5"})
+	expect(t, res.Issues, want{rule: "loosens-profile", pointer: new("/layers/bench/regression_pct"), contains: "5"})
 
 	setPath(d, "layers.bench.regression_pct", 3)
 	requirePass(t, writeModule(t, d, nil))
@@ -395,7 +394,7 @@ func TestRequiredLawsAreJudgedAgainstTheCatalog(t *testing.T) {
 				}
 				return
 			}
-			expect(t, res.Issues, want{rule: "laws-required", pointer: ptr("/laws/required/30"), contains: tt.wantErr})
+			expect(t, res.Issues, want{rule: "laws-required", pointer: new("/laws/required/30"), contains: tt.wantErr})
 		})
 	}
 }
@@ -405,7 +404,7 @@ func TestGoModMissingIsAnIssue(t *testing.T) {
 	if err := os.Remove(filepath.Join(dir, "go.mod")); err != nil {
 		t.Fatal(err)
 	}
-	expect(t, check(t, dir).Issues, want{rule: "module", pointer: ptr("/module"), contains: "go.mod"})
+	expect(t, check(t, dir).Issues, want{rule: "module", pointer: new("/module"), contains: "go.mod"})
 }
 
 func TestGoModModuleLineForms(t *testing.T) {
@@ -426,7 +425,7 @@ func TestGoModModuleLineForms(t *testing.T) {
 	t.Run("no module line", func(t *testing.T) {
 		dir := writeModule(t, baseDoc(t), nil)
 		writeFile(t, dir, "go.mod", []byte("go 1.26\n"))
-		expect(t, check(t, dir).Issues, want{rule: "module", pointer: ptr("/module"), contains: "module"})
+		expect(t, check(t, dir).Issues, want{rule: "module", pointer: new("/module"), contains: "module"})
 	})
 }
 

@@ -146,8 +146,7 @@ func TestAStepThatCannotRun(t *testing.T) {
 func TestPreflightNeedsACCompiler(t *testing.T) {
 	f := &fake{out: gate.Output{Stdout: []byte("\n")}}
 	err := Layer{}.Preflight(context.Background(), &gate.Env{Exec: f})
-	var env *gate.EnvError
-	if !errors.As(err, &env) {
+	if _, ok := errors.AsType[*gate.EnvError](err); !ok {
 		t.Errorf("Preflight = %v, want an environment error with no C compiler", err)
 	}
 	f.out.Stdout = []byte("cc\n")

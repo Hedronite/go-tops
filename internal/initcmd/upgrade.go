@@ -191,8 +191,8 @@ func setProtocol(data []byte, protocol string) ([]byte, error) {
 }
 
 func splitCR(line string) (string, string) {
-	if strings.HasSuffix(line, "\r") {
-		return strings.TrimSuffix(line, "\r"), "\r"
+	if before, ok := strings.CutSuffix(line, "\r"); ok {
+		return before, "\r"
 	}
 	return line, ""
 }
@@ -244,7 +244,7 @@ func readModulePath(dir string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	for _, raw := range strings.Split(string(data), "\n") {
+	for raw := range strings.SplitSeq(string(data), "\n") {
 		if m := moduleRe.FindStringSubmatch(strings.TrimSpace(raw)); m != nil {
 			return m[2], nil
 		}

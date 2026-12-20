@@ -26,16 +26,16 @@ func TestCheatHandEditRaisingAnEntry(t *testing.T) {
 	// The same raise, accepted: a record naming the kind, the key, the old and
 	// the new value.
 	raised.Regressions = []ratchet.Regression{{
-		Kind: "functions", Key: key(0), From: ptr(21.0), To: 30, Reason: "legacy parser rewrite", Owner: "platform",
+		Kind: "functions", Key: key(0), From: new(21.0), To: 30, Reason: "legacy parser rewrite", Owner: "platform",
 	}}
 	wantOutcome(t, ratchet.Judge(input(m, raised, based(old))), ratchet.Pass)
 
 	// A record for another value, another key or another old value does not
 	// cover the raise.
 	for name, r := range map[string]ratchet.Regression{
-		"another value": {Kind: "functions", Key: key(0), From: ptr(21.0), To: 31},
-		"another key":   {Kind: "functions", Key: key(1), From: ptr(21.0), To: 30},
-		"another kind":  {Kind: "packages", Key: key(0), From: ptr(21.0), To: 30},
+		"another value": {Kind: "functions", Key: key(0), From: new(21.0), To: 31},
+		"another key":   {Kind: "functions", Key: key(1), From: new(21.0), To: 30},
+		"another kind":  {Kind: "packages", Key: key(0), From: new(21.0), To: 30},
 	} {
 		raised.Regressions = []ratchet.Regression{r}
 		if j := ratchet.Judge(input(m, raised, based(old))); j.Outcome != ratchet.Fail {
@@ -281,10 +281,10 @@ func TestRecordMatchesOnKindKeyAndNewValueOnly(t *testing.T) {
 	m := legacy()
 	base := initLedger(m, linux)
 	base.Functions[key(0)] = 12 // the entry as merged: raised from 10.5 to 12 with a record
-	base.Regressions = []ratchet.Regression{{Kind: "functions", Key: key(0), From: ptr(10.5), To: 12, Reason: "legacy parser rewrite", Owner: "platform"}}
+	base.Regressions = []ratchet.Regression{{Kind: "functions", Key: key(0), From: new(10.5), To: 12, Reason: "legacy parser rewrite", Owner: "platform"}}
 	cur := clone(base)
 	cur.Functions[key(0)] = 13
-	cur.Regressions = []ratchet.Regression{{Kind: "functions", Key: key(0), From: ptr(10.5), To: 13, Reason: "one more parser change", Owner: "platform"}}
+	cur.Regressions = []ratchet.Regression{{Kind: "functions", Key: key(0), From: new(10.5), To: 13, Reason: "one more parser change", Owner: "platform"}}
 	m = setScore(m, key(0), 13)
 	wantOutcome(t, ratchet.Judge(input(m, cur, based(base))), ratchet.Pass)
 

@@ -3,7 +3,10 @@
 // judges the laws last, writes .go-tops/report.json and decides the exit code.
 package gate
 
-import "fmt"
+import (
+	"fmt"
+	"slices"
+)
 
 // Outcome is what one layer did in one run (§3.3). The values are the
 // outcome enum of schema/core.schema.json.
@@ -37,12 +40,7 @@ func Outcomes() []Outcome {
 
 // valid reports whether o is one of the seven.
 func (o Outcome) valid() bool {
-	for _, v := range Outcomes() {
-		if o == v {
-			return true
-		}
-	}
-	return false
+	return slices.Contains(Outcomes(), o)
 }
 
 // fails reports whether the outcome fails the gate (§3.3 table).

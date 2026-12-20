@@ -214,7 +214,7 @@ func failErr(format string, a ...any) gate.Result {
 
 func firstLines(text string, n int) string {
 	var out []string
-	for _, ln := range strings.Split(text, "\n") {
+	for ln := range strings.SplitSeq(text, "\n") {
 		if ln = strings.TrimSpace(ln); ln != "" {
 			out = append(out, ln)
 			if len(out) == n {

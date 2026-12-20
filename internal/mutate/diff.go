@@ -182,7 +182,7 @@ func parseUnifiedDiff(raw string) (map[string]map[int]bool, []string) {
 	changed := map[string]map[int]bool{}
 	seen := map[string]bool{}
 	cur := ""
-	for _, line := range strings.Split(raw, "\n") {
+	for line := range strings.SplitSeq(raw, "\n") {
 		if path, ok := parseDiffTarget(line); ok {
 			cur = path
 			recordPath(&seen, path)
@@ -220,7 +220,7 @@ func addHunkLines(line, cur string, changed map[string]map[int]bool) {
 	if changed[cur] == nil {
 		changed[cur] = map[int]bool{}
 	}
-	for i := 0; i < count; i++ {
+	for i := range count {
 		changed[cur][start+i] = true
 	}
 }
@@ -229,16 +229,16 @@ func parseHunkHeader(line string) (int, int, bool) {
 	if !strings.HasPrefix(line, "@@ ") {
 		return 0, 0, false
 	}
-	plusIdx := strings.Index(line, " +")
-	if plusIdx < 0 {
+	_, after, ok := strings.Cut(line, " +")
+	if !ok {
 		return 0, 0, false
 	}
-	tail := line[plusIdx+2:]
-	endIdx := strings.Index(tail, " @@")
-	if endIdx < 0 {
+	tail := after
+	before0, _, ok0 := strings.Cut(tail, " @@")
+	if !ok0 {
 		return 0, 0, false
 	}
-	return parseLineSpan(tail[:endIdx])
+	return parseLineSpan(before0)
 }
 
 func parseLineSpan(span string) (int, int, bool) {
@@ -371,7 +371,7 @@ func insideSubmodule(dir, rel string) bool {
 
 func nonEmptyLines(s string) []string {
 	var out []string
-	for _, line := range strings.Split(s, "\n") {
+	for line := range strings.SplitSeq(s, "\n") {
 		if t := strings.TrimSpace(line); t != "" {
 			out = append(out, t)
 		}
@@ -419,7 +419,7 @@ func splitDiffSections(raw string) []string {
 }
 
 func sectionTarget(sec string) string {
-	for _, line := range strings.Split(sec, "\n") {
+	for line := range strings.SplitSeq(sec, "\n") {
 		if target, ok := parseDiffTarget(line); ok {
 			return target
 		}

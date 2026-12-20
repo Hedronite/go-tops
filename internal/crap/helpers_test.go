@@ -70,12 +70,12 @@ func shapeFunc(ifs, guards int) shaped {
 	emit("")
 	emit("func F(a bool) error {")
 	var s shaped
-	for i := 0; i < ifs; i++ {
+	for range ifs {
 		emit("\tif a {")
 		emit("\t\tprintln()")
 		emit("\t}")
 	}
-	for i := 0; i < guards; i++ {
+	for i := range guards {
 		if i == 0 {
 			emit("\terr := mk()")
 		} else {

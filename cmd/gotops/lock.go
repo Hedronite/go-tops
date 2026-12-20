@@ -110,8 +110,7 @@ func updateLock(env cli.Env, dir string, args []string, ci bool) int {
 // is an environment error (3); an invalid lock, a missing one or a pin the
 // update cannot raise is a configuration problem (2).
 func updateExit(err error) int {
-	var env *lock.EnvError
-	if errors.As(err, &env) {
+	if _, ok := errors.AsType[*lock.EnvError](err); ok {
 		return cli.ExitEnvironment
 	}
 	return cli.ExitUsage

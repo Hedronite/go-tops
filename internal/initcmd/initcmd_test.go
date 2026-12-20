@@ -552,7 +552,7 @@ func TestInitPrintsTheBaselineNextStep(t *testing.T) {
 		t.Fatal(errs)
 	}
 	var next string
-	for _, l := range strings.Split(out, "\n") {
+	for l := range strings.SplitSeq(out, "\n") {
 		if strings.HasPrefix(l, "next: ") {
 			next = l
 		}

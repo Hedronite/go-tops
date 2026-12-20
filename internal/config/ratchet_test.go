@@ -35,7 +35,7 @@ func ratchetRepo(t *testing.T, d doc, files map[string]string) string {
 }
 
 func baselineWant(pointer string) want {
-	return want{rule: "baseline", pointer: ptr(pointer)}
+	return want{rule: "baseline", pointer: new(pointer)}
 }
 
 func TestRatchetPassesWithACleanCommittedBaseline(t *testing.T) {
@@ -46,7 +46,7 @@ func TestRatchetIsTheDefaultEnforce(t *testing.T) {
 	d := baseDoc(t)
 	delete(d, "enforce")
 	dir := ratchetRepo(t, d, nil)
-	expect(t, check(t, dir).Issues, want{rule: "baseline", pointer: ptr("/enforce"), contains: "does not exist"})
+	expect(t, check(t, dir).Issues, want{rule: "baseline", pointer: new("/enforce"), contains: "does not exist"})
 }
 
 func TestHardAndAdvisoryNeedNoBaselineAndNoGit(t *testing.T) {
@@ -112,7 +112,7 @@ func TestRatchetBaselineProblems(t *testing.T) {
 			if tt.after != nil {
 				tt.after(t, dir)
 			}
-			expect(t, check(t, dir).Issues, want{rule: "baseline", pointer: ptr(tt.pointer), contains: tt.wantText})
+			expect(t, check(t, dir).Issues, want{rule: "baseline", pointer: new(tt.pointer), contains: tt.wantText})
 		})
 	}
 }
@@ -121,7 +121,7 @@ func TestRatchetBaselineProblems(t *testing.T) {
 // baseline definition of core.schema.json, clean or not.
 func TestRatchetBaselineContent(t *testing.T) {
 	const file = ".go-tops/baseline.json"
-	bw := func(rule, pointer string) want { return want{file: file, rule: rule, pointer: ptr(pointer)} }
+	bw := func(rule, pointer string) want { return want{file: file, rule: rule, pointer: new(pointer)} }
 	tests := []struct {
 		name, content string
 		want          want
@@ -162,8 +162,8 @@ func TestRatchetBaselineContentIsReportedEvenWhenDirty(t *testing.T) {
 	dir := ratchetRepo(t, ratchetDoc(t), map[string]string{file: baselineJSON})
 	writeFile(t, dir, file, []byte("{}"))
 	issues := check(t, dir).Issues
-	expect(t, issues, want{rule: "baseline", pointer: ptr("/enforce"), contains: "differs from HEAD"})
-	expect(t, issues, want{file: file, rule: "schema", pointer: ptr("")})
+	expect(t, issues, want{rule: "baseline", pointer: new("/enforce"), contains: "differs from HEAD"})
+	expect(t, issues, want{file: file, rule: "schema", pointer: new("")})
 }
 
 func TestBaselineContentIsNotCheckedOutsideRatchet(t *testing.T) {
@@ -195,7 +195,7 @@ func TestRatchetBaselineKeyPathIsContained(t *testing.T) {
 func TestRatchetBaselineInARepositoryWithNoCommit(t *testing.T) {
 	dir := writeModule(t, ratchetDoc(t), map[string]string{".go-tops/baseline.json": baselineJSON})
 	git(t, dir, "init", "-q")
-	expect(t, check(t, dir).Issues, want{rule: "baseline", pointer: ptr("/enforce"), contains: "no commit"})
+	expect(t, check(t, dir).Issues, want{rule: "baseline", pointer: new("/enforce"), contains: "no commit"})
 }
 
 func TestRatchetOutsideARepositoryIsAnEnvironmentError(t *testing.T) {

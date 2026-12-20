@@ -90,8 +90,7 @@ func classifyRun(out Output, err error) (Output, error) {
 
 // eeOrName is the program name for a not-found error, empty when unknown.
 func eeOrName(err error) string {
-	var ne *exec.Error
-	if errors.As(err, &ne) {
+	if ne, ok := errors.AsType[*exec.Error](err); ok {
 		return ne.Name
 	}
 	return ""

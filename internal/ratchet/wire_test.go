@@ -227,7 +227,7 @@ func TestJudgeHookApplyPartialWhenTestsLayerBlocksMeasure(t *testing.T) {
 		t.Fatal(err)
 	}
 	lintJSON := `{"Issues":[`
-	for i := 0; i < 5; i++ {
+	for i := range 5 {
 		if i > 0 {
 			lintJSON += ","
 		}
@@ -272,7 +272,7 @@ func TestJudgeHookTestsRefusalWithoutLedgerDoesNotPartial(t *testing.T) {
 		t.Fatal(err)
 	}
 	lintJSON := `{"Issues":[`
-	for i := 0; i < 5; i++ {
+	for i := range 5 {
 		if i > 0 {
 			lintJSON += ","
 		}
@@ -333,7 +333,7 @@ func TestJudgeHookNoPartialOnNonTestsMeasureError(t *testing.T) {
 		t.Fatal(err)
 	}
 	lintJSON := `{"Issues":[`
-	for i := 0; i < 5; i++ {
+	for i := range 5 {
 		if i > 0 {
 			lintJSON += ","
 		}

@@ -286,7 +286,7 @@ func parsePkgLine(line string) (overlayPkgLine, bool) {
 	fields = append(fields, make([]string, 5)...)
 	imports := map[string]bool{}
 	for _, list := range fields[4:7] {
-		for _, dep := range strings.Split(list, ",") {
+		for dep := range strings.SplitSeq(list, ",") {
 			if dep != "" {
 				imports[dep] = true
 			}
@@ -830,9 +830,7 @@ func runOverlayWorkers(ctx context.Context, ex gate.Executor, dir, gorootBin str
 	var ranMu sync.Mutex
 	var wg sync.WaitGroup
 	for range min(opts.Workers, len(jobs)) {
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
+		wg.Go(func() {
 			localRan := map[string]bool{}
 			for idx := range ch {
 				status, ranJudges, err := executeOneOverlayMutant(ctx, ex, dir, gorootBin, build, opts, pkgDurs, meta, idx, jobs[idx], pkgLocks)
@@ -854,7 +852,7 @@ func runOverlayWorkers(ctx context.Context, ex gate.Executor, dir, gorootBin str
 			for judge := range localRan {
 				ran[judge] = true
 			}
-		}()
+		})
 	}
 	wg.Wait()
 	if firstErr != nil {

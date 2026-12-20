@@ -20,21 +20,21 @@ func TestLoadRefusesWhatYAMLWouldAccept(t *testing.T) {
 		pointer    *string
 		contains   string
 	}{
-		{"repeated key", "protocol: a\nprotocol: b\n", "yaml", ptr("/protocol"), "twice"},
-		{"repeated nested key", "gates:\n  crap: {cap: 1, cap: 2}\n", "yaml", ptr("/gates/crap/cap"), "twice"},
-		{"anchor", "a: &x 1\n", "yaml", ptr("/a"), "anchors"},
-		{"alias", "a: &x 1\nb: *x\n", "yaml", ptr("/b"), "anchors"},
-		{"merge key", "base: {a: 1}\ngates:\n  <<: {a: 1}\n", "yaml", ptr("/gates"), "merge"},
-		{"non-string key", "1: a\n", "yaml", ptr(""), "not a string"},
+		{"repeated key", "protocol: a\nprotocol: b\n", "yaml", new("/protocol"), "twice"},
+		{"repeated nested key", "gates:\n  crap: {cap: 1, cap: 2}\n", "yaml", new("/gates/crap/cap"), "twice"},
+		{"anchor", "a: &x 1\n", "yaml", new("/a"), "anchors"},
+		{"alias", "a: &x 1\nb: *x\n", "yaml", new("/b"), "anchors"},
+		{"merge key", "base: {a: 1}\ngates:\n  <<: {a: 1}\n", "yaml", new("/gates"), "merge"},
+		{"non-string key", "1: a\n", "yaml", new(""), "not a string"},
 		{"two documents", "class: binary-cli\n---\nclass: library-core\n", "yaml", nil, "more than one"},
 		{"empty", "", "yaml", nil, "empty"},
 		{"only a comment", "# nothing\n", "yaml", nil, "empty"},
 		{"tab indentation", "gates:\n\tcrap: {}\n", "yaml", nil, "invalid YAML"},
-		{"unquoted date", "gates:\n  crap:\n    enabled: false\n    reason: lands at M2\n    expires: 2027-03-01\n", "yaml", ptr("/gates/crap/expires"), "quoted"},
-		{"not a number", "gates:\n  crap:\n    cap: .nan\n", "yaml", ptr("/gates/crap/cap"), "finite"},
+		{"unquoted date", "gates:\n  crap:\n    enabled: false\n    reason: lands at M2\n    expires: 2027-03-01\n", "yaml", new("/gates/crap/expires"), "quoted"},
+		{"not a number", "gates:\n  crap:\n    cap: .nan\n", "yaml", new("/gates/crap/cap"), "finite"},
 		{"oversized", "version: " + strings.Repeat("x", 1<<20) + "\n", "yaml", nil, "larger than"},
-		{"root is a list", "- a\n", "schema", ptr(""), ""},
-		{"root is a scalar", "just text\n", "schema", ptr(""), ""},
+		{"root is a list", "- a\n", "schema", new(""), ""},
+		{"root is a scalar", "just text\n", "schema", new(""), ""},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

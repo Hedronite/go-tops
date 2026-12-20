@@ -134,7 +134,7 @@ func moduleOf(dir string) (string, error) {
 	if err != nil {
 		return "", fmt.Errorf("read go.mod: %w", err)
 	}
-	for _, line := range strings.Split(string(raw), "\n") {
+	for line := range strings.SplitSeq(string(raw), "\n") {
 		line, _, _ = strings.Cut(line, "//")
 		rest, ok := strings.CutPrefix(strings.TrimSpace(line), "module")
 		if !ok || !strings.HasPrefix(rest, " ") && !strings.HasPrefix(rest, "\t") {

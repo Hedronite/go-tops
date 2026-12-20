@@ -193,8 +193,7 @@ func (e execRunner) Run(ctx context.Context, dir string, argv []string) (lawpass
 	err := cmd.Run()
 	exit := 0
 	if err != nil {
-		var ee *exec.ExitError
-		if errors.As(err, &ee) {
+		if ee, ok := errors.AsType[*exec.ExitError](err); ok {
 			exit = ee.ExitCode()
 		} else {
 			return lawpass.Output{}, err

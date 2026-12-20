@@ -10,6 +10,7 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"maps"
 	"os"
 	"path"
 	"path/filepath"
@@ -164,7 +165,7 @@ func cantStart(name string, err error) step {
 // head returns the first n non-empty lines of text, joined for a message.
 func head(text string, n int) string {
 	var out []string
-	for _, ln := range strings.Split(text, "\n") {
+	for ln := range strings.SplitSeq(text, "\n") {
 		if ln = strings.TrimSpace(ln); ln != "" {
 			out = append(out, ln)
 			if len(out) == n {
@@ -179,7 +180,7 @@ func head(text string, n int) string {
 // without the file headers.
 func changedLines(diff string, n int) string {
 	var out []string
-	for _, ln := range strings.Split(diff, "\n") {
+	for ln := range strings.SplitSeq(diff, "\n") {
 		if (strings.HasPrefix(ln, "-") && !strings.HasPrefix(ln, "---")) || (strings.HasPrefix(ln, "+") && !strings.HasPrefix(ln, "+++")) {
 			if t := strings.TrimSpace(ln); len(t) > 1 {
 				out = append(out, t)
@@ -571,9 +572,7 @@ func (h *run) result(steps []step) gate.Result {
 		if s.message != "" {
 			e["message"] = s.message
 		}
-		for k, v := range h.extra[key] {
-			e[k] = v
-		}
+		maps.Copy(e, h.extra[key])
 		d[key] = e
 		checks[i] = Check{Name: s.name, Outcome: s.outcome, Message: s.message}
 	}
