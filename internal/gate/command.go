@@ -33,11 +33,12 @@ type CommandDeps struct {
 }
 
 // Usage is the text of `gotops gate --help`.
-const Usage = `usage: gotops gate [--max-tier N] [--fail-fast] [--dry-run] [--base REF] [--json] [--only LAYER]
+const Usage = `usage: gotops gate [--max-tier N] [--fail-fast] [--dry-run] [--base REF] [--json] [--only LAYER[,LAYER...]]
                    [--mutation-shards DIR] [--first-record survivors]
 
 Runs every enabled layer at or below --max-tier (default 1), in order, each
-judged, laws last. Writes .go-tops/report.json. At --max-tier 2:
+judged, laws last. Writes .go-tops/report.json. --only is repeatable and
+accepts comma-separated layer names. At --max-tier 2:
   --mutation-shards DIR      the mutation layer reads the results of
                              gotops mutation-shard under DIR
   --first-record survivors   check that the provisional survivors record
@@ -103,7 +104,14 @@ func parseOptions(args []string, stdout, stderr Printer) (o Options, asJSON bool
 	fs.BoolVar(&o.DryRun, "dry-run", false, "")
 	fs.StringVar(&o.Base, "base", "", "")
 	fs.BoolVar(&asJSON, "json", false, "")
-	fs.StringVar(&o.Only, "only", "", "")
+	fs.Func("only", "", func(v string) error {
+		names, err := splitOnly([]string{v})
+		if err != nil {
+			return err
+		}
+		o.Only = append(o.Only, names...)
+		return nil
+	})
 	fs.StringVar(&o.MutationShards, "mutation-shards", "", "")
 	first := fs.String("first-record", "", "")
 	err := fs.Parse(args)

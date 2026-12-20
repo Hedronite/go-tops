@@ -27,8 +27,8 @@ type catalog struct {
 }
 
 // judgedSince is the set of protocol versions whose new rows are judged by
-// the release. Protocol 1.2.0 adds five laws on top of 1.1.0.
-var judgedSince = map[string]bool{"1.1.0": true, "1.2.0": true}
+// the release. Protocol 1.2.0 adds five laws on top of 1.1.0; 1.3.0 adds G-47.
+var judgedSince = map[string]bool{"1.1.0": true, "1.2.0": true, "1.3.0": true}
 
 // notEvaluated is the "not_evaluated" figure of a report: active laws that
 // are not judged in this release. Retired rows are in neither term.

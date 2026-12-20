@@ -216,9 +216,9 @@ func TestRatchetWithNoHookReportsNothing(t *testing.T) {
 // the report without one: the run ends partial as it would without a ledger.
 func TestRatchetVerdictWithNoObjectLeavesTheReportWithoutOne(t *testing.T) {
 	for _, o := range []Options{
-		{MaxTier: 1, Only: "crap"},
-		{MaxTier: 1, Only: "coverage"},
-		{MaxTier: 1, Only: "hygiene"},
+		{MaxTier: 1, Only: []string{"crap"}},
+		{MaxTier: 1, Only: []string{"coverage"}},
+		{MaxTier: 1, Only: []string{"hygiene"}},
 	} {
 		s := &spy{}
 		d := deps(gateLayers(nil, nil))
@@ -228,10 +228,10 @@ func TestRatchetVerdictWithNoObjectLeavesTheReportWithoutOne(t *testing.T) {
 		}
 		r := mustRun(t, ratchetConfig("ratchet"), o, d)
 		if !s.called {
-			t.Errorf("--only %s: the judge was not asked", o.Only)
+			t.Errorf("--only %v: the judge was not asked", o.Only)
 		}
 		if r.Report.Ratchet != nil || contains(r.Report.Summary.Failed, "ratchet") {
-			t.Errorf("--only %s: ratchet %v failed %v, want no object and no ratchet failure", o.Only, r.Report.Ratchet, r.Report.Summary.Failed)
+			t.Errorf("--only %v: ratchet %v failed %v, want no object and no ratchet failure", o.Only, r.Report.Ratchet, r.Report.Summary.Failed)
 		}
 	}
 }

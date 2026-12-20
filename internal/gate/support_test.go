@@ -7,6 +7,7 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -35,9 +36,14 @@ func (f *fakeLayer) HasCommand() bool { return !f.noCmd }
 func (f *fakeLayer) ID() string      { return f.id }
 func (f *fakeLayer) Tier() int       { return f.tier }
 func (f *fakeLayer) Needs() []string { return f.needs }
+
+var fakeRunMu sync.Mutex
+
 func (f *fakeLayer) Run(context.Context, *Env) Result {
 	if f.ran != nil {
+		fakeRunMu.Lock()
 		*f.ran = append(*f.ran, f.id)
+		fakeRunMu.Unlock()
 	}
 	return f.res
 }

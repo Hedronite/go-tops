@@ -34,7 +34,7 @@ func TestExit0PassSkipVacuous(t *testing.T) {
 func TestExit0PartialIsNeverPass(t *testing.T) {
 	d := deps(gateLayers(nil, nil))
 	d.Laws = analyzersAllow
-	r := mustRun(t, cfg(), Options{MaxTier: 1, Only: "tests"}, d)
+	r := mustRun(t, cfg(), Options{MaxTier: 1, Only: []string{"tests"}}, d)
 	if r.ExitCode != 0 {
 		t.Fatalf("exit %d, want 0", r.ExitCode)
 	}
@@ -189,7 +189,7 @@ func TestExit2ConfigErrorWrapped(t *testing.T) {
 
 // --only with a layer that does not exist is a usage error: exit 2.
 func TestExit2UnknownOnlyLayer(t *testing.T) {
-	err := refusal(t, cfg(), Options{MaxTier: 1, Only: "nope"}, deps(gateLayers(nil, nil)), 2)
+	err := refusal(t, cfg(), Options{MaxTier: 1, Only: []string{"nope"}}, deps(gateLayers(nil, nil)), 2)
 	var exitErr *ExitError
 	if !errors.As(err, &exitErr) || !strings.Contains(exitErr.Err.Error(), "nope") {
 		t.Errorf("message does not name the layer: %v", err)
@@ -218,7 +218,7 @@ func TestExit3UnreadableRepository(t *testing.T) {
 func TestPreflightOnlyForLayersThatRun(t *testing.T) {
 	ls := gateLayers(nil, nil)
 	fl(t, ls[2]).preErr = &EnvError{Err: errors.New("x")}
-	r := mustRun(t, cfg(), Options{MaxTier: 1, Only: "hygiene"}, deps(ls))
+	r := mustRun(t, cfg(), Options{MaxTier: 1, Only: []string{"hygiene"}}, deps(ls))
 	if r.ExitCode != 0 {
 		t.Fatalf("exit %d: a layer outside --only must not preflight", r.ExitCode)
 	}
@@ -242,7 +242,7 @@ func TestExit4DryRunInCI(t *testing.T) {
 func TestExit4OnlyThatLeavesRequiredLawOutInCI(t *testing.T) {
 	d := deps(gateLayers(nil, nil))
 	d.CI = true
-	mustRefuse(t, cfg(), Options{MaxTier: 1, Only: "tests"}, d, 4)
+	mustRefuse(t, cfg(), Options{MaxTier: 1, Only: []string{"tests"}}, d, 4)
 }
 
 func TestExit4MaxTierBelowReaderInCI(t *testing.T) {
@@ -324,7 +324,7 @@ func TestAdvisoryStillRefusesAndStillErrors(t *testing.T) {
 
 	d := deps(gateLayers(nil, nil))
 	d.CI = true
-	mustRefuse(t, c, Options{MaxTier: 1, Only: "tests"}, d, 4)
+	mustRefuse(t, c, Options{MaxTier: 1, Only: []string{"tests"}}, d, 4)
 
 	ls := gateLayers(nil, nil)
 	fl(t, ls[1]).preErr = &EnvError{Err: errors.New("no cc")}

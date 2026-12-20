@@ -32,7 +32,7 @@ func fillDefaultDeps(d *Deps) {
 }
 
 func tryDryRun(cfg Config, opts Options, d Deps, plan []planned) (*Run, error) {
-	lawsIn := opts.Only == "" || opts.Only == LawsLayer
+	lawsIn := lawsInRange(opts)
 	static := d.Laws(laws.Input{Class: cfg.Class, MaxTier: opts.MaxTier, InRange: lawsIn, Reached: true, Required: cfg.RequiredLaws, ReleaseRequired: cfg.ReleaseRequiredLaws})
 	partial := lawRangePartial(static)
 	if d.CI && opts.DryRun {
@@ -69,8 +69,14 @@ func executeRun(ctx context.Context, cfg Config, opts Options, d Deps, base stri
 	if err != nil {
 		return nil, &ExitError{Code: ExitEnv, Err: err}
 	}
-	lawsIn := opts.Only == "" || opts.Only == LawsLayer
-	layers, stopped, vulnDB := runLayers(ctx, env, plan, opts)
+	lawsIn := lawsInRange(opts)
+	runs, stopped, vulnDB := runLayers(ctx, env, plan, opts)
+	layers := make([]report.Layer, len(runs))
+	durations := make([]time.Duration, len(runs))
+	for i, run := range runs {
+		layers[i] = run.layer
+		durations[i] = run.duration
+	}
 	ev, err := lawEvidence(ctx, d, env, cfg, opts, lawsIn, stopped, layers)
 	if err != nil {
 		return nil, err
@@ -86,6 +92,7 @@ func executeRun(ctx context.Context, cfg Config, opts Options, d Deps, base stri
 	rep := assemble(cfg, opts, git, started, d.Now(), d.ToolVersion, vulnDB, layers, results, verdict, custody)
 	return &Run{
 		Report: rep, ExitCode: rep.Summary.ExitCode,
+		Only: append([]string(nil), opts.Only...), LayerDurations: durations,
 		Text:        verdict.text(report.RenderText(rep)) + custodyText(custody),
 		LawRefusals: laws.FileCounts(env.RatchetLawRefusals),
 		LawFindings: env.RatchetLawFindings,

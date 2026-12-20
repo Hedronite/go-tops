@@ -27,7 +27,7 @@ func TestLawsRunHookSkippedWhenLawsOutOfRange(t *testing.T) {
 		calls++
 		return StubLawsRun(ctx, dir, class)
 	}
-	mustRun(t, cfg(), Options{MaxTier: 0, Only: "tests"}, d)
+	mustRun(t, cfg(), Options{MaxTier: 1, Only: []string{"tests"}}, d)
 	if calls != 0 {
 		t.Fatalf("laws run calls = %d, want 0 when laws layer is out of range", calls)
 	}
