@@ -22,7 +22,7 @@ const (
 // lintEnableOnly is the --enable-only list for the law pass (§8.1).
 var lintEnableOnly = []string{
 	"govet", "errorlint", "errcheck", "noctx", "contextcheck",
-	"bodyclose", "sqlclosecheck", "rowserrcheck", "gosec", "revive",
+	"bodyclose", "sqlclosecheck", "rowserrcheck", "gosec", "revive", "modernize",
 }
 
 // Output is the result of an external command.

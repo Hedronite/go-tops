@@ -1,0 +1,35 @@
+id: G-47
+title: Code uses modern Go idioms suggested by the modernize analyzer
+severity: ack
+status: active
+classes:
+- library-core
+- binary-cli
+- tui-app
+- binary-service
+- concurrency-runtime
+- library-util
+- parser-codec
+- unsafe-kernel
+- cgo-bridge
+- codegen
+- embedded-tinygo
+- workspace-root
+reader: tool
+tool: modernize
+rationale: >
+  The delegated golangci-lint modernize analyzer reports older idioms that newer
+  Go releases replace: range over integers, slices and maps helpers,
+  strings.Cut/SplitSeq, new(expr), errors.AsType, WaitGroup.Go and similar
+  rewrites. It is version-aware from the module's go directive, so a module at
+  the Go 1.26 floor never receives a Go 1.27-only suggestion. The law is the
+  GO-16 mechanical modernization standard; resolving every finding keeps code
+  idiomatic without changing behavior.
+fix: >
+  Apply the analyzer's modern form, for example go fix ./..., then review the
+  mechanical edits and remove any unused wrapper left behind. Replace
+  x[:len(x):len(x)] with slices.Clip(x) where the slicesclip finding applies.
+  Do not use //nolint or an acknowledgement shortcut for a modernize finding;
+  fix the code.
+fixture: testdata/lints
+since: "1.3.0"

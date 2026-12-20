@@ -88,12 +88,12 @@ func TestLawIDOrderSortsLexicallyByNumber(t *testing.T) {
 	}
 }
 
-func TestCatalogLoadsFortySixLaws(t *testing.T) {
+func TestCatalogLoadsFortySevenLaws(t *testing.T) {
 	if err := ErrCatalog(); err != nil {
 		t.Fatal(err)
 	}
-	if n := len(Catalog()); n != 46 {
-		t.Fatalf("catalog len %d, want 46", n)
+	if n := len(Catalog()); n != 47 {
+		t.Fatalf("catalog len %d, want 47", n)
 	}
 }
 

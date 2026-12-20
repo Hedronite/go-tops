@@ -1,5 +1,5 @@
 {
-  "protocol": "1.2.0",
+  "protocol": "1.3.0",
   "tool_version": "0.0.0-dev",
   "module": "github.com/example/fx",
   "class": "binary-cli",
@@ -131,15 +131,15 @@
     }
   ],
   "laws": {
-    "catalog": 46,
+    "catalog": 47,
     "judged": 0,
-    "not_evaluated": 45,
-    "applicable": 32,
+    "not_evaluated": 46,
+    "applicable": 33,
     "applicable_judged": 0,
-    "required": 30,
-    "required_not_evaluated": 30,
+    "required": 31,
+    "required_not_evaluated": 31,
     "not_evaluated_by_reason": {
-      "no_reader": 31,
+      "no_reader": 32,
       "config_off": 0,
       "input_missing": 1
     },
@@ -338,6 +338,12 @@
         "verdict": "not-evaluated",
         "reason": "no_reader",
         "reader": "analyzer"
+      },
+      {
+        "id": "G-47",
+        "verdict": "not-evaluated",
+        "reason": "no_reader",
+        "reader": "tool"
       }
     ]
   },

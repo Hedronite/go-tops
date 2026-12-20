@@ -19,6 +19,7 @@ var simpleLinterLaw = map[string]string{
 	"rowserrcheck":  "G-18",
 	"revive":        "G-21",
 	"gitleaks":      "G-36",
+	"modernize":     "G-47",
 }
 
 // lawForIssue maps one lint finding to a law id, or "" when unmapped.
@@ -85,7 +86,7 @@ func bumpLawFile(out map[string]map[string]int, law, file string) {
 }
 
 // toolLawIDs are tier-1 laws judged from lint-laws.json.
-var toolLawIDs = []string{"G-02", "G-07", "G-11", "G-12", "G-16", "G-18", "G-21", "G-36", "G-37"}
+var toolLawIDs = []string{"G-02", "G-07", "G-11", "G-12", "G-16", "G-18", "G-21", "G-36", "G-37", "G-47"}
 
 // IsToolLaw reports whether id is judged from lint-laws.json.
 func IsToolLaw(id string) bool {

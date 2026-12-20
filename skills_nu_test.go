@@ -298,7 +298,7 @@ var gateCases = []gateCase{
 	{"a law that is not required and not evaluated is a gap, not a failure", addResult("G-40", "not-evaluated"), "1", nil, true, ""},
 	{"advisory with a failing layer", both(func(r report) { r["enforce"] = "advisory"; delete(r, "ratchet") }, setLayer("crap", "fail"), failedItems("crap"), setExit(0)), "0", nil, false, "crap"},
 	{"advisory with the required laws alone", both(func(r report) { r["enforce"] = "advisory"; delete(r, "ratchet") }, setExit(0)), "0", nil, true, ""},
-	{"C9 retired: laws failed with every required law judged", both(setLaw("judged", 30), setLaw("required_not_evaluated", 0), failedItems("laws"), setExit(0)), "0", nil, false, "C9 has retired"},
+	{"C9 retired: laws failed with every required law judged", both(setLaw("judged", 31), setLaw("required_not_evaluated", 0), failedItems("laws"), setExit(0)), "0", nil, false, "C9 has retired"},
 	{"ratchet fail", both(setRatchet("fail"), failedItems("ratchet", "laws")), "1", nil, false, "ratchet"},
 	{"ratchet fail listed nowhere", setRatchet("fail"), "1", nil, false, "ratchet"},
 	{"no ratchet outcome under enforce ratchet", dropKey("ratchet"), "1", nil, false, "ratchet outcome"},
@@ -307,7 +307,7 @@ var gateCases = []gateCase{
 	{"a layer was not run", setLayer("coverage", "not-run"), "1", nil, false, "coverage"},
 	{"a failed item besides the laws", failedItems("coverage", "laws"), "1", nil, false, "coverage"},
 	{"exit 1 with nothing failed", failedItems(), "1", nil, false, "no failed item"},
-	{"a required law was evaluated", setLaw("required_not_evaluated", 29), "1", nil, false, "ruling C9"},
+	{"a required law was evaluated", setLaw("required_not_evaluated", 30), "1", nil, false, "ruling C9"},
 	{"no law is required", both(setLaw("required", 0), setLaw("required_not_evaluated", 0)), "1", nil, false, "ruling C9"},
 	{"a law was judged", setLaw("judged", 1), "1", nil, false, "ruling C9"},
 	{"a law is refused", addResult("G-41", "refuse"), "1", nil, false, "ruling C9"},
@@ -523,8 +523,8 @@ func TestGateSkillReportsEachLayerAndLaw(t *testing.T) {
 		t.Errorf("layers = %d, want the 6 of the report", len(layers))
 	}
 	laws := asObj(got.Data["laws"])
-	if lbl := asStr(laws["judged_label"]); lbl != "0 of 46 laws judged" {
-		t.Errorf("judged_label = %q, want 0 of 46 laws judged", lbl)
+	if lbl := asStr(laws["judged_label"]); lbl != "0 of 47 laws judged" {
+		t.Errorf("judged_label = %q, want 0 of 47 laws judged", lbl)
 	}
 	gaps := asList(laws["gaps"])
 	if len(gaps) == 0 {

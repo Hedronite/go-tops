@@ -72,12 +72,6 @@ type Run struct {
 	Report   report.Report
 	ExitCode int
 	Text     string
-	// Only is the normalized explicit --only selection in config/plan order,
-	// with "laws" last, and nil for a full run. Ready for G3 report emission.
-	Only []string
-	// LayerDurations parallels Report.Layers in plan order, ready for G3
-	// layers[].seconds emission. No JSON field is emitted in protocol 1.2.0.
-	LayerDurations []time.Duration
 	// LawRefusals is the per-law per-file count the run measured, the rows a
 	// ledger records under `laws` (§6.7). It is empty when the run judged no
 	// laws or its delegated lint pass did not run.
@@ -113,12 +107,35 @@ func Execute(ctx context.Context, cfg Config, opts Options, d Deps) (*Run, error
 		return nil, err
 	}
 	opts.Only = sel.only
+	only := reportOnly(d.Layers, cfg, opts, sel)
 	base := cfg.base(opts.Base)
 	plan := makePlan(d.Layers, cfg, opts, sel)
 	if run, err := tryDryRun(cfg, opts, d, plan); run != nil || err != nil {
 		return run, err
 	}
-	return executeRun(ctx, cfg, opts, d, base, plan)
+	return executeRun(ctx, cfg, opts, d, base, plan, only)
+}
+
+// reportOnly is the report's optional only field. It is the normalized explicit
+// selection in config order when a selection excludes an enabled layer in range
+// or leaves the laws layer out; it is nil for a full run or a selection
+// equivalent to the full enabled range with laws included.
+func reportOnly(ls []Layer, cfg Config, opts Options, sel selection) []string {
+	if len(opts.Only) == 0 {
+		return nil
+	}
+	if !lawsInRange(opts) {
+		return append([]string(nil), opts.Only...)
+	}
+	for _, l := range ls {
+		if l.Tier() > opts.MaxTier || !cfg.layer(l.ID()).Enabled {
+			continue
+		}
+		if !sel.include[l.ID()] {
+			return append([]string(nil), opts.Only...)
+		}
+	}
+	return nil
 }
 
 // makePlan decides, for each layer, whether it is in range (§3.2, §3.5) and
@@ -281,13 +298,6 @@ type layerSlot struct {
 	filled   bool
 }
 
-// layerRun is a report entry with its measured duration, kept for G3
-// layers[].seconds.
-type layerRun struct {
-	layer    report.Layer
-	duration time.Duration
-}
-
 // parallelRange finds the hygiene lane and the serial tests -> coverage -> crap
 // chain at the head of the plan. It is true only when both hygiene and tests
 // are scheduled (in range and enabled); coverage and crap are included while
@@ -319,7 +329,7 @@ func isChainLayer(id string) bool { return id == "coverage" || id == "crap" }
 // serial chain; results and durations land in plan-order slots so assembly is
 // deterministic. It returns the plan-order runs, whether --fail-fast stopped
 // the run, and the vulnerability DB timestamp.
-func runLayers(ctx context.Context, env *Env, plan []planned, opts Options) ([]layerRun, bool, string) {
+func runLayers(ctx context.Context, env *Env, plan []planned, opts Options) ([]report.Layer, bool, string) {
 	slots := make([]layerSlot, len(plan))
 	outcomes := map[string]Outcome{}
 	stopped := false
@@ -338,8 +348,8 @@ func runLayers(ctx context.Context, env *Env, plan []planned, opts Options) ([]l
 		outcomes[p.layer.ID()] = slot.result.Outcome
 		stopped = stopped || stopsRun(p, slot.result, opts)
 	}
-	runs, vulnDB := collectRuns(plan, slots)
-	return runs, stopped, vulnDB
+	layers, vulnDB := collectRuns(plan, slots)
+	return layers, stopped, vulnDB
 }
 
 // runParallel runs hygiene and the tests chain in two goroutines, joins both,
@@ -418,20 +428,23 @@ func timedLayerResult(ctx context.Context, env *Env, p planned, outcomes map[str
 	return layerSlot{result: res, duration: time.Since(started), filled: true}
 }
 
-func collectRuns(plan []planned, slots []layerSlot) ([]layerRun, string) {
-	runs := make([]layerRun, 0, len(plan))
+func collectRuns(plan []planned, slots []layerSlot) ([]report.Layer, string) {
+	layers := make([]report.Layer, 0, len(plan))
 	vulnDB := ""
 	for i, p := range plan {
 		if !p.inRange {
 			continue
 		}
 		slot := slots[i]
-		runs = append(runs, layerRun{layer: reportEntry(p, slot.result), duration: slot.duration})
+		entry := reportEntry(p, slot.result)
+		secs := slot.duration.Seconds()
+		entry.Seconds = &secs
+		layers = append(layers, entry)
 		if slot.result.VulnDBTimestamp != "" {
 			vulnDB = slot.result.VulnDBTimestamp
 		}
 	}
-	return runs, vulnDB
+	return layers, vulnDB
 }
 
 // skip says whether the runner skips a layer, and why: the layer is switched

@@ -1,4 +1,4 @@
-protocol: "1.2.0"            # must match the schema's protocol constant
+protocol: "1.3.0"            # must match the schema's protocol constant
 version: "0.1.0"             # this config's version (non-empty)
 module: github.com/acme/myapp
 class: binary-cli            # one of the schema's classes
@@ -41,7 +41,6 @@ layers:
   bench:  { enabled: false, reason: "binary-cli does not gate benchmarks" }
   reproducible: { packages: ["./cmd/..."] }             # tier 3, G-35
   binary-vuln: {}                                       # tier 3, needs reproducible
-  api-compat: { enabled: false, reason: "binary-cli has no public API" }
   sbom-sig: { sbom_format: cyclonedx-json, signature: required }
 
 laws:

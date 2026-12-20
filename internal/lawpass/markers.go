@@ -14,7 +14,7 @@ import (
 var wantLawRe = regexp.MustCompile(`//\s*want\s+(G-\d{2})\b`)
 
 // ToolLawIDs are tier-1 laws proved by testdata/lints/ markers.
-var ToolLawIDs = []string{"G-02", "G-07", "G-11", "G-12", "G-16", "G-18", "G-37", "G-21"}
+var ToolLawIDs = []string{"G-02", "G-07", "G-11", "G-12", "G-16", "G-18", "G-37", "G-21", "G-47"}
 
 // LawForIssue maps one lint finding to a catalog law id.
 func LawForIssue(is LintIssue) string { return lawForIssue(is) }

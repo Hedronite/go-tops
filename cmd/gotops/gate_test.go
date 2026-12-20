@@ -148,9 +148,9 @@ func TestToGateConfigByClass(t *testing.T) {
 		required   int
 		benchOn    bool
 	}{
-		"binary-cli":     {10, 70, 30, false},
-		"binary-service": {10, 75, 31, true},
-		"library-core":   {8, 85, 33, true},
+		"binary-cli":     {10, 70, 31, false},
+		"binary-service": {10, 75, 32, true},
+		"library-core":   {8, 85, 34, true},
 		"parser-codec":   {8, 90, 0, true},
 	}
 	for class, w := range want {
