@@ -4,13 +4,26 @@ All notable changes to this project are listed here. The protocol version and th
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-20
+
 ### Protocol 1.3.0 freeze — G-47 modernize, DX parity and report timing
 
+- **Package 0.4.0.** The kit cuts `v0.4.0` on Protocol `1.3.0`. The tag and GitHub Release are created by the maintainer from the merged release commit; no agent creates a tag, release, or pushes the tap.
 - **Protocol 1.3.0.** G-47 joins the catalog as a delegated `modernize` tool law (`severity: acknowledge`, `reader: tool`, all twelve classes, `since: "1.3.0"`), taking the release to **35 of 47 laws judged** (`G-01`–`G-47`; 46 active, 1 retired, 11 not-evaluated). `laws.required` is 31 for `binary-cli`, 32 for `binary-service` and 34 for `library-core`; `release_required` is unchanged.
 - **G-47 (GO-16 modernize).** The delegated law lint pass enables golangci-lint `modernize`, maps its findings to G-47, and ships a Go 1.26-floor marker fixture in `testdata/lints/`.
 - **Gate DX parity.** `gotops gate --only` accepts repeated and comma-separated layers, normalizes explicit names to configuration order, and fails closed with exit 2 (no report) on empty, unknown, disabled or above-`--max-tier` selections while preserving `laws` as a boolean include and `Needs()` auto-closure. Hygiene runs concurrently beside the serial `tests -> coverage -> crap` chain with deterministic plan-order assembly and `--fail-fast` cancellation.
 - **Report fields.** `schema/gate-report.schema.json` gains optional `only`, `wall_seconds` and per-layer `seconds`, matching Rust-TOPS 1.7.0 while keeping `duration_ms`; gate runs emit wall and layer timings and the normalized `only` selection when it differs from the full enabled range.
 - **Protocol files.** Schemas, profiles, examples, `init` goldens, upgrade fixtures, skills fixtures, docs counts and CI report assertions move to 1.3.0. The example config no longer disables `api-compat` on `binary-cli`, matching the generated config and runtime class skip.
+
+### Kit merges (v0.4.0)
+
+| Step | PR | Merge SHA | Contents |
+|---|---|---|---|
+| G1 | #95 | `d79a5d0e2da7c2f173252130eb103e8a9d0b7894` | Multi-value fail-closed `--only`, concurrent `hygiene`, `judgedSince` 1.3.0 |
+| G2 | #96 | `aa9428e61f74ed7b29be3b2ea204b1cac6337f8c` | Isolated 209-finding `modernize` burn-down across 64 files and sequential `load.Packages` in all 15 analyzer self-tests |
+| G3 | #97 | `4c707fdbc4effc74938b2a76bf2b19010ef14807` | Protocol 1.3.0 freeze: G-47 `modernize` delegated tool law, optional `only`/`wall_seconds`/`layers[].seconds` report schema parity, 35/47 Tier-1 judged, 31/32/34 required |
+
+Main `4c707fdb` push runs: `ci` **50588441902**, `docs` **50588441903**, `go-tops-deep` **50588445992**.
 
 ## [0.3.0] - 2026-12-18
 
