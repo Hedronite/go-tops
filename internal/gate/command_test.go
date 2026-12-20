@@ -127,7 +127,7 @@ func TestMainDryRunPrintsPlanAndWritesNothing(t *testing.T) {
 
 func TestMainUsageErrorsExitTwo(t *testing.T) {
 	d := cmdDeps(t, gateLayers(nil, nil), cfg())
-	for _, args := range [][]string{{"--nope"}, {"extra"}, {"--max-tier", "9"}, {"--max-tier", "-1"}, {"--max-tier", "x"}, {"--only", "nolayer"}} {
+	for _, args := range [][]string{{"--nope"}, {"extra"}, {"--max-tier", "9"}, {"--max-tier", "-1"}, {"--max-tier", "x"}, {"--only", "nolayer"}, {"--only", ""}, {"--only", " "}, {"--only", "tests,"}, {"--only", "hygiene", "--only", "nope"}, {"--only", "ratchet"}} {
 		if code, _, _ := run(args, d); code != 2 {
 			t.Errorf("%v: exit %d, want 2", args, code)
 		}

@@ -642,7 +642,7 @@ func TestPartialRunUnderRatchetJudgesNothingTheLedgerReplaces(t *testing.T) {
 		ls := layers(t)
 		ls[0] = lintFailure(t, p.dir)
 		cfg := gateConfig("ratchet", nil)
-		run := executeWith(t, p, cfg, ls, gate.Options{MaxTier: 1, Base: "main", Only: only})
+		run := executeWith(t, p, cfg, ls, gate.Options{MaxTier: 1, Base: "main", Only: []string{only}})
 		if run.ExitCode != 0 || run.Report.Ratchet != nil || contains(run.Report.Summary.Failed, "ratchet") {
 			t.Errorf("--only %s: exit %d ratchet %v failed %v, want a run with no ratchet object that fails nothing\n%s", only, run.ExitCode, run.Report.Ratchet, run.Report.Summary.Failed, run.Text)
 		}
@@ -661,7 +661,7 @@ func TestPartialRunKeepsAnUnmatchedExemptionAndANotMeasuredFunction(t *testing.T
 	p := legacyProject(t)
 	p.writeFirstLedger(t)
 	cfg := gateConfig("ratchet", []report.Exemption{exemptionFor("low/vanished.go")})
-	run := executeWith(t, p, cfg, layers(t), gate.Options{MaxTier: 1, Base: "main", Only: "crap"})
+	run := executeWith(t, p, cfg, layers(t), gate.Options{MaxTier: 1, Base: "main", Only: []string{"crap"}})
 	if o := outcomes(run); o["crap"] != "fail" || run.ExitCode != 1 {
 		t.Errorf("an unmatched exemption: layers %v exit %d, want crap fail\n%s", o, run.ExitCode, run.Text)
 	}
@@ -671,7 +671,7 @@ func TestPartialRunKeepsAnUnmatchedExemptionAndANotMeasuredFunction(t *testing.T
 	if err := os.WriteFile(filepath.Join(q.dir, "low", "big_windows.go"), []byte(big), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	run = executeWith(t, q, gateConfig("ratchet", nil), layers(t), gate.Options{MaxTier: 1, Base: "main", Only: "crap"})
+	run = executeWith(t, q, gateConfig("ratchet", nil), layers(t), gate.Options{MaxTier: 1, Base: "main", Only: []string{"crap"}})
 	if o := outcomes(run); o["crap"] != "fail" || !strings.Contains(run.Text, "example.com/m/low.OnWindows") {
 		t.Errorf("a not-measured function over the cap: layers %v\n%s", o, run.Text)
 	}
@@ -715,7 +715,7 @@ func TestOtherLegBooksHeldVerdictsToTheirOwnLayers(t *testing.T) {
 
 func partialRun(t *testing.T, p *ratchetProject, only string, ls []gate.Layer) *gate.Run {
 	t.Helper()
-	return executeWith(t, p, gateConfig("ratchet", nil), ls, gate.Options{MaxTier: 1, Base: "main", Only: only})
+	return executeWith(t, p, gateConfig("ratchet", nil), ls, gate.Options{MaxTier: 1, Base: "main", Only: []string{only}})
 }
 
 func TestPartialRunJudgesAFunctionWithNoEntryAtTheCap(t *testing.T) {

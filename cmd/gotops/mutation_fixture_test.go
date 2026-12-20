@@ -225,7 +225,7 @@ func runOverlayFixtureGate(t *testing.T, dir string) (string, report.Layer, stri
 		},
 		Mutation: gate.MutationConfig{Engine: "overlay", UnexplainedMax: 0},
 	}
-	run, err := gate.Execute(t.Context(), cfg, gate.Options{MaxTier: 1, Only: "mutation", Base: "main"}, gate.Deps{
+	run, err := gate.Execute(t.Context(), cfg, gate.Options{MaxTier: 1, Only: []string{"mutation"}, Base: "main"}, gate.Deps{
 		Dir:    dir,
 		Layers: []gate.Layer{tests.Tests{}, mutationlayer.Layer{}},
 		Now:    func() time.Time { return time.Date(2026, 11, 26, 0, 0, 0, 0, time.UTC) },

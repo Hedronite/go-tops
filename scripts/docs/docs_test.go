@@ -348,15 +348,16 @@ func TestParseCatalogJudgedSinceVersions(t *testing.T) {
 		"| G-01 | First law | A | reader | ✓ | 1.0.0 |",
 		"| G-02 | Second law | A | reader | | 1.1.0 |",
 		"| G-03 | Third law | A | reader | | 1.2.0 |",
-		"| G-04 | Future law | A | reader | | 1.3.0 |",
-		"| G-05 | Retired into G-01: old law | A | reader | | 1.2.0 |",
+		"| G-04 | Current law | A | reader | | 1.3.0 |",
+		"| G-05 | Future law | A | reader | | 1.4.0 |",
+		"| G-06 | Retired into G-01: old law | A | reader | | 1.2.0 |",
 	}
 	f := &mdFile{Rel: catalogFile, Lines: lines, InFence: make([]bool, len(lines))}
 	got, findings := parseCatalog(f)
 	if len(findings) != 0 {
 		t.Fatalf("unexpected findings: %v", findings)
 	}
-	want := catalog{Catalog: 5, Active: 4, V01: 1, Judged: 3, Retired: 1}
+	want := catalog{Catalog: 6, Active: 5, V01: 1, Judged: 4, Retired: 1}
 	if got != want {
 		t.Fatalf("catalog = %+v, want %+v", got, want)
 	}

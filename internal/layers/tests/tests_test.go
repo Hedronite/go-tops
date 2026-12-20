@@ -285,7 +285,7 @@ func TestOneRunFeedsBothLayers(t *testing.T) {
 	s.on["git rev-parse HEAD"] = func(gate.Cmd) (gate.Output, error) { return gate.Output{Stdout: []byte("abc\n")}, nil }
 	s.on["git status"] = func(gate.Cmd) (gate.Output, error) { return gate.Output{}, nil }
 	cfg := gate.Config{Module: "m", Class: "binary-cli", Enforce: "hard", Coverage: gate.CoverageConfig{StatementsFloor: 70}}
-	run, err := gate.Execute(context.Background(), cfg, gate.Options{MaxTier: 1, Only: "coverage"}, gate.Deps{Dir: env.Dir, Exec: s, Layers: []gate.Layer{Tests{}, Coverage{}}})
+	run, err := gate.Execute(context.Background(), cfg, gate.Options{MaxTier: 1, Only: []string{"coverage"}}, gate.Deps{Dir: env.Dir, Exec: s, Layers: []gate.Layer{Tests{}, Coverage{}}})
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -2,8 +2,11 @@ package gate
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"slices"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/Hedronite/go-tops/internal/lawpass"
@@ -25,8 +28,12 @@ type Options struct {
 	FirstRecord bool
 	FailFast    bool
 	DryRun      bool
-	Only        string
-	Base        string
+	// Only names the layers requested with --only. Values may repeat and hold
+	// comma-separated names; they are split, trimmed and normalized to plan
+	// order before the run. Empty means the full range. "laws" is a boolean
+	// include and "ratchet" is not a layer.
+	Only []string
+	Base string
 }
 
 // Deps are the run's collaborators. Zero values take the real ones.
@@ -65,6 +72,12 @@ type Run struct {
 	Report   report.Report
 	ExitCode int
 	Text     string
+	// Only is the normalized explicit --only selection in config/plan order,
+	// with "laws" last, and nil for a full run. Ready for G3 report emission.
+	Only []string
+	// LayerDurations parallels Report.Layers in plan order, ready for G3
+	// layers[].seconds emission. No JSON field is emitted in protocol 1.2.0.
+	LayerDurations []time.Duration
 	// LawRefusals is the per-law per-file count the run measured, the rows a
 	// ledger records under `laws` (§6.7). It is empty when the run judged no
 	// laws or its delegated lint pass did not run.
@@ -95,11 +108,13 @@ func Execute(ctx context.Context, cfg Config, opts Options, d Deps) (*Run, error
 	if err := check(d.Layers); err != nil {
 		return nil, exitf(ExitEnv, "%v", err)
 	}
-	base := cfg.base(opts.Base)
-	plan, err := makePlan(d.Layers, cfg, opts)
+	sel, err := normalizeOnly(d.Layers, cfg, opts)
 	if err != nil {
 		return nil, err
 	}
+	opts.Only = sel.only
+	base := cfg.base(opts.Base)
+	plan := makePlan(d.Layers, cfg, opts, sel)
 	if run, err := tryDryRun(cfg, opts, d, plan); run != nil || err != nil {
 		return run, err
 	}
@@ -108,40 +123,134 @@ func Execute(ctx context.Context, cfg Config, opts Options, d Deps) (*Run, error
 
 // makePlan decides, for each layer, whether it is in range (§3.2, §3.5) and
 // what its switch says.
-func makePlan(ls []Layer, cfg Config, opts Options) ([]planned, error) {
-	only, err := onlyClosure(ls, opts.Only)
-	if err != nil {
-		return nil, err
-	}
+func makePlan(ls []Layer, cfg Config, opts Options, sel selection) []planned {
 	out := make([]planned, 0, len(ls))
+	selected := len(opts.Only) > 0
 	for _, l := range ls {
 		in := l.Tier() <= opts.MaxTier
-		if opts.Only != "" {
-			in = in && only[l.ID()]
+		if selected {
+			in = in && sel.include[l.ID()]
 		}
 		out = append(out, planned{layer: l, inRange: in, cfg: cfg.layer(l.ID())})
+	}
+	return out
+}
+
+// selection is the normalized --only request: explicit names in config/plan
+// order (laws last), and every layer to run including Needs closure.
+type selection struct {
+	only    []string
+	include map[string]bool
+}
+
+// normalizeOnly splits repeated and comma-separated --only values, deduplicates
+// and orders them to the configured layer order, includes each layer's Needs
+// closure, and fails closed (exit 2) on an empty token, unknown layer, disabled
+// layer or a layer above --max-tier. Runtime SkipHere is not config-disabled
+// and stays an in-range skip. No selection means the full range.
+func normalizeOnly(ls []Layer, cfg Config, opts Options) (selection, error) {
+	sel := selection{include: map[string]bool{}}
+	if len(opts.Only) == 0 {
+		return sel, nil
+	}
+	raw, err := splitOnly(opts.Only)
+	if err != nil {
+		return selection{}, exitf(ExitConfig, "--only: %v", err)
+	}
+	known, order := layerIndex(ls)
+	requested, wantLaws, err := resolveOnly(ls, known, raw, sel.include)
+	if err != nil {
+		return selection{}, err
+	}
+	sel.only = explicitOrder(order, requested, wantLaws)
+	if err := validateOnly(known, order, sel.include, cfg, opts.MaxTier); err != nil {
+		return selection{}, err
+	}
+	return sel, nil
+}
+
+func layerIndex(ls []Layer) (map[string]Layer, []string) {
+	known := map[string]Layer{}
+	order := make([]string, 0, len(ls))
+	for _, l := range ls {
+		known[l.ID()] = l
+		order = append(order, l.ID())
+	}
+	return known, order
+}
+
+func resolveOnly(ls []Layer, known map[string]Layer, raw []string, include map[string]bool) (map[string]bool, bool, error) {
+	requested := map[string]bool{}
+	wantLaws := false
+	for _, name := range raw {
+		if name == LawsLayer {
+			wantLaws = true
+			continue
+		}
+		if _, ok := known[name]; !ok {
+			return nil, false, noSuchLayer(ls, name)
+		}
+		requested[name] = true
+		addWithNeeds(known, name, include)
+	}
+	return requested, wantLaws, nil
+}
+
+func explicitOrder(order []string, requested map[string]bool, wantLaws bool) []string {
+	var out []string
+	for _, id := range order {
+		if requested[id] {
+			out = append(out, id)
+		}
+	}
+	if wantLaws {
+		out = append(out, LawsLayer)
+	}
+	return out
+}
+
+func validateOnly(known map[string]Layer, order []string, include map[string]bool, cfg Config, maxTier int) error {
+	for _, id := range order {
+		if !include[id] {
+			continue
+		}
+		if lc := cfg.layer(id); !lc.Enabled {
+			return disabledLayer(id, lc)
+		}
+		if l := known[id]; l.Tier() > maxTier {
+			return exitf(ExitConfig, "layer %s is tier %d, above --max-tier %d", id, l.Tier(), maxTier)
+		}
+	}
+	return nil
+}
+
+// splitOnly turns repeated/comma-separated --only values into trimmed tokens
+// and rejects an empty token.
+func splitOnly(vals []string) ([]string, error) {
+	var out []string
+	for _, v := range vals {
+		for _, part := range strings.Split(v, ",") {
+			name := strings.TrimSpace(part)
+			if name == "" {
+				return nil, errors.New("empty layer name")
+			}
+			out = append(out, name)
+		}
 	}
 	return out, nil
 }
 
-// onlyClosure is the set of layers --only asks for: the layer and every layer it
-// needs, since it cannot run without them (§3.5). It is empty with no --only,
-// and for the laws layer, which is not a registered Layer. A name that is no
-// layer is a configuration error.
-func onlyClosure(ls []Layer, only string) (map[string]bool, error) {
-	set := map[string]bool{}
-	if only == "" || only == LawsLayer {
-		return set, nil
+func disabledLayer(id string, lc LayerConfig) error {
+	if lc.Reason != "" {
+		return exitf(ExitConfig, "layer %s is disabled: %s", id, lc.Reason)
 	}
-	known := map[string]Layer{}
-	for _, l := range ls {
-		known[l.ID()] = l
-	}
-	if _, ok := known[only]; !ok {
-		return nil, noSuchLayer(ls, only)
-	}
-	addWithNeeds(known, only, set)
-	return set, nil
+	return exitf(ExitConfig, "layer %s is disabled", id)
+}
+
+// lawsInRange reports whether this run judges the laws layer: a full run or a
+// selection that includes the laws pseudo-layer.
+func lawsInRange(opts Options) bool {
+	return len(opts.Only) == 0 || slices.Contains(opts.Only, LawsLayer)
 }
 
 func noSuchLayer(ls []Layer, only string) error {
@@ -163,27 +272,166 @@ func addWithNeeds(known map[string]Layer, id string, set map[string]bool) {
 	}
 }
 
-// runLayers runs every enabled layer in range in gate order, each judged
-// (§3.5): a failure does not stop the layers that do not depend on it. It
-// returns the report entries and whether --fail-fast stopped the run.
-func runLayers(ctx context.Context, env *Env, plan []planned, opts Options) ([]report.Layer, bool, string) {
-	var out []report.Layer
-	vulnDB := ""
-	outcome := map[string]Outcome{}
+// layerSlot is one plan-indexed result and duration. Slots are pre-allocated
+// in plan order so concurrent lanes write their own slots and join before
+// report assembly.
+type layerSlot struct {
+	result   Result
+	duration time.Duration
+	filled   bool
+}
+
+// layerRun is a report entry with its measured duration, kept for G3
+// layers[].seconds.
+type layerRun struct {
+	layer    report.Layer
+	duration time.Duration
+}
+
+// parallelRange finds the hygiene lane and the serial tests -> coverage -> crap
+// chain at the head of the plan. It is true only when both hygiene and tests
+// are scheduled (in range and enabled); coverage and crap are included while
+// they follow tests in plan order. Any other arrangement runs sequentially.
+func parallelRange(plan []planned) (int, bool) {
+	if len(plan) < 2 {
+		return 0, false
+	}
+	if plan[0].layer.ID() != "hygiene" || plan[1].layer.ID() != "tests" {
+		return 0, false
+	}
+	if !wantsWork(plan[0]) || !wantsWork(plan[1]) {
+		return 0, false
+	}
+	end := 1
+	for end+1 < len(plan) && isChainLayer(plan[end+1].layer.ID()) {
+		end++
+	}
+	return end, true
+}
+
+func wantsWork(p planned) bool { return p.inRange && p.enabled() }
+
+func isChainLayer(id string) bool { return id == "coverage" || id == "crap" }
+
+// runLayers runs every layer in range in gate order, each judged (§3.5): a
+// failure does not stop the layers that do not depend on it. When hygiene and
+// the tests chain are both scheduled, hygiene runs concurrently beside the
+// serial chain; results and durations land in plan-order slots so assembly is
+// deterministic. It returns the plan-order runs, whether --fail-fast stopped
+// the run, and the vulnerability DB timestamp.
+func runLayers(ctx context.Context, env *Env, plan []planned, opts Options) ([]layerRun, bool, string) {
+	slots := make([]layerSlot, len(plan))
+	outcomes := map[string]Outcome{}
 	stopped := false
-	for _, p := range plan {
+	next := 0
+	if end, ok := parallelRange(plan); ok {
+		stopped = runParallel(ctx, env, plan[:end+1], opts, slots[:end+1], outcomes)
+		next = end + 1
+	}
+	for i := next; i < len(plan); i++ {
+		p := plan[i]
 		if !p.inRange {
 			continue
 		}
-		res := layerResult(ctx, env, p, outcome, stopped)
-		outcome[p.layer.ID()] = res.Outcome
-		if res.VulnDBTimestamp != "" {
-			vulnDB = res.VulnDBTimestamp
-		}
-		out = append(out, reportEntry(p, res))
-		stopped = stopped || stopsRun(p, res, opts)
+		slot := timedLayerResult(ctx, env, p, outcomes, stopped)
+		slots[i] = slot
+		outcomes[p.layer.ID()] = slot.result.Outcome
+		stopped = stopped || stopsRun(p, slot.result, opts)
 	}
-	return out, stopped, vulnDB
+	runs, vulnDB := collectRuns(plan, slots)
+	return runs, stopped, vulnDB
+}
+
+// runParallel runs hygiene and the tests chain in two goroutines, joins both,
+// and merges into plan-order slots. Hygiene failing under --fail-fast cancels
+// the later chain's context; the earlier hygiene lane is always awaited so a
+// later failure never discards an earlier layer's result.
+func runParallel(ctx context.Context, env *Env, plan []planned, opts Options, slots []layerSlot, outcomes map[string]Outcome) bool {
+	chainCtx, cancel := context.WithCancel(ctx)
+	defer cancel()
+	chainSlots := make([]layerSlot, len(plan))
+	var hygiene layerSlot
+	var wg sync.WaitGroup
+	wg.Add(2)
+	go func() {
+		defer wg.Done()
+		hygiene = timedLayerResult(ctx, env, plan[0], map[string]Outcome{}, false)
+		if stopsRun(plan[0], hygiene.result, opts) {
+			cancel()
+		}
+	}()
+	go func() {
+		defer wg.Done()
+		runChain(chainCtx, env, plan, chainSlots)
+	}()
+	wg.Wait()
+	return mergeParallel(ctx, env, plan, opts, hygiene, chainSlots, slots, outcomes)
+}
+
+// runChain runs tests -> coverage -> crap in plan order in its own goroutine.
+// A canceled chain context (hygiene stopped under --fail-fast) leaves the
+// remaining slots unfilled for mergeParallel to mark not-reached.
+func runChain(ctx context.Context, env *Env, plan []planned, slots []layerSlot) {
+	outcomes := map[string]Outcome{}
+	for i := 1; i < len(plan); i++ {
+		if ctx.Err() != nil {
+			return
+		}
+		p := plan[i]
+		if !p.inRange {
+			continue
+		}
+		slot := timedLayerResult(ctx, env, p, outcomes, false)
+		slots[i] = slot
+		outcomes[p.layer.ID()] = slot.result.Outcome
+	}
+}
+
+// mergeParallel joins the two lanes into plan-order slots deterministically.
+// Under --fail-fast the first stopping layer in plan order wins; every later
+// in-range slot becomes skip/not-run/not-reached through layerResult with
+// stopped=true, exactly as the sequential runner would decide, regardless of
+// which goroutine finished first.
+func mergeParallel(ctx context.Context, env *Env, plan []planned, opts Options, hygiene layerSlot, chainSlots, slots []layerSlot, outcomes map[string]Outcome) bool {
+	stopped := false
+	for i, p := range plan {
+		if !p.inRange {
+			continue
+		}
+		slot := hygiene
+		if i > 0 {
+			slot = chainSlots[i]
+		}
+		if stopped || !slot.filled {
+			slot = layerSlot{result: layerResult(ctx, env, p, outcomes, true)}
+		}
+		slots[i] = slot
+		outcomes[p.layer.ID()] = slot.result.Outcome
+		stopped = stopped || stopsRun(p, slot.result, opts)
+	}
+	return stopped
+}
+
+func timedLayerResult(ctx context.Context, env *Env, p planned, outcomes map[string]Outcome, stopped bool) layerSlot {
+	started := time.Now()
+	res := layerResult(ctx, env, p, outcomes, stopped)
+	return layerSlot{result: res, duration: time.Since(started), filled: true}
+}
+
+func collectRuns(plan []planned, slots []layerSlot) ([]layerRun, string) {
+	runs := make([]layerRun, 0, len(plan))
+	vulnDB := ""
+	for i, p := range plan {
+		if !p.inRange {
+			continue
+		}
+		slot := slots[i]
+		runs = append(runs, layerRun{layer: reportEntry(p, slot.result), duration: slot.duration})
+		if slot.result.VulnDBTimestamp != "" {
+			vulnDB = slot.result.VulnDBTimestamp
+		}
+	}
+	return runs, vulnDB
 }
 
 // skip says whether the runner skips a layer, and why: the layer is switched

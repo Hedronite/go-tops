@@ -1,6 +1,7 @@
 package gate
 
 import (
+	"slices"
 	"strings"
 	"testing"
 
@@ -16,7 +17,11 @@ func TestRunOrderAndIndependence(t *testing.T) {
 	c.RequiredLaws = nil
 	r := mustRun(t, c, opts(), deps(gateLayers(&ran, map[string]Outcome{"hygiene": Fail})))
 	want := []string{"hygiene", "tests", "coverage", "crap", "mutation"}
-	if strings.Join(ran, ",") != strings.Join(want, ",") {
+	got := slices.Clone(ran)
+	slices.Sort(got)
+	wantSet := slices.Clone(want)
+	slices.Sort(wantSet)
+	if !slices.Equal(got, wantSet) {
 		t.Fatalf("ran %v, want %v: a failed hygiene must not stop the others", ran, want)
 	}
 	if strings.Join(ids(r), ",") != strings.Join(want, ",") {
@@ -87,7 +92,9 @@ func TestFailFast(t *testing.T) {
 		var ran []string
 		c := cfg()
 		r := mustRun(t, c, Options{MaxTier: 1, FailFast: true}, deps(gateLayers(&ran, map[string]Outcome{"tests": o})))
-		if strings.Join(ran, ",") != "hygiene,tests" {
+		gotRan := slices.Clone(ran)
+		slices.Sort(gotRan)
+		if !slices.Equal(gotRan, []string{"hygiene", "tests"}) {
 			t.Errorf("%s: ran %v, want hygiene,tests", o, ran)
 		}
 		got := layerOutcomes(r)
@@ -208,7 +215,7 @@ func TestMaxTierZeroListsToolLawsOutOfRange(t *testing.T) {
 // §3.5: --only runs that layer and the layers it needs; the others are out of range.
 func TestOnlyRunsTheLayerAndItsNeeds(t *testing.T) {
 	var ran []string
-	r := mustRun(t, cfg(), Options{MaxTier: 1, Only: "crap"}, deps(gateLayers(&ran, nil)))
+	r := mustRun(t, cfg(), Options{MaxTier: 1, Only: []string{"crap"}}, deps(gateLayers(&ran, nil)))
 	if strings.Join(ran, ",") != "tests,coverage,crap" {
 		t.Fatalf("ran %v, want tests,coverage,crap", ran)
 	}
@@ -226,7 +233,7 @@ func TestOnlyRunsTheLayerAndItsNeeds(t *testing.T) {
 // --only laws runs the laws layer alone; the layers are out of range.
 func TestOnlyLaws(t *testing.T) {
 	var ran []string
-	r := mustRun(t, cfg(), Options{MaxTier: 1, Only: "laws"}, deps(gateLayers(&ran, nil)))
+	r := mustRun(t, cfg(), Options{MaxTier: 1, Only: []string{"laws"}}, deps(gateLayers(&ran, nil)))
 	if len(ran) != 0 || len(r.Report.Layers) != 0 {
 		t.Fatalf("layers ran under --only laws: %v", ran)
 	}
@@ -398,7 +405,7 @@ func TestNoCommandIsNotRunWhateverItsNeeds(t *testing.T) {
 	if o["coverage"] != "not-run" || o["crap"] != "not-reached" {
 		t.Fatalf("under --fail-fast: %v", o)
 	}
-	o = layerOutcomes(mustRun(t, c, Options{MaxTier: 1, Only: "crap"}, deps(mk())))
+	o = layerOutcomes(mustRun(t, c, Options{MaxTier: 1, Only: []string{"crap"}}, deps(mk())))
 	if o["coverage"] != "not-run" || o["crap"] != "not-reached" {
 		t.Fatalf("under --only crap: %v", o)
 	}
