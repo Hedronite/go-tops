@@ -6,7 +6,7 @@
 }:
 buildGoModule {
   pname = "gotops";
-  version = "0.3.0";
+  version = "0.4.0";
 
   src = lib.cleanSource ../.;
   subPackages = [ "cmd/gotops" ];
@@ -17,7 +17,7 @@ buildGoModule {
     "-s"
     "-w"
     "-X"
-    "main.packageVersion=0.3.0"
+    "main.packageVersion=0.4.0"
   ];
 
   meta = {
