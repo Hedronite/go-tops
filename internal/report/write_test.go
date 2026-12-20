@@ -236,3 +236,77 @@ func TestFailedLayerMayCarryAnError(t *testing.T) {
 		t.Fatal("an empty error validated")
 	}
 }
+
+func TestTimingAndOnlyFieldsRoundTrip(t *testing.T) {
+	r := minimal()
+	r.Only = []string{"hygiene", "laws"}
+	wall, secs := 1.25, 0.5
+	r.WallSeconds = &wall
+	r.Layers = []Layer{{ID: "allocs", Tier: 1, Seconds: &secs, Outcome: "skip", Reason: "not here"}}
+	b, err := Marshal(r)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := validate(t, b); err != nil {
+		t.Fatalf("report with only/wall_seconds/seconds invalid: %v\n%s", err, b)
+	}
+	for _, want := range []string{`"only": [`, `"wall_seconds": 1.25`, `"seconds": 0.5`} {
+		if !strings.Contains(string(b), want) {
+			t.Errorf("marshaled report lacks %s:\n%s", want, b)
+		}
+	}
+	var back Report
+	if err := json.Unmarshal(b, &back); err != nil {
+		t.Fatal(err)
+	}
+	if !reflect.DeepEqual(back.Only, r.Only) || back.WallSeconds == nil || *back.WallSeconds != wall || back.Layers[0].Seconds == nil || *back.Layers[0].Seconds != secs {
+		t.Fatalf("round trip lost fields: %+v", back)
+	}
+}
+
+func TestFullRunOmitsOnlyAndZeroTimingIsValid(t *testing.T) {
+	b, err := Marshal(minimal())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(string(b), `"only"`) {
+		t.Fatalf("full run marshaled only:\n%s", b)
+	}
+	if err := validate(t, b); err != nil {
+		t.Fatalf("minimal report invalid: %v", err)
+	}
+	zero := 0.0
+	r := minimal()
+	r.WallSeconds = &zero
+	r.Layers = []Layer{{ID: "allocs", Tier: 1, Seconds: &zero, Outcome: "skip", Reason: "off"}}
+	b, err = Marshal(r)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := validate(t, b); err != nil {
+		t.Fatalf("zero timing invalid: %v", err)
+	}
+}
+
+func TestValidatorRejectsBadOnlyAndTiming(t *testing.T) {
+	neg := -0.1
+	cases := []func(*Report){
+		func(r *Report) { r.Only = []string{""} },
+		func(r *Report) { r.Only = []string{"hygiene", "hygiene"} },
+		func(r *Report) { r.WallSeconds = &neg },
+		func(r *Report) {
+			r.Layers = []Layer{{ID: "allocs", Tier: 1, Seconds: &neg, Outcome: "skip", Reason: "off"}}
+		},
+	}
+	for i, mutate := range cases {
+		r := minimal()
+		mutate(&r)
+		b, err := Marshal(r)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if validate(t, b) == nil {
+			t.Errorf("case %d: invalid only/timing validated:\n%s", i, b)
+		}
+	}
+}

@@ -22,7 +22,7 @@
   ],
   "properties": {
     "protocol": {
-      "const": "1.2.0"
+      "const": "1.3.0"
     },
     "tool_version": {
       "type": "string",
@@ -71,6 +71,21 @@
     },
     "duration_ms": {
       "type": "integer",
+      "minimum": 0
+    },
+    "only": {
+      "description": "The explicit layers selected by --only in configuration order; absent on a full run or when every enabled layer in range was selected.",
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "wall_seconds": {
+      "description": "Total wall-clock duration of the gate run in seconds.",
+      "type": "number",
       "minimum": 0
     },
     "vuln_db_timestamp": {
@@ -390,6 +405,11 @@
           "type": "integer",
           "minimum": 0,
           "maximum": 3
+        },
+        "seconds": {
+          "description": "Wall-clock duration of the layer in seconds.",
+          "type": "number",
+          "minimum": 0
         },
         "outcome": {
           "$ref": "core.schema.json#/$defs/outcome"

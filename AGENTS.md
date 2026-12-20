@@ -1,4 +1,4 @@
-# Agent standing orders (Go-TOPS 1.2.0)
+# Agent standing orders (Go-TOPS 1.3.0)
 
 Goal: correct, dense, fast Go.
 Production: the fewest lines that keep the named invariants and measured performance.
@@ -9,7 +9,7 @@ The protocol text is [`GO_TOPS.md`](GO_TOPS.md). This file is the harness for wo
 
 ## State
 
-Protocol **1.2.0**; **v0.3.0 released**. The kit gates itself `hard` and judges **34 of 46** laws at tier 1; `go-tops-deep.yml` runs tier 2 (timed fuzzing, stress, and whole-module mutation with the `survivors` ledger; its class does not gate benchmarks). Tier 3 release layers, SARIF/JUnit reports, GoReleaser archives, the Homebrew tap and the Nix flake are in place. The law catalog is `G-01`–`G-46` (45 active, 1 retired, 11 not-evaluated); Protocol 1.2.0 adds G-05, G-06 and G-31 and the new G-45 and G-46, and `G-36` uses the pinned gitleaks v8.30.1 binary over the whole module redacted with no `testdata/` exclusion. `laws.required` is computed per class: 30 for `binary-cli`, 31 for `binary-service` and 33 for `library-core`. Package **0.3.0** is the `v0.3.0` release; the release links `0.3.0` and reports Protocol 1.2.0. `gotops upgrade` refreshes an existing drop-in while preserving repo-owned `go-tops.yaml` and `CODEOWNERS`.
+Protocol **1.3.0**; **v0.3.0 released**. The kit gates itself `hard` and judges **35 of 47** laws at tier 1; `go-tops-deep.yml` runs tier 2 (timed fuzzing, stress, and whole-module mutation with the `survivors` ledger; its class does not gate benchmarks). Tier 3 release layers, SARIF/JUnit reports, GoReleaser archives, the Homebrew tap and the Nix flake are in place. The law catalog is `G-01`–`G-47` (46 active, 1 retired, 11 not-evaluated); Protocol 1.3.0 adds G-47 (`modernize`) and `G-36` uses the pinned gitleaks v8.30.1 binary over the whole module redacted with no `testdata/` exclusion. `laws.required` is computed per class: 31 for `binary-cli`, 32 for `binary-service` and 34 for `library-core`. Package **0.3.0** is the `v0.3.0` release; the release links `0.3.0` and reports Protocol 1.3.0. `gotops gate` accepts repeated/comma `--only`, fails closed exit 2 on empty/unknown/disabled/above-tier selections, runs hygiene concurrently beside the tests chain, and emits `only`, `wall_seconds` and per-layer `seconds`. `gotops upgrade` refreshes an existing drop-in while preserving repo-owned `go-tops.yaml` and `CODEOWNERS`.
 
 Kit v0.3.0 merges: G1 `37c25f37` (`gotops upgrade`, non-destructive `init --force`, bare-org refusal, multi-version `judgedSince`), G2 `a21b35e2` (G-06 mutex across direct blocking I/O and channel operations), G3 `681a2bd4` (G-05 unbuffered channel send strand), G4 `9ad0d05e` (G-31 test determinism R core), G5 `76f61b21` (G-45 typed-nil error R and G-46 `os.Root`/path containment A) and G6 `4f3699ab` (Protocol 1.2.0 freeze, law metadata, goldens, docs, count and CI anchors). Kit main `4f3699ab` has green `ci` 50240994890, docs 50240994918 and deep 50241033876.
 

@@ -25,9 +25,9 @@ func olderLedger() string {
 
 // legacyDue are the laws this release judges for binary-cli that a ledger
 // without a judged list does not hold: the legacy sixteen omit G-42, and the
-// 1.1.0 and 1.2.0 laws are new.
+// 1.1.0, 1.2.0 and 1.3.0 laws are new.
 func legacyDue() []string {
-	return []string{"G-05", "G-06", "G-13", "G-15", "G-27", "G-31", "G-32", "G-36", "G-39", "G-42", "G-43", "G-44", "G-45", "G-46"}
+	return []string{"G-05", "G-06", "G-13", "G-15", "G-27", "G-31", "G-32", "G-36", "G-39", "G-42", "G-43", "G-44", "G-45", "G-46", "G-47"}
 }
 
 // judging is the fixture of a run that judges the release's laws and finds two

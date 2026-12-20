@@ -153,10 +153,10 @@ func TestUpgradeEditsOnlyTheProtocolLine(t *testing.T) {
 	dir := copyFixture(t, "service-a")
 	orig := read(t, dir, "go-tops.yaml")
 	oldLine := `protocol: "1.0.0"  # keep this comment`
-	if strings.Count(orig, `protocol: "1.2.0"`) != 1 {
+	if strings.Count(orig, `protocol: "1.3.0"`) != 1 {
 		t.Fatal("fixture has no protocol line")
 	}
-	edited := strings.Replace(orig, `protocol: "1.2.0"`, oldLine, 1)
+	edited := strings.Replace(orig, `protocol: "1.3.0"`, oldLine, 1)
 	write(t, dir, "go-tops.yaml", edited)
 	code, out, errs := runUp(upgradeOpts(dir))
 	if code != ExitOK {
@@ -180,7 +180,7 @@ func TestSetProtocolRefusesMissingAmbiguousOrNonScalar(t *testing.T) {
 	}
 	for name, text := range cases {
 		t.Run(name, func(t *testing.T) {
-			if _, err := setProtocol([]byte(text), "1.2.0"); err == nil || codeOf(err) != ExitRefused {
+			if _, err := setProtocol([]byte(text), "1.3.0"); err == nil || codeOf(err) != ExitRefused {
 				t.Fatalf("setProtocol(%q) err = %v, want exit-2 refusal", text, err)
 			}
 		})
@@ -189,7 +189,7 @@ func TestSetProtocolRefusesMissingAmbiguousOrNonScalar(t *testing.T) {
 
 func TestUpgradeDryRunWritesNothingThenApplies(t *testing.T) {
 	dir := copyFixture(t, "service-b")
-	write(t, dir, "go-tops.yaml", strings.Replace(read(t, dir, "go-tops.yaml"), `protocol: "1.2.0"`, `protocol: "1.0.0"`, 1))
+	write(t, dir, "go-tops.yaml", strings.Replace(read(t, dir, "go-tops.yaml"), `protocol: "1.3.0"`, `protocol: "1.0.0"`, 1))
 	before := treeSnapshot(t, dir)
 	o := upgradeOpts(dir)
 	o.DryRun = true
@@ -241,7 +241,7 @@ func TestUpgradeRefusals(t *testing.T) {
 	}{
 		{"missing-config", "service-a", "no go-tops.yaml", removeConfig},
 		{"invalid-yaml", "service-a", "invalid", func(_ *testing.T, dir string) UpgradeOptions {
-			write(t, dir, "go-tops.yaml", "protocol: \"1.2.0\"\nclass: [\n")
+			write(t, dir, "go-tops.yaml", "protocol: \"1.3.0\"\nclass: [\n")
 			return upgradeOpts(dir)
 		}},
 		{"unknown-class", "service-a", "unknown class", replace("class: binary-service", "class: tui-app")},
@@ -506,7 +506,7 @@ func TestInitForceKeepsRepoOwnedFilesAndResetReplacesThem(t *testing.T) {
 	if code, _, errs := run(opts(dir, "binary-cli")); code != ExitOK {
 		t.Fatal(errs)
 	}
-	const customYAML = "# repo-owned\nprotocol: \"1.2.0\"\ncustom: true\n"
+	const customYAML = "# repo-owned\nprotocol: \"1.3.0\"\ncustom: true\n"
 	const customCO = "# custom owners\n/go-tops.yaml @example-owner\n"
 	write(t, dir, "go-tops.yaml", customYAML)
 	write(t, dir, ".github/CODEOWNERS", customCO)

@@ -4,6 +4,14 @@ All notable changes to this project are listed here. The protocol version and th
 
 ## [Unreleased]
 
+### Protocol 1.3.0 freeze — G-47 modernize, DX parity and report timing
+
+- **Protocol 1.3.0.** G-47 joins the catalog as a delegated `modernize` tool law (`severity: acknowledge`, `reader: tool`, all twelve classes, `since: "1.3.0"`), taking the release to **35 of 47 laws judged** (`G-01`–`G-47`; 46 active, 1 retired, 11 not-evaluated). `laws.required` is 31 for `binary-cli`, 32 for `binary-service` and 34 for `library-core`; `release_required` is unchanged.
+- **G-47 (GO-16 modernize).** The delegated law lint pass enables golangci-lint `modernize`, maps its findings to G-47, and ships a Go 1.26-floor marker fixture in `testdata/lints/`.
+- **Gate DX parity.** `gotops gate --only` accepts repeated and comma-separated layers, normalizes explicit names to configuration order, and fails closed with exit 2 (no report) on empty, unknown, disabled or above-`--max-tier` selections while preserving `laws` as a boolean include and `Needs()` auto-closure. Hygiene runs concurrently beside the serial `tests -> coverage -> crap` chain with deterministic plan-order assembly and `--fail-fast` cancellation.
+- **Report fields.** `schema/gate-report.schema.json` gains optional `only`, `wall_seconds` and per-layer `seconds`, matching Rust-TOPS 1.7.0 while keeping `duration_ms`; gate runs emit wall and layer timings and the normalized `only` selection when it differs from the full enabled range.
+- **Protocol files.** Schemas, profiles, examples, `init` goldens, upgrade fixtures, skills fixtures, docs counts and CI report assertions move to 1.3.0. The example config no longer disables `api-compat` on `binary-cli`, matching the generated config and runtime class skip.
+
 ## [0.3.0] - 2026-12-18
 
 ### Upgrade DX, five new laws and Protocol 1.2.0

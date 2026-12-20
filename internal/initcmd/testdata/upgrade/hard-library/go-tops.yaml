@@ -1,10 +1,10 @@
 # Go-TOPS configuration (GO_TOPS.md §9), written by gotops init.
-protocol: "1.2.0"
+protocol: "1.3.0"
 version: "0.1.0"
 module: github.com/example/lib
 class: library-core
 # The exemplars carry no legacy debt, so they run enforce: hard, as the kit
-# does under protocol 1.2.0. Tier 2 and tier 3 layers stay off: this module
+# does under protocol 1.3.0. Tier 2 and tier 3 layers stay off: this module
 # declares none of their inputs.
 enforce: hard              # hard | ratchet | advisory (§6.7)
 baseline: .go-tops/baseline.json

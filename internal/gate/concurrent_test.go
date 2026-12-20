@@ -103,8 +103,10 @@ func TestHygieneAndTestsOverlapWithDeterministicPlanOrder(t *testing.T) {
 		if r.Report.LayerCounts.EnabledInRange != 5 || r.Report.LayerCounts.Ran != 5 {
 			t.Fatalf("iter %d counts %+v, want 5/5", iter, r.Report.LayerCounts)
 		}
-		if len(r.LayerDurations) != len(r.Report.Layers) {
-			t.Fatalf("iter %d durations %d, layers %d", iter, len(r.LayerDurations), len(r.Report.Layers))
+		for _, l := range r.Report.Layers {
+			if l.Seconds == nil {
+				t.Fatalf("iter %d layer %s has no seconds", iter, l.ID)
+			}
 		}
 		if r.ExitCode != 0 || r.Report.Summary.Outcome != "pass" {
 			t.Fatalf("iter %d exit %d outcome %s", iter, r.ExitCode, r.Report.Summary.Outcome)
@@ -113,7 +115,18 @@ func TestHygieneAndTestsOverlapWithDeterministicPlanOrder(t *testing.T) {
 			wantLayers, wantCounts = r.Report.Layers, r.Report.LayerCounts
 			continue
 		}
-		if !reflect.DeepEqual(r.Report.Layers, wantLayers) || r.Report.LayerCounts != wantCounts {
+		strip := func(in []report.Layer) []report.Layer {
+			out := make([]report.Layer, len(in))
+			for i, l := range in {
+				if l.Seconds == nil {
+					t.Fatalf("layer %s has no seconds", l.ID)
+				}
+				l.Seconds = nil
+				out[i] = l
+			}
+			return out
+		}
+		if !reflect.DeepEqual(strip(r.Report.Layers), strip(wantLayers)) || r.Report.LayerCounts != wantCounts {
 			t.Fatalf("concurrent reports differ across runs:\nfirst %+v %+v\nsecond %+v %+v", wantLayers, wantCounts, r.Report.Layers, r.Report.LayerCounts)
 		}
 	}
@@ -206,8 +219,13 @@ func TestFailFastHygieneFailureCancelsChain(t *testing.T) {
 			t.Errorf("%s outcome %s, want %s", id, gotOutcomes[id], want)
 		}
 	}
-	if r.ExitCode != 1 || len(r.LayerDurations) != len(r.Report.Layers) {
-		t.Fatalf("exit %d durations %d layers %d", r.ExitCode, len(r.LayerDurations), len(r.Report.Layers))
+	if r.ExitCode != 1 {
+		t.Fatalf("exit %d, want 1", r.ExitCode)
+	}
+	for _, l := range r.Report.Layers {
+		if l.Seconds == nil {
+			t.Fatalf("layer %s has no seconds", l.ID)
+		}
 	}
 	checkSchema(t, r.Report)
 }

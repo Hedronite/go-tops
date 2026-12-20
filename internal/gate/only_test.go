@@ -14,8 +14,8 @@ func TestOnlyMultiValueCommaTrimDedupPlanOrder(t *testing.T) {
 	c := cfg()
 	c.RequiredLaws = nil
 	r := mustRun(t, c, Options{MaxTier: 1, Only: []string{" crap , hygiene ", "crap", "tests"}}, deps(gateLayers(&ran, nil)))
-	if !slices.Equal(r.Only, []string{"hygiene", "tests", "crap"}) {
-		t.Fatalf("Run.Only = %v, want explicit normalized [hygiene tests crap]", r.Only)
+	if !slices.Equal(r.Report.Only, []string{"hygiene", "tests", "crap"}) {
+		t.Fatalf("Report.Only = %v, want explicit normalized [hygiene tests crap]", r.Report.Only)
 	}
 	wantLayers := []string{"hygiene", "tests", "coverage", "crap"}
 	if got := ids(r); !slices.Equal(got, wantLayers) {
@@ -51,8 +51,8 @@ func TestOnlyClosureIncludesTierThreeNeeds(t *testing.T) {
 		{"sbom-sig", []string{"reproducible", "sbom-sig"}},
 	} {
 		r := mustRun(t, c, Options{MaxTier: 3, Only: []string{tc.only}}, deps(ls))
-		if !slices.Equal(r.Only, []string{tc.only}) {
-			t.Errorf("%s: Run.Only = %v, want [%s]", tc.only, r.Only, tc.only)
+		if !slices.Equal(r.Report.Only, []string{tc.only}) {
+			t.Errorf("%s: Report.Only = %v, want [%s]", tc.only, r.Report.Only, tc.only)
 		}
 		if got := ids(r); !slices.Equal(got, tc.want) {
 			t.Errorf("%s: layers = %v, want %v", tc.only, got, tc.want)
@@ -67,8 +67,8 @@ func TestOnlyClosureIncludesMutationTests(t *testing.T) {
 	c := cfg()
 	c.RequiredLaws = nil
 	r := mustRun(t, c, Options{MaxTier: 1, Only: []string{"mutation"}}, deps(gateLayers(nil, nil)))
-	if !slices.Equal(r.Only, []string{"mutation"}) {
-		t.Fatalf("Run.Only = %v, want [mutation]", r.Only)
+	if !slices.Equal(r.Report.Only, []string{"mutation"}) {
+		t.Fatalf("Report.Only = %v, want [mutation]", r.Report.Only)
 	}
 	if got, want := ids(r), []string{"tests", "mutation"}; !slices.Equal(got, want) {
 		t.Fatalf("layers = %v, want %v", got, want)
@@ -82,8 +82,8 @@ func TestOnlyLawsIsBooleanInclude(t *testing.T) {
 	c := cfg()
 	c.RequiredLaws = nil
 	r := mustRun(t, c, Options{MaxTier: 1, Only: []string{"laws, hygiene"}}, deps(gateLayers(&ran, nil)))
-	if !slices.Equal(r.Only, []string{"hygiene", "laws"}) {
-		t.Fatalf("Run.Only = %v, want [hygiene laws]", r.Only)
+	if !slices.Equal(r.Report.Only, []string{"hygiene", "laws"}) {
+		t.Fatalf("Report.Only = %v, want [hygiene laws]", r.Report.Only)
 	}
 	if got := ids(r); !slices.Equal(got, []string{"hygiene"}) {
 		t.Fatalf("layers = %v, want [hygiene]", got)
@@ -261,5 +261,51 @@ func TestMainMultiOnlyDryRunAndFailClosedNoReport(t *testing.T) {
 			t.Errorf("%v: exit %d stderr %q, want 2 and %q", tc.args, code, stderr, tc.want)
 		}
 		assertNoReport(t, d)
+	}
+}
+
+func TestReportOnlyUnionOfSelectedLayersEmitted(t *testing.T) {
+	c := cfg()
+	c.RequiredLaws = nil
+	r := mustRun(t, c, Options{MaxTier: 1, Only: []string{"hygiene", "tests", "coverage", "crap", "mutation"}}, deps(gateLayers(nil, nil)))
+	if !slices.Equal(r.Report.Only, []string{"hygiene", "tests", "coverage", "crap", "mutation"}) {
+		t.Fatalf("Report.Only = %v, want normalized explicit selection", r.Report.Only)
+	}
+}
+
+func TestReportWallSecondsAndLayerSecondsEmitted(t *testing.T) {
+	c := cfg()
+	c.RequiredLaws = nil
+	r := mustRun(t, c, opts(), deps(gateLayers(nil, nil)))
+	if r.Report.WallSeconds == nil || *r.Report.WallSeconds < 0 {
+		t.Fatalf("WallSeconds = %v", r.Report.WallSeconds)
+	}
+	if len(r.Report.Layers) != 5 {
+		t.Fatalf("layers %d", len(r.Report.Layers))
+	}
+	for _, l := range r.Report.Layers {
+		if l.Seconds == nil || *l.Seconds < 0 {
+			t.Errorf("layer %s seconds = %v", l.ID, l.Seconds)
+		}
+	}
+	if r.Report.Only != nil {
+		t.Errorf("full run only = %v, want absent", r.Report.Only)
+	}
+}
+
+func TestReportOnlyOmittedWhenFullEnabledRangeSelected(t *testing.T) {
+	c := cfg()
+	c.RequiredLaws = nil
+	r := mustRun(t, c, Options{MaxTier: 1, Only: []string{"hygiene", "tests", "coverage", "crap", "mutation", "laws"}}, deps(gateLayers(nil, nil)))
+	if r.Report.Only != nil {
+		t.Fatalf("equivalent full selection wrote only = %v", r.Report.Only)
+	}
+	if len(r.Report.Layers) != 5 {
+		t.Fatalf("layers %d, want 5", len(r.Report.Layers))
+	}
+	c.Layers = map[string]LayerConfig{"mutation": {Enabled: false, Reason: "off"}}
+	r = mustRun(t, c, Options{MaxTier: 1, Only: []string{"hygiene", "tests", "coverage", "crap", "laws"}}, deps(gateLayers(nil, nil)))
+	if r.Report.Only != nil {
+		t.Fatalf("disabled layer excluded from enabled range; only = %v", r.Report.Only)
 	}
 }

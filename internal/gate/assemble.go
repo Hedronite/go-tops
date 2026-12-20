@@ -8,14 +8,16 @@ import (
 )
 
 // assemble builds the report and the verdict of the run (§3.3, §12.3).
-func assemble(cfg Config, opts Options, git report.Git, started, ended time.Time, toolVersion, vulnDB string, layers []report.Layer, results []laws.Result, rv *RatchetVerdict, custody []string) report.Report {
+func assemble(cfg Config, opts Options, only []string, git report.Git, started, ended time.Time, toolVersion, vulnDB string, layers []report.Layer, results []laws.Result, rv *RatchetVerdict, custody []string) report.Report {
+	wall := ended.Sub(started).Seconds()
 	rep := report.Report{
 		Protocol: report.Protocol, ToolVersion: toolVersion, Module: cfg.Module, Class: cfg.Class, Enforce: cfg.Enforce,
-		Git: git, MaxTier: opts.MaxTier,
-		StartedAt:  started.UTC().Format(time.RFC3339),
-		DurationMS: ended.Sub(started).Milliseconds(),
-		Exemptions: cfg.Exemptions,
-		Layers:     layers,
+		Git: git, MaxTier: opts.MaxTier, Only: only,
+		StartedAt:   started.UTC().Format(time.RFC3339),
+		DurationMS:  ended.Sub(started).Milliseconds(),
+		WallSeconds: &wall,
+		Exemptions:  cfg.Exemptions,
+		Layers:      layers,
 	}
 	if vulnDB != "" {
 		rep.VulnDBTimestamp = &vulnDB

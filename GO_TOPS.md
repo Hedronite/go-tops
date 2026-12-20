@@ -1,9 +1,20 @@
 # Go-TOPS: Go Testing and Optimization Protocol Suite
 
-**Spec status:** 1.2.0 (1.1.0 was the previous revision) · **Date:** 2026-12-17 · **Owner:** Hedronite
+**Spec status:** 1.3.0 (1.2.0 was the previous revision) · **Date:** 2026-12-20 · **Owner:** Hedronite
 
+> **Changes from 1.2.0 to 1.3.0:** G-47 joins the catalog as a delegated `modernize`
+> tool law (acknowledge, all twelve classes, since 1.3.0), taking the release to 35 of 47
+> laws judged (11 not-evaluated). `laws.required` is 31 for binary-cli, 32 for
+> binary-service and 34 for library-core. `gotops gate` accepts repeated and
+> comma-separated `--only` values normalized to configuration order, fails closed
+> with exit 2 on empty, unknown, disabled or above-`--max-tier` selections, runs
+> hygiene concurrently beside `tests -> coverage -> crap`, and emits optional
+> `only`, `wall_seconds` and per-layer `seconds` in the report. The documented
+> example config no longer disables `api-compat` on binary-cli: the runtime class
+> skip reports it instead. (§2, §5.3, §8.1, §8.2, §9, §12.1, §12.3, §16)
+>
 > **Changes from 1.1.0 to 1.2.0:** Five more laws are judged at tier 1: G-05, G-06, G-31 and
-> the new G-45 and G-46, taking the release to 34 of 46 laws judged (11 not-evaluated). G-05
+> the new G-45 and G-46, taking that release to thirty-four judged rows of the then 46-row catalog (eleven not-evaluated). G-05
 > flags unbuffered channel sends in goroutines without a select done/default guard, G-06 flags a
 > sync.Mutex or sync.RWMutex held across blocking I/O or channel operations, G-31 refuses live
 > non-loopback network, unseeded global randomness and wall-clock wait loops in tests outside
@@ -139,8 +150,8 @@ Plus a practice layer (human and agent working rules, §13 and `AGENTS.md`) and 
 
 ### 1.4 Adoption and distribution
 
-The protocol version and the package version move separately. Protocol **1.2.0** is the current
-revision (1.1.0 was frozen after 1.0.0); the package version is **v0.1.0** when a human tags the kit.
+The protocol version and the package version move separately. Protocol **1.3.0** is the current
+revision (1.2.0 was frozen after 1.1.0); the package version is **v0.1.0** when a human tags the kit.
 An adopter pins the package, not the protocol.
 
 - **Module tool (recommended).** Add the pinned tool to the adopter's tool module and run it:
@@ -175,7 +186,7 @@ An adopter pins the package, not the protocol.
 
 | Item | Value |
 |---|---|
-| Protocol version | **1.2.0** (1.1.0 was the previous revision; frozen by the §19 criterion) |
+| Protocol version | **1.3.0** (1.2.0 was the previous revision; frozen by the §19 criterion) |
 | Package version | 0.0.0 (unreleased) |
 | Language floor ("MSRV" analogue) | Go **1.26**, the oldest Go release still supported upstream (a policy: the floor moves when upstream drops support). The floor is a language version, compared in Go's own order (`go/version.Lang`), so a `go 1.26` and a `go 1.26.4` directive both meet it. Matrix tests floor and current (current: Go 1.27) |
 | Toolchain pin | The exact Go release in `go-tops.lock` (§10). `GOTOOLCHAIN=local` makes the `go` command use the toolchain it ships with and never reads the `toolchain` line, so a runner with another patch release would pass silently: the gate therefore checks that `go env GOVERSION` equals the pin (§3.1, G-33). A `toolchain` line is optional: with or without one, and whether the `go` line names a language version (`go 1.26`) or a patch release (`go 1.27.4`), the pin is the release in the lock |
@@ -518,8 +529,8 @@ validates the file against the schema.
 A profile does not list which laws apply: that is the `classes` list of each law file (§8.3). It
 lists in `laws.required` the laws whose `not-evaluated` fails the gate (§3.3): every active law
 that applies to the class, has a live reader in this release and is at tier 1 or below
-(`Applicable(class) && judged && tier <= 1`): 30 for `binary-cli`, 31 for `binary-service` and
-33 for `library-core`. A law with no reader yet (G-41 is attested and G-29 is planned)
+(`Applicable(class) && judged && tier <= 1`): 31 for `binary-cli`, 32 for `binary-service` and
+34 for `library-core`. A law with no reader yet (G-41 is attested and G-29 is planned)
 applies to the class and is reported, and joins the required set when its reader lands. It lists
 in `laws.release_required` the release laws a release run must judge: G-35 for every class, and
 G-22 for `library-core` (§3.3). The CRAP caps and floors are those of §5.2. A repo declares the
@@ -530,7 +541,7 @@ fuzz functions it runs in `layers.fuzz.targets` and the functions G-43 expects t
 ```yaml
 # profiles/binary-cli.yaml
 class: binary-cli
-protocol: "1.2.0"
+protocol: "1.3.0"
 gates:
   coverage: { statements_floor: 70 }
   crap: { cap: 10, complexity: { err_guard_discount: true, wrap_functions: [] } }
@@ -539,7 +550,7 @@ layers:
   fuzz: { targets: [] }               # arg and flag parsers: the repo declares the globs (G-43)
   bench: { enabled: false, reason: "binary-cli does not gate benchmarks" }
 laws:
-  required: [G-02, G-05, G-06, G-07, G-08, G-11, G-12, G-13, G-15, G-16, G-17, G-18, G-19, G-25, G-26, G-27, G-31, G-32, G-33, G-34, G-36, G-37, G-38, G-39, G-40, G-42, G-43, G-44, G-45, G-46]
+  required: [G-02, G-05, G-06, G-07, G-08, G-11, G-12, G-13, G-15, G-16, G-17, G-18, G-19, G-25, G-26, G-27, G-31, G-32, G-33, G-34, G-36, G-37, G-38, G-39, G-40, G-42, G-43, G-44, G-45, G-46, G-47]
   release_required: [G-35]
 ```
 
@@ -547,7 +558,7 @@ laws:
 ```yaml
 # profiles/binary-service.yaml
 class: binary-service
-protocol: "1.2.0"
+protocol: "1.3.0"
 gates:
   coverage: { statements_floor: 75 }
   crap: { cap: 10, complexity: { err_guard_discount: true, wrap_functions: [] } }
@@ -556,7 +567,7 @@ layers:
   fuzz: { targets: [] }               # request decoders: the repo declares the globs (G-43)
   bench: { regression_pct: 5 }
 laws:
-  required: [G-02, G-05, G-06, G-07, G-08, G-11, G-12, G-13, G-15, G-16, G-17, G-18, G-19, G-20, G-25, G-26, G-27, G-31, G-32, G-33, G-34, G-36, G-37, G-38, G-39, G-40, G-42, G-43, G-44, G-45, G-46]
+  required: [G-02, G-05, G-06, G-07, G-08, G-11, G-12, G-13, G-15, G-16, G-17, G-18, G-19, G-20, G-25, G-26, G-27, G-31, G-32, G-33, G-34, G-36, G-37, G-38, G-39, G-40, G-42, G-43, G-44, G-45, G-46, G-47]
   release_required: [G-35]
 ```
 
@@ -564,7 +575,7 @@ laws:
 ```yaml
 # profiles/library-core.yaml
 class: library-core
-protocol: "1.2.0"
+protocol: "1.3.0"
 gates:
   coverage: { statements_floor: 85 }
   crap: { cap: 8, complexity: { err_guard_discount: true, wrap_functions: [] } }   # provisional (§5.2)
@@ -573,7 +584,7 @@ layers:
   fuzz: { targets: [] }               # exported decoders: the repo declares the globs (G-43)
   bench: { regression_pct: 5 }
 laws:
-  required: [G-02, G-05, G-06, G-07, G-08, G-11, G-12, G-13, G-15, G-16, G-17, G-18, G-19, G-21, G-23, G-24, G-25, G-26, G-27, G-31, G-32, G-33, G-34, G-36, G-37, G-38, G-39, G-40, G-42, G-43, G-44, G-45, G-46]
+  required: [G-02, G-05, G-06, G-07, G-08, G-11, G-12, G-13, G-15, G-16, G-17, G-18, G-19, G-21, G-23, G-24, G-25, G-26, G-27, G-31, G-32, G-33, G-34, G-36, G-37, G-38, G-39, G-40, G-42, G-43, G-44, G-45, G-46, G-47]
   release_required: [G-22, G-35]
 ```
 
@@ -1466,6 +1477,7 @@ same packages and shares the analysis cache with gate 1; its cost is measured at
 | G-18 | `bodyclose`, `sqlclosecheck`, `rowserrcheck` | defaults |
 | G-21 | `revive` | `rules: [exported]` (the `exported` rule only; library-core) |
 | G-37 | `gosec` | `includes: [G401, G404, G501, G505]` |
+| G-47 | `modernize` | defaults; version-aware from the module `go` directive (Go 1.26 floor stays clean) |
 
 `govet` runs with `disable-all: true` and exactly the analyzers its rows name. The G-12
 `exclude-functions` list is `(io.ReadCloser).Close` and nothing else. It gives a response body, or
@@ -1488,18 +1500,18 @@ here because no linter setting decides them.
   on an unmarked line, fails. This is what proves each row of the settings table fires.
 - Bumping a linter's pin re-runs the fixtures. That is the upkeep, and the point.
 
-### 8.2 Law catalog (46 laws, `G-01`…`G-46`; frozen at 1.0.0 through `G-43`; G-44 and twelve readers added in 1.1.0; G-05, G-06, G-31, G-45 and G-46 active and judged in 1.2.0)
+### 8.2 Law catalog (47 laws, `G-01`…`G-47`; frozen at 1.0.0 through `G-43`; G-44 and twelve readers added in 1.1.0; G-05, G-06, G-31, G-45 and G-46 active and judged in 1.2.0; G-47 added in 1.3.0)
 
 Severity: **R** = a violation is `refuse`, **A** = a violation is `ack` when acknowledged and `refuse` when not (§3.3). Reader: **an** = analyzer, **tl** = delegated tool,
 **at** = attested, **tbd** = not yet implemented. "v0.1" marks laws targeted for the first
 mechanical release. "Since" is the protocol version that added the row: `1.0.0` for the original
-catalog, `1.1.0` for the twelve laws activated in 1.1.0, and `1.2.0` for the five rows activated
-in 1.2.0. A retired law keeps its ID and its row, its Law cell begins `Retired`, and it counts in
+catalog, `1.1.0` for the twelve laws activated in 1.1.0, `1.2.0` for the five rows activated
+in 1.2.0, and `1.3.0` for G-47. A retired law keeps its ID and its row, its Law cell begins `Retired`, and it counts in
 the catalog but is neither active nor v0.1.
 
-**IDs.** The IDs `G-01` through `G-46` are permanent (`G-44` is added for 1.1.0, and `G-45` and
-`G-46` for 1.2.0). A law is retired in place, never renumbered or reused, and the catalog count
-stays 46 unless a later protocol adds rows after `G-46` by the process of §13.
+**IDs.** The IDs `G-01` through `G-47` are permanent (`G-44` is added for 1.1.0, `G-45` and
+`G-46` for 1.2.0, and `G-47` for 1.3.0). A law is retired in place, never renumbered or reused, and the catalog count
+stays 47 unless a later protocol adds rows after `G-47` by the process of §13.
 
 **Concurrency**
 
@@ -1572,6 +1584,12 @@ stays 46 unless a later protocol adds rows after `G-46` by the process of §13.
 | G-32 | Benchmarks use `b.Loop` and report allocations | A | an | | 1.1.0 |
 | G-43 | Every function that matches a glob in `layers.fuzz.calls` has a `Fuzz*` function in its package that calls it, and a committed seed under `testdata/fuzz/`. A call glob is a `go list` package pattern, a colon, and a function-name glob in `path.Match` syntax (`./internal/spec:Parse*`); `layers.fuzz.targets` holds the `Fuzz*` patterns the fuzz layer runs. G-29 is the `parser-codec` case | R | an + config | | 1.1.0 |
 
+**Modernization**
+
+| ID | Law | Sev | Reader | v0.1 | Since |
+|---|---|---|---|---|---|
+| G-47 | Code uses modern Go idioms suggested by the modernize analyzer | A | tl (modernize) | | 1.3.0 |
+
 **Build and determinism**
 
 | ID | Law | Sev | Reader | v0.1 | Since |
@@ -1597,12 +1615,12 @@ stays 46 unless a later protocol adds rows after `G-46` by the process of §13.
 |---|---|---|---|---|---|
 | G-41 | (`binary-cli`) Exit codes are documented and stable; `--json` output matches a versioned schema | A | at | | 1.0.0 |
 
-**v0.1 target, extended in 1.1.0 and 1.2.0:** the first mechanical release targeted the 17 ✓ rows
+**v0.1 target, extended in 1.1.0, 1.2.0 and 1.3.0:** the first mechanical release targeted the 17 ✓ rows
 of that release (G-03 is retired into G-33, and G-10 waits for the `tui-app` profile). Protocol
-1.1.0 activated twelve `Since: 1.1.0` rows and Protocol 1.2.0 activates five `Since: 1.2.0` rows
-(G-05, G-06, G-31, G-45 and G-46), so the release judges them mechanically alongside the v0.1 set
+1.1.0 activated twelve `Since: 1.1.0` rows, Protocol 1.2.0 activated five `Since: 1.2.0` rows
+(G-05, G-06, G-31, G-45 and G-46), and Protocol 1.3.0 adds one `Since: 1.3.0` row (G-47), so the release judges them mechanically alongside the v0.1 set
 and reports the rest honestly as `not-evaluated`. The report states the release count, e.g.,
-"34 of 46 laws judged": 17 active v0.1 laws plus twelve 1.1.0 rows plus five 1.2.0 rows out of 46
+"35 of 47 laws judged": 17 active v0.1 laws plus twelve 1.1.0 rows plus five 1.2.0 rows plus one 1.3.0 row out of 47
 catalog rows, retired rows included; the rest (11) are `not-evaluated`.
 
 ### 8.3 Law metadata
@@ -1629,7 +1647,7 @@ fix: "Accept a context parameter and pass it down."
 `go-tops.yaml` does not enable or disable one. The report derives its counts from the catalog
 and that list:
 
-- `catalog`: every law row, retired ones included (46);
+- `catalog`: every law row, retired ones included (47);
 - `applicable`: laws whose `status` is `active` and whose `classes` holds the class;
 - `applicable_judged`: applicable laws with a verdict other than `not-evaluated`; the applicable
   laws that ended `not-evaluated` are counted by reason in `not_evaluated_by_reason`, a class
@@ -1653,7 +1671,7 @@ depth fails.
 
 <!-- go-tops:example path=config/go-tops.example.yaml schema=schema/go-tops.schema.json -->
 ```yaml
-protocol: "1.2.0"            # must match the schema's protocol constant
+protocol: "1.3.0"            # must match the schema's protocol constant
 version: "0.1.0"             # this config's version (non-empty)
 module: github.com/acme/myapp
 class: binary-cli            # one of the schema's classes
@@ -1696,7 +1714,6 @@ layers:
   bench:  { enabled: false, reason: "binary-cli does not gate benchmarks" }
   reproducible: { packages: ["./cmd/..."] }             # tier 3, G-35
   binary-vuln: {}                                       # tier 3, needs reproducible
-  api-compat: { enabled: false, reason: "binary-cli has no public API" }
   sbom-sig: { sbom_format: cyclonedx-json, signature: required }
 
 laws:
@@ -1832,7 +1849,7 @@ identical to the file and validates the file against the schema.
 
 <!-- go-tops:example path=config/go-tops.example.lock schema=schema/lock.schema.json -->
 ```yaml
-protocol: "1.2.0"               # must match the schema protocol constant
+protocol: "1.3.0"               # must match the schema protocol constant
 toolchain: go1.27.5             # go env GOVERSION must equal this
 
 trust:
@@ -2051,7 +2068,7 @@ CI rules (carried from Rust-TOPS's lessons):
 | `upgrade [--offline] [--owner <handle>] [--dry-run]` | Refreshes the Go-TOPS drop-in files in an initialized module without overwriting repo-owned state: edits only the top-level `protocol:` line of `go-tops.yaml` (preserving comments, ordering and all other keys), preserves an existing `.github/CODEOWNERS` byte-for-byte (or writes one from `--owner` when absent; refuses without `--owner` and never derives a bare organisation), renders the workflows from the configured `toolchain.go_floor`/`go_current`, refreshes `go-tops.lock`, `GO-TOPS.md`, `.go-tops/golangci.yml`, `justfile`, merges the `AGENTS.md` and `.gitignore` blocks, and bumps the `gotops` require line in `tools/go.mod` when the build is a release while preserving unrelated pins, comments and replaces. `--offline` skips `go mod tidy`; `--dry-run` prints planned writes and changes nothing. Refuses exit 2 when `go-tops.yaml` is missing, invalid or names an unknown class. Idempotent: a second run prints `nothing to write` and changes no file. |
 | `check` | Validates `go-tops.yaml` against the **JSON Schema** (full validation, an improvement over Rust-TOPS's partial checks), plus semantic checks: protocol id, non-empty version, module name, language floor ≤ current, `gates.crap.cap` not above the class column of §5.2 and `gates.coverage.statements_floor` not below it (a class with no column takes the cap 8 and the floor 90% of §5.2), an `enabled: false` without a `reason`, a disabled `gates.crap` or `gates.mutation` without an `expires` that has not passed, an `enabled` key on `gates.hygiene`, `gates.tests` or `gates.coverage`, every `laws.required` ID in the catalog, applying to the class, with a reader and at tier 1 or below, every exemption well formed and unexpired (§6.8), every entry of `.go-tops/survivors.yaml` valid against `survivorEntry`, with an `expires` that is a real day after today (UTC), and every entry of `.go-tops/acks.yaml` valid against `ackEntry` in `schema/core.schema.json` (§6.4, §3.3), `go-tops.lock` valid against `schema/lock.schema.json` (§10), `enforce: advisory` carrying the `advisory` key (reason, owner, an `expires` that has not passed), and under `ratchet` the baseline file exists and is clean against `HEAD`. |
 | `baseline` | Writes `.go-tops/baseline.json` (§6.7), the only command that does. `--init` measures and writes the first ledger, with the build it ran under, when the tests are green and every feeding layer produced non-empty output (thresholds may be red); `--init --kind survivors [--mutation-shards <dir>]` records the tier 2 survivor counts the same way, under `ratchet` or `hard`; `--kind survivors` lowers that kind from a tier 2 run and, with `--accept-regression`, raises or adds its entries (§6.7); the recording write keeps the run's `timed_out_keys` as `survivors_timed_out`. Without `--kind`, no write changes a `survivors` value. The kit ships these in M6c and refuses the kind until then. A plain `baseline` only lowers entries and removes paid ones. `--accept-regression --reason <text> --owner <handle>` is the one way to raise an entry or lower `judged_laws` (the PR carries the `protocol-change` label); with `--new-laws` it records only the rows of newly judged laws and changes nothing else (§6.7). `--rename <old-key> <new-key>` moves one key. Refused under `advisory`, and `--init` is refused when a ledger exists (`--init --kind survivors` only when that kind is recorded). Every write after `--init` runs on the ledger leg, the run whose build equals the `build` the file records (§6.7); on any other leg it exits 1 and names the ledger build. `--init` is run on the build of the leg the repo names as its ledger leg. `--status [--base <ref>]` writes nothing and prints one JSON line whose `state` is, with exit 0 for a due write, `first-ledger-due` (`enforce` is `ratchet` and neither the base ref's tree nor the working tree has a ledger), `law-rows-due` or `survivors-due` (§11); or `present`, `deleted` or `not-ratchet` (exit 1; `deleted` is a ledger the diff base or `HEAD` has and the tree lacks, which `--init` refuses too; `not-ratchet` is `enforce: advisory`, or `hard` with no `survivors` write due), or `error` (exit 2: it cannot tell, which a caller treats as a failure). |
-| `gate` | Runs every enabled layer at or below `--max-tier` (default 1), in order, each judged (§3.5), laws last. Options: `--max-tier N`, `--fail-fast`, `--dry-run` (refused in CI), `--base <ref>`, `--json`, `--only <layer>` (a range that leaves a required law out ends `partial` and is refused in CI), `--mutation-shards <dir>` (with `--max-tier 2`: the mutation layer reads shard results, §6.4), `--first-record survivors` (with `--max-tier 2`: the check of §6.7 for a provisional record). A mapped tool that is missing is `tool-missing` and exits 1. Under `ratchet` the judgment against the ledger is made on the ledger leg only and is `skip` elsewhere (§6.7). Exit codes: §12.2. |
+| `gate` | Runs every enabled layer at or below `--max-tier` (default 1), in order, each judged (§3.5), laws last. Options: `--max-tier N`, `--fail-fast`, `--dry-run` (refused in CI), `--base <ref>`, `--json`, `--only <layer>[,<layer>...]` (repeatable and comma-separated; values are trimmed, deduplicated and normalized to configuration order, preserving `laws` as a boolean include and auto-closing each layer's `Needs`; empty, unknown, config-disabled or above-`--max-tier` selections fail closed with exit 2 and write no report; `ratchet` is not selectable; a range that leaves a required law out ends `partial` and is refused in CI), `--mutation-shards <dir>` (with `--max-tier 2`: the mutation layer reads shard results, §6.4), `--first-record survivors` (with `--max-tier 2`: the check of §6.7 for a provisional record). A mapped tool that is missing is `tool-missing` and exits 1. Under `ratchet` the judgment against the ledger is made on the ledger leg only and is `skip` elsewhere (§6.7). Exit codes: §12.2. |
 | `mutation-shard --shard <i>/<n>` | Runs the tier 2 mutation over shard `i`'s files and writes `.go-tops/mutation-shard-<i>-of-<n>.json`; it gives no verdict (§6.4). Exit `0` when the shard ran, `1` when it could not, `2` on bad arguments or configuration, `3` on an environment error. |
 | `laws list` | Prints every catalog row: id, title, severity, reader, status, whether it is v0.1, and whether a reader is live in this release. Writes nothing. Exit `0`; exit `2` on a malformed catalog. |
 | `laws explain G-NN` | Prints one law's metadata (`laws/G-NN.yaml`, §8.3): rationale, fix, `allow_paths`, reader, analyzer or tool name, and fixture path. Exit `0`; exit `1` when the id is absent from the catalog; exit `2` on bad arguments or malformed catalog. |
@@ -2107,7 +2124,7 @@ CI keeps the block identical to the file and validates the file against the sche
 <!-- go-tops:example path=config/gate-report.example.json schema=schema/gate-report.schema.json -->
 ```json
 {
-  "protocol": "1.2.0",
+  "protocol": "1.3.0",
   "tool_version": "0.0.0",
   "module": "github.com/acme/myapp",
   "class": "binary-cli",
@@ -2116,6 +2133,7 @@ CI keeps the block identical to the file and validates the file against the sche
   "max_tier": 1,
   "started_at": "2026-11-17T18:00:00Z",
   "duration_ms": 184211,
+  "wall_seconds": 184.211,
   "vuln_db_timestamp": "2026-11-17T09:12:44Z",
   "layer_counts": { "enabled_in_range": 5, "ran": 5 },
   "ratchet": { "outcome": "pass",
@@ -2128,7 +2146,7 @@ CI keeps the block identical to the file and validates the file against the sche
   ],
   "layers": [
     {
-      "id": "hygiene", "tier": 1, "outcome": "pass",
+      "id": "hygiene", "tier": 1, "seconds": 8.2, "outcome": "pass",
       "details": { "golangci_lint": "v2.15.0", "findings": 0,
                    "tidy": { "outcome": "pass" },
                    "verify": { "outcome": "pass" },
@@ -2140,15 +2158,15 @@ CI keeps the block identical to the file and validates the file against the sche
                    "licenses": { "outcome": "pass", "allowed": ["MIT", "Apache-2.0", "BSD-3-Clause", "BSD-2-Clause", "ISC"] } }
     },
     {
-      "id": "tests", "tier": 1, "outcome": "pass",
+      "id": "tests", "tier": 1, "seconds": 120.5, "outcome": "pass",
       "details": { "packages": 41, "tests": 812, "race": true, "skipped": 3, "shuffle_seed": 91823 }
     },
     {
-      "id": "coverage", "tier": 1, "outcome": "pass",
+      "id": "coverage", "tier": 1, "seconds": 0.4, "outcome": "pass",
       "details": { "statements_pct": 78.4, "floor": 70, "profile_bytes": 48211 }
     },
     {
-      "id": "crap", "tier": 1, "outcome": "fail",
+      "id": "crap", "tier": 1, "outcome": "fail", "seconds": 31.7,
       "details": { "cap": 10, "not_measured": 3,
         "functions": [ { "func": "ParseSpec", "file": "internal/spec/parse.go:41",
                            "cc": 14, "cov_pct": 52.0, "crap": 35.7, "cap": 10, "baseline": null },
@@ -2160,7 +2178,7 @@ CI keeps the block identical to the file and validates the file against the sche
                           "cc": 12, "cov_pct": null, "crap": null, "baseline": null } ] }
     },
     {
-      "id": "mutation", "tier": 1, "outcome": "pass",
+      "id": "mutation", "tier": 1, "seconds": 23.0, "outcome": "pass",
       "details": { "base": "origin/main", "base_sha": "9f3c1e0b7a5d4c2e8f1a6b3d0c9e5a7f2b4d6c81",
                    "mutants": 63, "killed": 62, "survived_explained": 1, "survived_unexplained": 0,
                    "max": 0, "timed_out": 0, "timed_out_keys": [], "capped": 0, "capped_keys": [],
@@ -2174,8 +2192,8 @@ CI keeps the block identical to the file and validates the file against the sche
     }
   ],
   "laws": {
-    "catalog": 46, "judged": 34, "not_evaluated": 11,
-    "applicable": 32, "applicable_judged": 30, "required": 30, "required_not_evaluated": 0,
+    "catalog": 47, "judged": 35, "not_evaluated": 11,
+    "applicable": 33, "applicable_judged": 31, "required": 31, "required_not_evaluated": 0,
     "not_evaluated_by_reason": { "no_reader": 1, "config_off": 0, "input_missing": 1 },
     "out_of_range": ["G-35"],
     "results": [
@@ -2210,7 +2228,8 @@ CI keeps the block identical to the file and validates the file against the sche
       { "id": "G-43", "verdict": "allow", "reader": "analyzer" },
       { "id": "G-44", "verdict": "allow", "reader": "analyzer" },
       { "id": "G-45", "verdict": "allow", "reader": "analyzer" },
-      { "id": "G-46", "verdict": "allow", "reader": "analyzer" }
+      { "id": "G-46", "verdict": "allow", "reader": "analyzer" },
+      { "id": "G-47", "verdict": "allow", "reader": "tool" }
     ]
   },
   "summary": { "outcome": "fail", "exit_code": 1, "failed": ["crap"], "enforced": true }
@@ -2219,6 +2238,7 @@ CI keeps the block identical to the file and validates the file against the sche
 
 Report rules:
 
+- `wall_seconds` is the run's wall-clock duration in seconds; `duration_ms` is kept for compatibility. Each `layers[]` entry carries `seconds`, its wall-clock duration. `only` is present only when `--only` selected a range that differs from the full enabled range with laws: it lists the normalized explicit requested names in configuration order and is absent on a full run or an equivalent selection.
 - Every layer in range is present with an `outcome` from §3.3. A `skip` carries its `reason`. A
   layer that is `not-run`, `not-reached` or `tool-missing` is present and fails the run.
   `layer_counts` holds the layers enabled in range and the layers that ran; the run fails when
@@ -2228,7 +2248,7 @@ Report rules:
 - A law result carries a `verdict`, and a `not-evaluated` law carries its reason code. The laws
   counts are of two kinds. `catalog`, `judged` and `not_evaluated` describe the release and are
   the same for every class: the catalog rows, the active laws with a live reader, and the active
-  laws without one, which is the "34 of 46 laws judged" of §8.2. `applicable` (§8.3),
+  laws without one, which is the "35 of 47 laws judged" of §8.2. `applicable` (§8.3),
   `applicable_judged`, `required`, `required_not_evaluated`, `not_evaluated_by_reason` and
   `out_of_range` describe this run for the class: the laws that apply, the ones among them with
   a verdict other than `not-evaluated`, the ones the profile requires, the required ones that
@@ -2340,7 +2360,7 @@ wrong; the config wins.
 | Mutation | `cargo mutants --in-diff` | A native diff-scoped runner over `go test -overlay` | No second tool to pin or configure, and no copy of the module |
 | Deps/supply chain | `cargo deny check` | `govulncheck` + `depguard` + license scan + `go mod verify` | Go splits these concerns |
 | Deep layers | fuzz, Miri, Kani, loom, sanitizers, Callgrind (mostly unmapped) | fuzz, race, goleak, synctest, benchstat, allocation budgets (**mapped**) | Go's tools are in the stdlib/ecosystem and cheap to run |
-| Laws engine | Bend2 `LAWS.bend` (53 laws, 15 judged) | Native `go/analysis` multichecker (46 laws); no Bend or Lean layer | Analyzers judge the code itself; a proof over a fact table judges the table |
+| Laws engine | Bend2 `LAWS.bend` (53 laws, 15 judged) | Native `go/analysis` multichecker (47 laws); no Bend or Lean layer | Analyzers judge the code itself; a proof over a fact table judges the table |
 | CRAP caps | Human and agent caps | One cap per class | A cap the author can select by marking is not a cap |
 | Unmapped layer | `NotRun`; fails the gate | `not-run`; fails the gate | Same rule: an enabled layer that ran nothing proves nothing |
 | Enforcement | `gate` judges the coverage floors and the CRAP threshold on new and changed functions; a CRAP baseline holds existing ones (§2.1, §16); no mode setting | `hard`, `ratchet` (adopter default), `advisory`, with a baseline file (§6.7) | Adopt on existing code without splitting functions to pass |
@@ -2454,12 +2474,21 @@ wrong; the config wins.
     custody. The package version stays 0.1.0 until the 0.2.0 release. (§2, §5.3, §8.2, §10,
     §12.3, §16) *New in 1.1.0.*
 45. **Protocol 1.2.0 law expansion and upgrade DX:** G-05, G-06, G-31, G-45 and G-46 are active
-    and judged at tier 1 across all twelve classes, taking the release to 34 of 46 laws judged
-    (11 not-evaluated). G-31 and G-45 are refused; G-05, G-06 and G-46 are acknowledged.
+    and judged at tier 1 across all twelve classes, taking that release to thirty-four judged rows
+    of the then 46-row catalog (eleven not-evaluated). G-31 and G-45 are refused; G-05, G-06 and G-46 are acknowledged.
     `laws.required` is 30 for binary-cli, 31 for binary-service and 33 for library-core. `gotops
     upgrade` refreshes the drop-ins without clobbering `go-tops.yaml` or `CODEOWNERS`, and `init
     --force` keeps those repo-owned files unless `--reset-repo-owned` is given. (§2, §5.3, §8.2,
     §12.1, §16) *New in 1.2.0.*
+
+46. **Protocol 1.3.0 modernization and gate DX:** G-47 joins the catalog as a delegated `modernize`
+    tool law (acknowledge, all twelve classes, since 1.3.0), taking the release to 35 of 47 laws
+    judged (11 not-evaluated). `laws.required` is 31 for binary-cli, 32 for binary-service and 34
+    for library-core. `gotops gate` accepts repeated and comma-separated `--only` values, fails
+    closed exit 2 on empty, unknown, disabled or above-`--max-tier` selections, preserves needs
+    closure and runs hygiene concurrently beside `tests -> coverage -> crap`; reports gain optional
+    `only`, `wall_seconds` and `layers[].seconds`. (§2, §5.3, §8.1, §8.2, §9, §12.1, §12.3, §16)
+    *New in 1.3.0.*
 
 ---
 
@@ -2540,11 +2569,11 @@ The schemas are files in `schema/`, JSON Schema 2020-12:
 
 | File | What it validates |
 |---|---|
-| `schema/go-tops.schema.json` | `go-tops.yaml` and the class profiles in `profiles/`: one shape for both. `additionalProperties: false` at every object, so an unknown key at any depth fails. Its `protocol` is the constant `1.2.0` |
+| `schema/go-tops.schema.json` | `go-tops.yaml` and the class profiles in `profiles/`: one shape for both. `additionalProperties: false` at every object, so an unknown key at any depth fails. Its `protocol` is the constant `1.3.0` |
 | `schema/gate-report.schema.json` | `.go-tops/report.json` (§12.3): every layer with its tier and outcome, every law with its verdict and reason code, the laws counts, the vulnerability database timestamp and the shuffle seed |
 | `schema/core.schema.json` | The definitions the configuration and report schemas share: layer outcomes, law verdicts, reason codes, run outcomes, enforcement modes, law IDs, the baseline ledger and the exemption record. Both `$ref` it and define none of these again. It is a local copy: the TOPS shared core will replace it by a checked sync |
 | `schema/law.schema.json` | Each `laws/G-NN.yaml` (§8.3): id, title, severity, status, classes, reader, analyzer or tool name, fixture, allow_paths, rationale, fix. `additionalProperties: false` |
-| `schema/lock.schema.json` | `go-tops.lock` (§10): the toolchain, the trust mode and the downloaded binaries, each with an exact version, a URL template and a SHA-256 for each of four platforms. `additionalProperties: false` at every object. Its `protocol` is the constant `1.2.0` |
+| `schema/lock.schema.json` | `go-tops.lock` (§10): the toolchain, the trust mode and the downloaded binaries, each with an exact version, a URL template and a SHA-256 for each of four platforms. `additionalProperties: false` at every object. Its `protocol` is the constant `1.3.0` |
 
 `schema/core.schema.json` also defines the entries of the two ledger files that `check`
 validates: `survivorEntry` for `.go-tops/survivors.yaml` (§6.4) and `ackEntry` for

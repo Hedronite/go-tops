@@ -42,8 +42,10 @@ type Report struct {
 	Enforce         string      `json:"enforce"`
 	Git             Git         `json:"git"`
 	MaxTier         int         `json:"max_tier"`
+	Only            []string    `json:"only,omitempty"`
 	StartedAt       string      `json:"started_at"`
 	DurationMS      int64       `json:"duration_ms"`
+	WallSeconds     *float64    `json:"wall_seconds,omitempty"`
 	VulnDBTimestamp *string     `json:"vuln_db_timestamp"`
 	LayerCounts     LayerCounts `json:"layer_counts"`
 	Ratchet         *Ratchet    `json:"ratchet,omitempty"`
@@ -122,6 +124,7 @@ func (e Exemption) Line() string {
 type Layer struct {
 	ID      string         `json:"id"`
 	Tier    int            `json:"tier"`
+	Seconds *float64       `json:"seconds,omitempty"`
 	Outcome string         `json:"outcome"`
 	Reason  string         `json:"reason,omitempty"`
 	Details map[string]any `json:"details,omitempty"`

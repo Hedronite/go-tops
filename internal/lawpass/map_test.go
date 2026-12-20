@@ -19,6 +19,7 @@ func TestLawForIssueBranches(t *testing.T) {
 		{"gosec", "G401 weak", "G-37"},
 		{"gosec", "unrelated", ""},
 		{"revive", "exported: exported function MissingDoc should have comment or be unexported", "G-21"},
+		{"modernize", "slicesclip: x[:len(x):len(x)] can be simplified using slices.Clip(x)", "G-47"},
 		{"govet", "waitgroup misuse", "G-02"},
 		{"govet", "copylocks", "G-07"},
 		{"govet", "other", ""},

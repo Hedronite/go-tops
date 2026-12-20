@@ -21,6 +21,7 @@ linters:
     - rowserrcheck
     - gosec
     - revive
+    - modernize
   settings:
     govet:
       disable-all: true

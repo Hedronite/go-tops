@@ -159,6 +159,9 @@ func TestOracleKitDelegatedLintCounts(t *testing.T) {
 	if res.ByLaw["G-16"] != 0 {
 		t.Fatalf("kit G-16 = %d, want 0", res.ByLaw["G-16"])
 	}
+	if res.ByLaw["G-47"] != 0 {
+		t.Fatalf("kit G-47 = %d, want 0 modernize findings", res.ByLaw["G-47"])
+	}
 }
 
 type fakeTools struct{}
