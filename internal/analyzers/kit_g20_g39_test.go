@@ -13,6 +13,7 @@ import (
 
 	"github.com/Hedronite/go-tops/internal/analyzers/g20"
 	"github.com/Hedronite/go-tops/internal/analyzers/g39"
+	"github.com/Hedronite/go-tops/internal/analyzers/load"
 )
 
 // TestKitHasNoUnackedG20OrG39Findings runs both staged analyzers across the
@@ -23,7 +24,7 @@ func TestKitHasNoUnackedG20OrG39Findings(t *testing.T) {
 		t.Fatal(err)
 	}
 	fset := token.NewFileSet()
-	pkgs, err := packages.Load(&packages.Config{
+	pkgs, err := load.Packages(&packages.Config{
 		Mode: packages.NeedName | packages.NeedFiles | packages.NeedCompiledGoFiles |
 			packages.NeedSyntax | packages.NeedTypes | packages.NeedTypesInfo,
 		Dir:  root,

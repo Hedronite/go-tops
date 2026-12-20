@@ -15,6 +15,7 @@ import (
 	"github.com/Hedronite/go-tops/internal/analyzers/g27"
 	"github.com/Hedronite/go-tops/internal/analyzers/g32"
 	"github.com/Hedronite/go-tops/internal/analyzers/g43"
+	"github.com/Hedronite/go-tops/internal/analyzers/load"
 )
 
 // TestKitHasNoG27G32G43Findings runs the three staged analyzers across the
@@ -28,7 +29,7 @@ func TestKitHasNoG27G32G43Findings(t *testing.T) {
 	t.Cleanup(config.Reset)
 	config.Set(config.Config{ModuleDir: root, Race: true})
 	fset := token.NewFileSet()
-	pkgs, err := packages.Load(&packages.Config{
+	pkgs, err := load.Packages(&packages.Config{
 		Mode: packages.NeedName | packages.NeedFiles | packages.NeedCompiledGoFiles |
 			packages.NeedSyntax | packages.NeedTypes | packages.NeedTypesInfo,
 		Dir:  root,
