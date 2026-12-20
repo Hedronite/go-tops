@@ -167,7 +167,7 @@ func linterList(list string) []string {
 		list = list[:i]
 	}
 	var out []string
-	for _, n := range strings.Split(list, ",") {
+	for n := range strings.SplitSeq(list, ",") {
 		if n = strings.TrimSpace(n); n != "" {
 			out = append(out, n)
 		}

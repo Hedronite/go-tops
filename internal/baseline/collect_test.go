@@ -265,8 +265,7 @@ func TestCollectRefusesWhatWasNotMeasured(t *testing.T) {
 			f := newFeeds(t)
 			plant(f)
 			_, err := baseline.Collect(f.in)
-			var ref *baseline.RefusalError
-			if !errors.As(err, &ref) {
+			if _, ok := errors.AsType[*baseline.RefusalError](err); !ok {
 				t.Fatalf("err %v, want a refusal", err)
 			}
 		})
@@ -469,8 +468,7 @@ func TestCollectRefusesACrapRowItCannotRecord(t *testing.T) {
 		f := newFeeds(t)
 		f.setLayer("crap", report.Layer{ID: "crap", Outcome: "fail", Details: map[string]any{"cap": 10.0, "violations": rows}})
 		_, err := baseline.Collect(f.in)
-		var ref *baseline.RefusalError
-		if !errors.As(err, &ref) {
+		if _, ok := errors.AsType[*baseline.RefusalError](err); !ok {
 			t.Errorf("%s: err %v, want a refusal", name, err)
 		}
 	}

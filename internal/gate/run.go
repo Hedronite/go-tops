@@ -229,7 +229,7 @@ func validateOnly(known map[string]Layer, order []string, include map[string]boo
 func splitOnly(vals []string) ([]string, error) {
 	var out []string
 	for _, v := range vals {
-		for _, part := range strings.Split(v, ",") {
+		for part := range strings.SplitSeq(v, ",") {
 			name := strings.TrimSpace(part)
 			if name == "" {
 				return nil, errors.New("empty layer name")

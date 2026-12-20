@@ -76,8 +76,7 @@ func TestHeadErrTwoLinesReturnedWhole(t *testing.T) {
 func TestParseLintOutputMissingFileFailsClosed(t *testing.T) {
 	dir := t.TempDir()
 	_, err := parseLintOutput(dir, filepath.Join(dir, "missing.json"), Output{ExitCode: 1})
-	var le ErrLintPass
-	if !errors.As(err, &le) {
+	if _, ok := errors.AsType[ErrLintPass](err); !ok {
 		t.Fatalf("want ErrLintPass, got %v", err)
 	}
 }

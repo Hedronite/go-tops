@@ -77,7 +77,7 @@ func TestRSSHelperProcess(t *testing.T) {
 		t.Fatal(err)
 	}
 	var sink [][]byte
-	for i := 0; i < 400; i++ {
+	for i := range 400 {
 		b := make([]byte, 4<<20)
 		for j := 0; j < len(b); j += 4096 {
 			b[j] = byte(i)

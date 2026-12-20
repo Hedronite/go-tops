@@ -220,8 +220,7 @@ func TestPreflightWithoutACCompilerIsAnEnvironmentError(t *testing.T) {
 	env, s := newEnv(t, answer(goodStream()))
 	s.on["cc --version"] = func(gate.Cmd) (gate.Output, error) { return gate.Output{}, gate.ErrNotFound }
 	err := Tests{}.Preflight(context.Background(), env)
-	var ee *gate.EnvError
-	if !errors.As(err, &ee) {
+	if _, ok := errors.AsType[*gate.EnvError](err); !ok {
 		t.Fatalf("err = %v, want a *gate.EnvError (exit 3)", err)
 	}
 	if err := (Tests{}).Preflight(context.Background(), mustEnv(t, s)); err == nil {

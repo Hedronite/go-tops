@@ -150,30 +150,30 @@ func TestEffectiveKeepsTheProfilesOffSwitch(t *testing.T) {
 // the stricter, so a config that slipped past check cannot loosen the gate.
 func TestEffectiveTightensAndNeverLoosens(t *testing.T) {
 	cfg := &Config{Class: "binary-cli"}
-	cfg.Gates.Crap.Cap, cfg.Gates.Coverage.StatementsFloor = ptr(6.0), ptr(80.0)
+	cfg.Gates.Crap.Cap, cfg.Gates.Coverage.StatementsFloor = new(6.0), new(80.0)
 	e := eff(t, cfg)
 	if *e.Gates.Crap.Cap != 6 || *e.Gates.Coverage.StatementsFloor != 80 {
 		t.Errorf("tighter values lost: cap %v floor %v", *e.Gates.Crap.Cap, *e.Gates.Coverage.StatementsFloor)
 	}
-	cfg.Gates.Crap.Cap, cfg.Gates.Coverage.StatementsFloor = ptr(12.0), ptr(50.0)
+	cfg.Gates.Crap.Cap, cfg.Gates.Coverage.StatementsFloor = new(12.0), new(50.0)
 	e = eff(t, cfg)
 	if *e.Gates.Crap.Cap != 10 || *e.Gates.Coverage.StatementsFloor != 70 {
 		t.Errorf("looser values got through: cap %v floor %v, want 10 and 70", *e.Gates.Crap.Cap, *e.Gates.Coverage.StatementsFloor)
 	}
 	// a class with no profile cannot be loosened either
 	cfg = &Config{Class: "parser-codec"}
-	cfg.Gates.Crap.Cap, cfg.Gates.Coverage.StatementsFloor = ptr(12.0), ptr(50.0)
+	cfg.Gates.Crap.Cap, cfg.Gates.Coverage.StatementsFloor = new(12.0), new(50.0)
 	e = eff(t, cfg)
 	if *e.Gates.Crap.Cap != 8 || *e.Gates.Coverage.StatementsFloor != 90 {
 		t.Errorf("parser-codec: cap %v floor %v, want 8 and 90", *e.Gates.Crap.Cap, *e.Gates.Coverage.StatementsFloor)
 	}
 	// the bench threshold only tightens
 	cfg = &Config{Class: "binary-service"}
-	cfg.Layers.Bench.RegressionPct = ptr(9.0)
+	cfg.Layers.Bench.RegressionPct = new(9.0)
 	if got := *eff(t, cfg).Layers.Bench.RegressionPct; got != 5 {
 		t.Errorf("regression_pct %v, want the profile's 5", got)
 	}
-	cfg.Layers.Bench.RegressionPct = ptr(2.0)
+	cfg.Layers.Bench.RegressionPct = new(2.0)
 	if got := *eff(t, cfg).Layers.Bench.RegressionPct; got != 2 {
 		t.Errorf("regression_pct %v, want the tighter 2", got)
 	}

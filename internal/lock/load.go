@@ -114,7 +114,7 @@ func parse(data []byte) (*Lock, []string) {
 			return nil, []string{"the file is empty"}
 		}
 		var lines []string
-		for _, ln := range strings.Split(err.Error(), "\n") {
+		for ln := range strings.SplitSeq(err.Error(), "\n") {
 			if ln = strings.TrimSpace(ln); ln != "" && !strings.HasSuffix(ln, "unmarshal errors:") {
 				lines = append(lines, ln)
 			}
@@ -173,7 +173,7 @@ func problemsOf(verr error) []string {
 		return nil
 	}
 	var probs []string
-	for _, line := range strings.Split(verr.Error(), "\n") {
+	for line := range strings.SplitSeq(verr.Error(), "\n") {
 		if m := atLine.FindStringSubmatch(strings.TrimSpace(line)); m != nil {
 			at := m[1]
 			if at == "" {
@@ -216,8 +216,8 @@ func rules(l *Lock) []string {
 }
 
 func firstLine(s string) string {
-	if i := strings.IndexByte(s, '\n'); i >= 0 {
-		return s[:i]
+	if before, _, ok := strings.Cut(s, "\n"); ok {
+		return before
 	}
 	return s
 }

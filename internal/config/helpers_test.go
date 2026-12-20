@@ -138,8 +138,6 @@ type want struct {
 	contains string
 }
 
-func ptr(s string) *string { return &s }
-
 func findIssue(issues []config.Issue, w want) bool {
 	file := w.file
 	if file == "" {

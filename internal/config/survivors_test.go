@@ -24,7 +24,7 @@ func TestAPassedSurvivorEntryFailsAtTierZero(t *testing.T) {
 			mut(d)
 			for _, day := range []string{"2026-11-17", "2026-11-16"} {
 				res := check(t, writeModule(t, d, survivorLedger(day)))
-				expect(t, res.Issues, want{file: ".go-tops/survivors.yaml", rule: "expiry", pointer: ptr("/survivors/0/expires"), contains: day})
+				expect(t, res.Issues, want{file: ".go-tops/survivors.yaml", rule: "expiry", pointer: new("/survivors/0/expires"), contains: day})
 			}
 			requirePass(t, writeModule(t, d, survivorLedger("2026-11-18")))
 		})

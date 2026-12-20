@@ -4,6 +4,7 @@ package unsafeuse
 import (
 	"go/ast"
 	"go/token"
+	"slices"
 	"strings"
 
 	"golang.org/x/tools/go/analysis"
@@ -51,12 +52,7 @@ func reportUnsafeNode(pass *analysis.Pass, n ast.Node, declared bool) {
 }
 
 func packageDeclaredUnsafe(pass *analysis.Pass) bool {
-	for _, f := range pass.Files {
-		if fileDeclaresUnsafe(f) {
-			return true
-		}
-	}
-	return false
+	return slices.ContainsFunc(pass.Files, fileDeclaresUnsafe)
 }
 
 func fileDeclaresUnsafe(f *ast.File) bool {

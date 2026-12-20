@@ -527,8 +527,7 @@ func (r *baselineRun) writeIfChanged(next baseline.File) error {
 // refusal turns an error of the baseline package into the command's: a
 // refusal is exit 1, anything else is an environment error.
 func refusal(err error) error {
-	var ref *baseline.RefusalError
-	if errors.As(err, &ref) {
+	if ref, ok := errors.AsType[*baseline.RefusalError](err); ok {
 		return bfail(baselineRefused, "%s", ref.Msg)
 	}
 	return bfail(baselineEnv, "%v", err)

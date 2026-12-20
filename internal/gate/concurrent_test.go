@@ -68,7 +68,7 @@ func TestHygieneAndTestsOverlapWithDeterministicPlanOrder(t *testing.T) {
 	var wantLayers []report.Layer
 	var wantCounts report.LayerCounts
 	wantIDs := []string{"hygiene", "tests", "coverage", "crap", "mutation"}
-	for iter := 0; iter < 2; iter++ {
+	for iter := range 2 {
 		started := make(chan string, 2)
 		release := make(chan struct{})
 		base := gateLayers(nil, nil)

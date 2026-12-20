@@ -225,7 +225,7 @@ func goflags(e Env) Check {
 		return Check{"GOFLAGS", OK, "unset", 0}
 	}
 	var risky []string
-	for _, f := range strings.Fields(flags) {
+	for f := range strings.FieldsSeq(flags) {
 		for _, p := range []string{"-mod=", "-modfile=", "-tags", "-race", "-cover", "-count", "-shuffle", "-ldflags", "-gcflags"} {
 			if strings.HasPrefix(f, p) {
 				risky = append(risky, f)

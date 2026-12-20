@@ -53,7 +53,7 @@ func lockModule(t *testing.T, lock doc) string {
 }
 
 func TestPlantedLocksFail(t *testing.T) {
-	lockWant := func(rule, pointer string) want { return want{file: lockName, rule: rule, pointer: ptr(pointer)} }
+	lockWant := func(rule, pointer string) want { return want{file: lockName, rule: rule, pointer: new(pointer)} }
 	tests := []struct {
 		name string
 		mut  func(doc)
@@ -103,7 +103,7 @@ func TestPlantedLocksFail(t *testing.T) {
 		}, lockWant("schema", "/binaries/0/url")},
 		{"duplicate binary name", func(d doc) {
 			d["binaries"] = []any{binaryDoc("golangci-lint"), binaryDoc("other"), binaryDoc("golangci-lint")}
-		}, want{file: lockName, rule: "lock-duplicate", pointer: ptr("/binaries/2/name"), contains: "/binaries/0"}},
+		}, want{file: lockName, rule: "lock-duplicate", pointer: new("/binaries/2/name"), contains: "/binaries/0"}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -120,8 +120,8 @@ func TestDuplicateNameIsReportedAlongsideOtherFaults(t *testing.T) {
 	bad["version"] = "nope"
 	lock["binaries"] = []any{binaryDoc("golangci-lint"), bad}
 	issues := check(t, lockModule(t, lock)).Issues
-	expect(t, issues, want{file: lockName, rule: "lock-duplicate", pointer: ptr("/binaries/1/name")})
-	expect(t, issues, want{file: lockName, rule: "schema", pointer: ptr("/binaries/1/version")})
+	expect(t, issues, want{file: lockName, rule: "lock-duplicate", pointer: new("/binaries/1/name")})
+	expect(t, issues, want{file: lockName, rule: "schema", pointer: new("/binaries/1/version")})
 }
 
 func TestLockFileEmptyIsAnIssue(t *testing.T) {
@@ -176,7 +176,7 @@ func TestMissingLockIsAnIssue(t *testing.T) {
 			if err := os.Remove(filepath.Join(dir, lockName)); err != nil {
 				t.Fatal(err)
 			}
-			expect(t, check(t, dir).Issues, want{file: lockName, rule: "lock-missing", pointer: ptr(""), contains: "no gate"})
+			expect(t, check(t, dir).Issues, want{file: lockName, rule: "lock-missing", pointer: new(""), contains: "no gate"})
 		})
 	}
 }
@@ -192,8 +192,8 @@ func TestLockIsCheckedEvenWhenTheConfigIsInvalid(t *testing.T) {
 	lock["extra"] = 1
 	dir := writeModule(t, d, map[string]string{lockName: string(mustYAML(t, lock))})
 	issues := check(t, dir).Issues
-	expect(t, issues, want{rule: "schema", pointer: ptr("/bogus")})
-	expect(t, issues, want{file: lockName, rule: "schema", pointer: ptr("/extra")})
+	expect(t, issues, want{rule: "schema", pointer: new("/bogus")})
+	expect(t, issues, want{file: lockName, rule: "schema", pointer: new("/extra")})
 }
 
 // The lock the repo ships as the §10 example is a lock check accepts.

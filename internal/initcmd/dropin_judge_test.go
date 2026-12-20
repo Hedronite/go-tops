@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"maps"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -234,9 +235,7 @@ func c9() gateDoc {
 func (g gateDoc) with(f func(*gateDoc)) gateDoc {
 	if g.layers != nil {
 		m := map[string]string{}
-		for k, v := range g.layers {
-			m[k] = v
-		}
+		maps.Copy(m, g.layers)
 		g.layers = m
 	}
 	f(&g)
@@ -368,16 +367,16 @@ func TestTheJudgeFailsClosedOnAMissingOrBrokenReport(t *testing.T) {
 		write *string // nil: no report file
 	}{
 		{"no report", nil},
-		{"an empty report", ptr("")},
-		{"a report that is not JSON", ptr("the gate crashed\n")},
-		{"a truncated report", ptr(good[:len(good)/2])},
-		{"JSON null", ptr("null")},
-		{"a JSON array", ptr("[]")},
-		{"an object with no enforce mode", ptr("{}")},
-		{"no layers", ptr(`{"enforce":"ratchet","ratchet":{"outcome":"pass"},"summary":{"failed":["laws"]},"laws":{"required":16,"required_not_evaluated":16}}`)},
-		{"no laws object", ptr(`{"enforce":"ratchet","ratchet":{"outcome":"pass"},"layers":[],"summary":{"failed":["laws"]}}`)},
-		{"no law results", ptr(`{"enforce":"ratchet","ratchet":{"outcome":"pass"},"layers":[],"summary":{"failed":["laws"]},"laws":{"required":16,"required_not_evaluated":16,"judged":0}}`)},
-		{"no judged count", ptr(`{"enforce":"ratchet","ratchet":{"outcome":"pass"},"layers":[],"summary":{"failed":["laws"]},"laws":{"required":16,"required_not_evaluated":16,"results":[]}}`)},
+		{"an empty report", new("")},
+		{"a report that is not JSON", new("the gate crashed\n")},
+		{"a truncated report", new(good[:len(good)/2])},
+		{"JSON null", new("null")},
+		{"a JSON array", new("[]")},
+		{"an object with no enforce mode", new("{}")},
+		{"no layers", new(`{"enforce":"ratchet","ratchet":{"outcome":"pass"},"summary":{"failed":["laws"]},"laws":{"required":16,"required_not_evaluated":16}}`)},
+		{"no laws object", new(`{"enforce":"ratchet","ratchet":{"outcome":"pass"},"layers":[],"summary":{"failed":["laws"]}}`)},
+		{"no law results", new(`{"enforce":"ratchet","ratchet":{"outcome":"pass"},"layers":[],"summary":{"failed":["laws"]},"laws":{"required":16,"required_not_evaluated":16,"judged":0}}`)},
+		{"no judged count", new(`{"enforce":"ratchet","ratchet":{"outcome":"pass"},"layers":[],"summary":{"failed":["laws"]},"laws":{"required":16,"required_not_evaluated":16,"results":[]}}`)},
 	} {
 		for _, code := range []string{"0", "1"} {
 			dir := t.TempDir()
@@ -394,8 +393,6 @@ func TestTheJudgeFailsClosedOnAMissingOrBrokenReport(t *testing.T) {
 		}
 	}
 }
-
-func ptr(s string) *string { return &s }
 
 // judged runs the judging step's script in dir and checks that it fails, with an
 // error annotation, exactly when it should.

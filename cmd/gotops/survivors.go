@@ -72,8 +72,7 @@ func runSurvivors(env cli.Env, args []string) int {
 	if err == nil {
 		return 0
 	}
-	var failure *survivorsError
-	if errors.As(err, &failure) {
+	if failure, ok := errors.AsType[*survivorsError](err); ok {
 		env.Stderr.Printf("gotops survivors: %v\n", err)
 		return failure.code
 	}
@@ -133,8 +132,7 @@ func (f ledgerFiles) load() (survivors.Ledger, error) {
 	if err == nil {
 		return l, nil
 	}
-	var invalid *survivors.InvalidError
-	if errors.As(err, &invalid) {
+	if _, ok := errors.AsType[*survivors.InvalidError](err); ok {
 		return l, stop(cli.ExitUsage, "%w", err)
 	}
 	return l, stop(cli.ExitEnvironment, "%w", err)

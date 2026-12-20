@@ -38,7 +38,7 @@ func parseSpec(t *testing.T, spec string) []row {
 		t.Fatal("GO_TOPS.md has no §8.2 section")
 	}
 	var rows []row
-	for _, line := range strings.Split(spec[a:b], "\n") {
+	for line := range strings.SplitSeq(spec[a:b], "\n") {
 		if !lawRow.MatchString(line) {
 			continue
 		}

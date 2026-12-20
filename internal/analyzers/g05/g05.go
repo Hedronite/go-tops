@@ -15,6 +15,7 @@ import (
 	"go/ast"
 	"go/token"
 	"go/types"
+	"slices"
 	"strings"
 
 	"golang.org/x/tools/go/analysis"
@@ -163,9 +164,9 @@ func compositeField(st *types.Struct, index int, elt ast.Expr) (*types.Var, ast.
 		if !ok {
 			return nil, nil
 		}
-		for i := 0; i < st.NumFields(); i++ {
-			if st.Field(i).Name() == key.Name {
-				return st.Field(i), kv.Value
+		for field := range st.Fields() {
+			if field.Name() == key.Name {
+				return field, kv.Value
 			}
 		}
 		return nil, nil
@@ -477,10 +478,8 @@ func isDoneComm(comm ast.Stmt) bool {
 	case *ast.ExprStmt:
 		return isDoneRecv(x.X)
 	case *ast.AssignStmt:
-		for _, rhs := range x.Rhs {
-			if isDoneRecv(rhs) {
-				return true
-			}
+		if slices.ContainsFunc(x.Rhs, isDoneRecv) {
+			return true
 		}
 	}
 	return false

@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 
@@ -95,7 +96,7 @@ func judgeWhole(ev mutate.Evaluation, allow mutate.Allowance, firstRecord bool) 
 		res.Outcome = gate.Fail
 		shown := problems[:min(len(problems), shownProblems)]
 		if more := len(problems) - len(shown); more > 0 {
-			shown = append(shown[:len(shown):len(shown)], fmt.Sprintf("and %d more", more))
+			shown = append(slices.Clip(shown), fmt.Sprintf("and %d more", more))
 		}
 		parts = append(parts, shown...)
 	}

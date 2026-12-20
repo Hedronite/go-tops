@@ -109,8 +109,7 @@ func (r *ToolResolver) module(ctx context.Context, name string) ([]string, error
 func PreflightTools(ctx context.Context, env *Env, names ...string) error {
 	for _, n := range names {
 		_, err := env.Tools.Resolve(ctx, n)
-		var le *LockError
-		if errors.As(err, &le) {
+		if _, ok := errors.AsType[*LockError](err); ok {
 			return err
 		}
 	}

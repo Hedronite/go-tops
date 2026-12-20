@@ -5,15 +5,13 @@ import (
 	"testing"
 )
 
-func at(v float64) *float64 { return &v }
-
 // The contract is GO_TOPS.md §6.2: over the cap means above it, compared
 // unrounded, and a function that is not measured is judged by its complexity.
 func TestOverAndByComplexity(t *testing.T) {
 	fs := []fn{
-		{CC: 3, CRAP: at(10)},
-		{CC: 3, CRAP: at(10.0000001)},
-		{CC: 11, CRAP: at(11)},
+		{CC: 3, CRAP: new(float64(10))},
+		{CC: 3, CRAP: new(10.0000001)},
+		{CC: 11, CRAP: new(float64(11))},
 		{CC: 10},
 		{CC: 12},
 	}
@@ -37,7 +35,7 @@ func TestNearestRankAndHistogram(t *testing.T) {
 	}
 	var fs []fn
 	for _, s := range []float64{1, 4, 4.5, 6, 8, 10, 10.01, 15, 30, 31} {
-		fs = append(fs, fn{CRAP: at(s)})
+		fs = append(fs, fn{CRAP: new(s)})
 	}
 	fs = append(fs, fn{CC: 99})
 	if got, want := histogram(fs), []int{2, 2, 1, 1, 2, 1, 1}; !slices.Equal(got, want) {

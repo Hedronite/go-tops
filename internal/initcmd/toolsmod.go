@@ -33,7 +33,7 @@ var blockEntryRe = regexp.MustCompile(`^(\S+)\s*(//.*)?$`)
 func readToolsMod(text string) toolsModState {
 	st := toolsModState{tools: map[string]bool{}, requires: map[string]string{}}
 	block := ""
-	for _, raw := range strings.Split(text, "\n") {
+	for raw := range strings.SplitSeq(text, "\n") {
 		block = st.read(strings.TrimSpace(raw), block)
 	}
 	return st

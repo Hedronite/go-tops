@@ -39,9 +39,7 @@ func runWithRSS(ctx context.Context, cmd *exec.Cmd, capKB int) (bool, error) {
 	done := make(chan struct{})
 	var tripped atomic.Bool
 	var wg sync.WaitGroup
-	wg.Add(1)
-	go func() {
-		defer wg.Done()
+	wg.Go(func() {
 		tick := time.NewTicker(rssSamplePeriod)
 		defer tick.Stop()
 		for {
@@ -58,7 +56,7 @@ func runWithRSS(ctx context.Context, cmd *exec.Cmd, capKB int) (bool, error) {
 				return
 			}
 		}
-	}()
+	})
 	err := cmd.Wait()
 	close(done)
 	wg.Wait()

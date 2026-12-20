@@ -556,8 +556,7 @@ func TestPreflightPassesALockMismatchOn(t *testing.T) {
 	env := f.env(gate.Config{})
 	env.Tools = lockFailing{f}
 	err := Layer{}.Preflight(context.Background(), env)
-	var le *gate.LockError
-	if !errors.As(err, &le) {
+	if _, ok := errors.AsType[*gate.LockError](err); !ok {
 		t.Fatalf("err = %v, want a *gate.LockError", err)
 	}
 }
@@ -572,8 +571,7 @@ func TestRunnerExitsTwoWithoutALock(t *testing.T) {
 	if !errors.As(err, &ee) || ee.Code != gate.ExitConfig {
 		t.Fatalf("err = %v, want an ExitError with code 2", err)
 	}
-	var ce *gate.ConfigError
-	if !errors.As(err, &ce) {
+	if _, ok := errors.AsType[*gate.ConfigError](err); !ok {
 		t.Fatalf("err %v is not a config error", err)
 	}
 	if f.count("go ") != 0 {

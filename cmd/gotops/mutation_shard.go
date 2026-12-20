@@ -63,8 +63,7 @@ func shardConfig(ctx context.Context, env cli.Env, dir string) (gate.Config, int
 		return cfg, 0
 	}
 	env.Stderr.Printf("gotops mutation-shard: %v\n", err)
-	var ee *gate.EnvError
-	if errors.As(err, &ee) {
+	if _, ok := errors.AsType[*gate.EnvError](err); ok {
 		return cfg, cli.ExitEnvironment
 	}
 	return cfg, cli.ExitUsage

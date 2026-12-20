@@ -78,8 +78,7 @@ func Run(ctx context.Context, o Options, stdout, stderr Printer) int {
 }
 
 func codeOf(err error) int {
-	var r refusal
-	if errors.As(err, &r) {
+	if _, ok := errors.AsType[refusal](err); ok {
 		return ExitRefused
 	}
 	return ExitFailure

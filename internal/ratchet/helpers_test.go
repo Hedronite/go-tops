@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"maps"
 	"math"
 	"testing"
 
@@ -29,7 +30,7 @@ func key(i int) string { return fmt.Sprintf("example.com/m/p.F%03d", i) }
 // floor, three //nolint in two files, no exemption.
 func legacy() ratchet.Measure {
 	var fs []crap.Function
-	for i := 0; i < 100; i++ {
+	for i := range 100 {
 		score := 2 + float64(i%8)
 		if i < len(overScores) {
 			score = overScores[i]
@@ -60,9 +61,7 @@ func initLedger(m ratchet.Measure, build gobuild.Build) *ratchet.Ledger {
 			l.Functions[f.Key] = f.CRAP
 		}
 	}
-	for path, p := range m.Packages {
-		l.Packages[path] = p
-	}
+	maps.Copy(l.Packages, m.Packages)
 	return l
 }
 
@@ -78,13 +77,9 @@ func based(l *ratchet.Ledger) ratchet.Base { return ratchet.Base{Ledger: l} }
 func clone(l *ratchet.Ledger) *ratchet.Ledger {
 	c := *l
 	c.Functions = map[string]float64{}
-	for k, v := range l.Functions {
-		c.Functions[k] = v
-	}
+	maps.Copy(c.Functions, l.Functions)
 	c.Packages = map[string]ratchet.Package{}
-	for k, v := range l.Packages {
-		c.Packages[k] = v
-	}
+	maps.Copy(c.Packages, l.Packages)
 	c.Regressions = append([]ratchet.Regression(nil), l.Regressions...)
 	return &c
 }
@@ -105,9 +100,7 @@ func setScore(m ratchet.Measure, k string, score float64) ratchet.Measure {
 // its percentage and uncovered count.
 func setPackage(m ratchet.Measure, path string, statements, covered int) ratchet.Measure {
 	ps := map[string]ratchet.Package{}
-	for k, v := range m.Packages {
-		ps[k] = v
-	}
+	maps.Copy(ps, m.Packages)
 	pkg := cover.Package{Path: path, Statements: statements, Covered: covered}
 	if pkg.Pct() >= m.Floor {
 		delete(ps, path)
@@ -134,8 +127,6 @@ func wantFailure(t *testing.T, j ratchet.Judgment, kind, key string) {
 	}
 	t.Errorf("no %s failure for %q among %v", kind, key, j.Failures)
 }
-
-func ptr(f float64) *float64 { return &f }
 
 func notMeasured(key string, comp int) crap.NotMeasured {
 	return crap.NotMeasured{Key: key, Comp: comp}

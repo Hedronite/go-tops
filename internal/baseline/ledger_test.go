@@ -115,8 +115,6 @@ func merge(dst, over map[string]any) {
 	}
 }
 
-func f64(v float64) *float64 { return &v }
-
 // full holds every kind, written in no particular order.
 func full() baseline.File {
 	return baseline.File{
@@ -134,7 +132,7 @@ func full() baseline.File {
 		JudgedLaws: 7,
 		Regressions: []baseline.Regression{
 			{Kind: "functions", Key: "example.com/app/z.Zed", From: nil, To: 12.5, Reason: "the parser grows by design", Owner: "maintainer"},
-			{Kind: "functions", Key: "example.com/app/a.Alpha", From: f64(19), To: 21, Reason: "one more format arm", Owner: "maintainer"},
+			{Kind: "functions", Key: "example.com/app/a.Alpha", From: new(float64(19)), To: 21, Reason: "one more format arm", Owner: "maintainer"},
 		},
 	}
 }

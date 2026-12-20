@@ -180,7 +180,7 @@ func ParseToolsMod(data []byte) ([]ModuleTool, error) {
 func scanToolsMod(text string) (tools []string, reqs map[string]string) {
 	reqs = map[string]string{}
 	block := ""
-	for _, raw := range strings.Split(text, "\n") {
+	for raw := range strings.SplitSeq(text, "\n") {
 		line := strings.TrimSpace(strings.SplitN(raw, "//", 2)[0])
 		switch {
 		case line == "":

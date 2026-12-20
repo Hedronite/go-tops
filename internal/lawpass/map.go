@@ -3,6 +3,7 @@ package lawpass
 
 import (
 	"regexp"
+	"slices"
 	"strings"
 )
 
@@ -88,10 +89,5 @@ var toolLawIDs = []string{"G-02", "G-07", "G-11", "G-12", "G-16", "G-18", "G-21"
 
 // IsToolLaw reports whether id is judged from lint-laws.json.
 func IsToolLaw(id string) bool {
-	for _, x := range toolLawIDs {
-		if x == id {
-			return true
-		}
-	}
-	return false
+	return slices.Contains(toolLawIDs, id)
 }

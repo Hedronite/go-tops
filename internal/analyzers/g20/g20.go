@@ -12,6 +12,7 @@ import (
 	"go/ast"
 	"go/token"
 	"go/types"
+	"maps"
 	"strings"
 
 	"golang.org/x/tools/go/analysis"
@@ -77,9 +78,7 @@ func inspectFile(pass *analysis.Pass, f *ast.File) {
 
 func cloneBounded(base map[string]bool) map[string]bool {
 	out := make(map[string]bool, len(base))
-	for name, ok := range base {
-		out[name] = ok
-	}
+	maps.Copy(out, base)
 	return out
 }
 

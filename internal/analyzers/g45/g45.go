@@ -12,6 +12,7 @@ import (
 	"go/ast"
 	"go/token"
 	"go/types"
+	"maps"
 
 	"golang.org/x/tools/go/analysis"
 )
@@ -178,9 +179,7 @@ func (c *funcContext) walkControlStmt(stmt ast.Stmt) {
 
 func cloneVals(in map[types.Object]valueState) map[types.Object]valueState {
 	out := make(map[types.Object]valueState, len(in))
-	for obj, state := range in {
-		out[obj] = state
-	}
+	maps.Copy(out, in)
 	return out
 }
 

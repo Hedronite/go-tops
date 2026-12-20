@@ -137,7 +137,7 @@ func TestExpiredAndMutationEntriesExemptNothing(t *testing.T) {
 func table(name string, n int, nested bool) string {
 	var b strings.Builder
 	b.WriteString("func " + name + "(op int) int {\n\tswitch op {\n")
-	for i := 0; i < n; i++ {
+	for i := range n {
 		ret := "return " + itoa(i)
 		if nested && i == n-1 {
 			ret = "return one(one(op))"

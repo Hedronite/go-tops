@@ -220,8 +220,7 @@ func TestPlantPackageUnderTheFloor(t *testing.T) {
 func TestPlantNoCCompiler(t *testing.T) {
 	t.Setenv("CC", "/nonexistent/cc")
 	err := Tests{}.Preflight(context.Background(), realEnv(writeModule(t, nil), 0))
-	var ee *gate.EnvError
-	if !errors.As(err, &ee) {
+	if _, ok := errors.AsType[*gate.EnvError](err); !ok {
 		t.Fatalf("err = %v, want a *gate.EnvError", err)
 	}
 }

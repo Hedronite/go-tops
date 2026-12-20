@@ -69,13 +69,13 @@ func Effective(cfg *Config) (*Config, error) {
 
 	// The floor and the cap come from the class column: a profile states the
 	// same number, and a class with no profile still has one.
-	g.Coverage.StatementsFloor = ptr(max(*pick(g.Coverage.StatementsFloor, pg.Coverage.StatementsFloor, lim.Floor), lim.Floor))
+	g.Coverage.StatementsFloor = new(max(*pick(g.Coverage.StatementsFloor, pg.Coverage.StatementsFloor, lim.Floor), lim.Floor))
 	g.Coverage.ExcludeGenerated = pick(g.Coverage.ExcludeGenerated, pg.Coverage.ExcludeGenerated, true)
 	g.Coverage.Integration.Enabled = pick(g.Coverage.Integration.Enabled, pg.Coverage.Integration.Enabled, false)
 	g.Coverage.Integration.Packages = firstList(g.Coverage.Integration.Packages, pg.Coverage.Integration.Packages, nil)
 
 	g.Crap.Enabled = pick(g.Crap.Enabled, pg.Crap.Enabled, true)
-	g.Crap.Cap = ptr(min(*pick(g.Crap.Cap, pg.Crap.Cap, lim.Cap), lim.Cap))
+	g.Crap.Cap = new(min(*pick(g.Crap.Cap, pg.Crap.Cap, lim.Cap), lim.Cap))
 	g.Crap.Complexity.ErrGuardDiscount = pick(g.Crap.Complexity.ErrGuardDiscount, pg.Crap.Complexity.ErrGuardDiscount, true)
 	g.Crap.Complexity.WrapFunctions = firstList(g.Crap.Complexity.WrapFunctions, pg.Crap.Complexity.WrapFunctions, nil)
 
@@ -123,8 +123,6 @@ func clone(c *Config) (*Config, error) {
 	return &out, nil
 }
 
-func ptr[T any](v T) *T { return &v }
-
 // pick returns cur when set, else the profile's value, else def.
 func pick[T any](cur, prof *T, def T) *T {
 	switch {
@@ -148,7 +146,7 @@ func pickOrNil[T any](cur, prof *T) *T {
 func tighter(cur, prof *float64) *float64 {
 	switch {
 	case cur != nil && prof != nil:
-		return ptr(min(*cur, *prof))
+		return new(min(*cur, *prof))
 	case cur != nil:
 		return cur
 	}
@@ -183,7 +181,7 @@ func layerSwitch(enabled *bool, reason string, profEnabled *bool, profReason str
 	case profEnabled != nil:
 		return profEnabled, firstString(reason, profReason)
 	}
-	return ptr(true), reason
+	return new(true), reason
 }
 
 // union is the profile's list followed by what cfg adds, without repeats.

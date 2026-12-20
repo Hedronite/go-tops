@@ -364,8 +364,7 @@ func TestUpdateWriteFailureIsAnEnvironmentError(t *testing.T) {
 	})
 	var urls []string
 	_, err := Update(UpdateOptions{Dir: dir, Fetch: archiveFetcher(t, &urls)})
-	var e *EnvError
-	if !errors.As(err, &e) {
+	if _, ok := errors.AsType[*EnvError](err); !ok {
 		t.Fatalf("a file that cannot be written is an environment error: %v", err)
 	}
 }

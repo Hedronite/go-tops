@@ -157,8 +157,7 @@ func loadConfig(ctx context.Context, d CommandDeps, stderr Printer) (cfg Config,
 	if err == nil {
 		return cfg, ExitOK, true
 	}
-	var ee *EnvError
-	if errors.As(err, &ee) {
+	if _, ok := errors.AsType[*EnvError](err); ok {
 		stderr.Printf("gotops gate: %v\n", err)
 		return cfg, ExitEnv, false
 	}
